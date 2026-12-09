@@ -3515,6 +3515,11 @@
     function createHappyMonkeyWebGLEngine() {
       const state = {
         ok: false,
+        error: '',
+        renderer: '',
+        contextKind: '',
+        camSmoothX: 0,
+        camSmoothZ: 0,
         canvas: null,
         gl: null,
         prog: null,
@@ -3702,7 +3707,11 @@
       `;
 
       const PBR_FS = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
+        #else
+        precision mediump float;
+        #endif
         varying vec3 vWorldPos;
         varying vec3 vNormal;
         varying vec2 vUV;
@@ -3740,7 +3749,9 @@
           return ndv / (ndv * (1.0 - k) + k + 0.0001);
         }
         vec3 fresnelSchlick(float cosT, vec3 F0) {
-          return F0 + (1.0 - F0) * pow(clamp(1.0 - cosT, 0.0, 1.0), 5.0);
+          float f = clamp(1.0 - cosT, 0.0, 1.0);
+          float f2 = f * f;
+          return F0 + (1.0 - F0) * (f2 * f2 * f);
         }
         vec3 evalLight(vec3 N, vec3 V, vec3 L, vec3 rad, vec3 albedo, float met, float rough, vec3 F0, float sss) {
           vec3 H = normalize(L + V);
@@ -3751,9 +3762,11 @@
           vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
           vec3 spec = (D * G * F) / (4.0 * ndv * ndl + 0.001);
           vec3 kD = (vec3(1.0) - F) * (1.0 - met);
-          // Soft wrap + warm skin subsurface scatter near terminator
-          float wrap = max(0.0, (dot(N, L) + sss * 0.6) / (1.0 + sss * 0.6));
-          vec3 sssCol = vec3(1.0, 0.34, 0.18) * sss * exp(-pow((dot(N, L) - 0.12) * 3.0, 2.0)) * 0.42;
+          // Soft wrap + warm skin subsurface scatter near terminator (strict GLSL safe: no pow(neg))
+          float rawDot = dot(N, L);
+          float wrap = max(0.0, (rawDot + sss * 0.6) / (1.0 + sss * 0.6));
+          float dS = (rawDot - 0.12) * 3.0;
+          vec3 sssCol = vec3(1.0, 0.34, 0.18) * sss * exp(-(dS * dS)) * 0.45;
           return (kD * albedo / PI * (ndl + sss * wrap * 0.25) + spec * ndl + sssCol * albedo) * rad;
         }
 
@@ -3762,7 +3775,7 @@
 
           vec2 uv = vUV * uTexParams.yz;
           vec4 texCol = uTexParams.x > 0.5 ? texture2D(uTex, uv) : vec4(1.0);
-          vec3 albedo = pow(clamp(uBaseColor.rgb * vColor * texCol.rgb, 0.0, 1.0), vec3(2.2));
+          vec3 albedo = pow(max(clamp(uBaseColor.rgb * vColor * texCol.rgb, 0.0, 1.0), vec3(0.0001)), vec3(2.2));
           float alpha = uBaseColor.a * texCol.a;
 
           vec3 N = normalize(vNormal);
@@ -3777,7 +3790,7 @@
             vec3 upRef = abs(N.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
             vec3 T = normalize(cross(upRef, N));
             vec3 B = cross(N, T);
-            N = normalize(N + (T * (hC - hR) + B * (hC - hU)) * uPbr.z * 6.5);
+            N = normalize(N + (T * (hC - hR) + B * (hC - hU)) * uPbr.z * 7.2);
           }
 
           vec3 V = normalize(uCamPos - vWorldPos);
@@ -3801,11 +3814,11 @@
                 float perp = length(shifted - ldir * along);
                 float castD = length(vec2(along * 0.52, perp * 1.15));
                 float csh = smoothstep(rad * 0.25, rad * 1.35, castD);
-                floorShadow = min(floorShadow, mix(0.24, 1.0, min(ao, mix(0.45, 1.0, csh))));
+                floorShadow = min(floorShadow, mix(0.22, 1.0, min(ao, mix(0.42, 1.0, csh))));
               }
             }
             if (uTexParams.w > 1.5) {
-              float sa = clamp((1.0 - floorShadow) * 0.78, 0.0, 0.72);
+              float sa = clamp((1.0 - floorShadow) * 0.80, 0.0, 0.74);
               if (sa < 0.01) discard;
               gl_FragColor = vec4(0.02, 0.01, 0.03, sa);
               return;
@@ -3815,45 +3828,51 @@
           // Directional Key Light
           vec3 Lo = evalLight(N, V, normalize(uSunDir), uSunCol, albedo, met, rough, F0, sss) * floorShadow;
 
-          // 4 Real-Time Dynamic Point Lights (candles, neon, lamps, character lantern!)
+          // 4 Real-Time Dynamic Point Lights (candles, neon, lamps, character lantern/follow-spot!)
           for (int i = 0; i < 4; i++) {
             float rad = uPtRad[i];
             if (rad > 0.01) {
               vec3 toL = uPtPos[i] - vWorldPos;
               float dist = length(toL);
               float att = clamp(1.0 - dist / rad, 0.0, 1.0);
-              att = att * att / (1.0 + 0.14 * dist * dist);
+              att = att * att / (1.0 + 0.13 * dist * dist);
               if (att > 0.001) {
                 Lo += evalLight(N, V, toL / max(dist, 0.001), uPtCol[i] * att, albedo, met, rough, F0, sss);
               }
             }
           }
 
-          // Hemisphere IBL Ambient + Specular Environment Reflection + Rim Grazing
+          // Hemisphere IBL Ambient + Specular Environment Reflection + Dramatic Rim Grazing
           float hemi = N.y * 0.5 + 0.5;
           vec3 ambCol = mix(uAmbBot, uAmbTop, hemi);
           vec3 R = reflect(-V, N);
-          vec3 envSpec = mix(uAmbBot * 0.8, uAmbTop * 1.85 + uSunCol * 0.35, clamp(R.y * 0.5 + 0.5, 0.0, 1.0));
+          vec3 envSpec = mix(uAmbBot * 0.85, uAmbTop * 1.95 + uSunCol * 0.42, clamp(R.y * 0.5 + 0.5, 0.0, 1.0));
           float ndv = max(dot(N, V), 0.0);
-          vec3 Fenv = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - ndv, 5.0);
-          vec3 ambient = (ambCol * albedo * (1.0 - met * 0.75) + envSpec * Fenv * (1.0 - rough * 0.72)) * mix(0.48, 1.0, floorShadow);
+          float fEnv = clamp(1.0 - ndv, 0.0, 1.0);
+          float fEnv2 = fEnv * fEnv;
+          vec3 Fenv = F0 + (max(vec3(1.0 - rough), F0) - F0) * (fEnv2 * fEnv2 * fEnv);
+          vec3 rimGlow = (uAmbTop * 1.2 + uSunCol * 0.35) * (fEnv2 * fEnv2) * (0.28 * (1.0 - rough * 0.4));
+          vec3 ambient = (ambCol * albedo * (1.0 - met * 0.75) + envSpec * Fenv * (1.0 - rough * 0.68) + rimGlow) * mix(0.48, 1.0, floorShadow);
 
           vec3 col = ambient + Lo + (uTexParams.x > 0.5 ? uEmissive * texCol.rgb : uEmissive);
 
           // Reflection vertical attenuation fade (for glossy planar mirror pass)
           if (uReflFade > 0.5) {
-            float rf = clamp(1.0 - abs(vWorldPos.y) * 0.24, 0.12, 1.0);
-            col *= rf * 0.78;
+            float rf = clamp(1.0 - abs(vWorldPos.y) * 0.22, 0.14, 1.0);
+            col *= rf * 0.84;
           }
 
-          // Exponential Atmospheric Depth Fog
-          float camDist = length(uCamPos - vWorldPos);
-          float fogAmt = 1.0 - exp(-pow(camDist * uFog.w, 1.65));
-          col = mix(col, pow(uFog.rgb, vec3(2.2)), clamp(fogAmt, 0.0, 0.92));
+          // Exponential Atmospheric Depth Fog (strict GLSL safe when uFog.w == 0)
+          if (uFog.w > 0.0001) {
+            float camDist = length(uCamPos - vWorldPos);
+            float fogAmt = 1.0 - exp(-pow(max(camDist * uFog.w, 0.0001), 1.65));
+            vec3 fogLin = pow(max(uFog.rgb, vec3(0.0001)), vec3(2.2));
+            col = mix(col, fogLin, clamp(fogAmt, 0.0, 0.92));
+          }
 
           // ACES Filmic Tone Mapping + Gamma Correction
           col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-          col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+          col = pow(max(clamp(col, 0.0, 1.0), vec3(0.0001)), vec3(1.0 / 2.2));
           gl_FragColor = vec4(col, alpha);
         }
       `;
@@ -3871,7 +3890,11 @@
         }
       `;
       const GLOW_FS = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
+        #else
+        precision mediump float;
+        #endif
         varying vec2 vUV;
         uniform vec4 uColor;
         uniform float uMode; // 0: radial halo, 1: volumetric cone beam
@@ -3879,10 +3902,12 @@
           float a = 0.0;
           if (uMode < 0.5) {
             float d = length(vUV * 2.0 - 1.0);
-            a = pow(clamp(1.0 - d, 0.0, 1.0), 2.4);
+            float base = clamp(1.0 - d, 0.0, 1.0);
+            a = base > 0.0001 ? pow(base, 2.3) : 0.0;
           } else {
-            float edge = 1.0 - abs(vUV.x * 2.0 - 1.0);
-            a = pow(clamp(edge, 0.0, 1.0), 1.8) * pow(clamp(1.0 - vUV.y, 0.0, 1.0), 1.5);
+            float edge = clamp(1.0 - abs(vUV.x * 2.0 - 1.0), 0.0, 1.0);
+            float vert = clamp(1.0 - vUV.y, 0.0, 1.0);
+            a = (edge > 0.0001 && vert > 0.0001) ? (pow(edge, 1.6) * pow(vert, 1.35)) : 0.0;
           }
           gl_FragColor = vec4(uColor.rgb, uColor.a * a);
         }
@@ -3893,7 +3918,9 @@
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('HM_WEBGL shader error:', gl.getShaderInfoLog(sh));
+          const log = gl.getShaderInfoLog(sh) || 'unknown shader error';
+          state.error = 'Shader ' + (type === gl.VERTEX_SHADER ? 'VS' : 'FS') + ': ' + log.slice(0, 120);
+          console.error('HM_WEBGL shader error:', log);
           return null;
         }
         return sh;
@@ -3906,7 +3933,9 @@
         gl.attachShader(p, vs); gl.attachShader(p, fs);
         gl.linkProgram(p);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-          console.error('HM_WEBGL link error:', gl.getProgramInfoLog(p));
+          const log = gl.getProgramInfoLog(p) || 'unknown link error';
+          state.error = 'Program link: ' + log.slice(0, 120);
+          console.error('HM_WEBGL link error:', log);
           return null;
         }
         return p;
@@ -4471,45 +4500,74 @@
 
       // ---- INIT WEBGL CONTEXT ----
       function init() {
-        if (state.ok) return true;
+        if (state.ok && state.gl && !state.gl.isContextLost()) return true;
+        state.ok = false;
+        state.error = '';
         try {
-          const cv = document.createElement('canvas');
+          const cv = state.canvas || document.createElement('canvas');
           cv.width = 960; cv.height = 444;
           const opts = { antialias: true, alpha: true, premultipliedAlpha: false, depth: true, preserveDrawingBuffer: true };
-          const gl = cv.getContext('webgl', opts) || cv.getContext('experimental-webgl', opts);
-          if (!gl) return false;
+          let gl = null;
+          let kind = '';
+          const kinds = ['webgl2', 'webgl', 'experimental-webgl'];
+          for (let i = 0; i < kinds.length && !gl; i++) {
+            try { gl = cv.getContext(kinds[i], opts); if (gl) kind = kinds[i]; } catch (e) {}
+          }
+          for (let i = 0; i < kinds.length && !gl; i++) {
+            try { gl = cv.getContext(kinds[i]); if (gl) kind = kinds[i]; } catch (e) {}
+          }
+          if (!gl) {
+            state.error = 'Contexte WebGL refusé par ce navigateur ou cet aperçu';
+            return false;
+          }
           state.canvas = cv;
           state.gl = gl;
-          state.extUint = gl.getExtension('OES_element_index_uint');
+          state.contextKind = kind;
+          try {
+            const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+            state.renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || kind);
+          } catch (e) {
+            state.renderer = kind;
+          }
+          cv.addEventListener('webglcontextlost', e => {
+            e.preventDefault();
+            state.ok = false;
+            state.error = 'Contexte GPU perdu';
+          }, false);
+          state.extUint = kind === 'webgl2' ? true : gl.getExtension('OES_element_index_uint');
           state.prog = createProgram(gl, PBR_VS, PBR_FS);
           state.glowProg = createProgram(gl, GLOW_VS, GLOW_FS);
-          if (!state.prog || !state.glowProg) return false;
+          if (!state.prog || !state.glowProg) {
+            if (!state.error) state.error = 'Compilation des shaders PBR échouée';
+            return false;
+          }
 
+          const uLoc = (name, alt) => gl.getUniformLocation(state.prog, name) || (alt ? gl.getUniformLocation(state.prog, alt) : null);
           state.loc = {
             aPos: gl.getAttribLocation(state.prog, 'aPos'),
             aNorm: gl.getAttribLocation(state.prog, 'aNorm'),
             aUV: gl.getAttribLocation(state.prog, 'aUV'),
             aCol: gl.getAttribLocation(state.prog, 'aCol'),
-            uMVP: gl.getUniformLocation(state.prog, 'uMVP'),
-            uModel: gl.getUniformLocation(state.prog, 'uModel'),
-            uNormalMat: gl.getUniformLocation(state.prog, 'uNormalMat'),
-            uCamPos: gl.getUniformLocation(state.prog, 'uCamPos'),
-            uBaseColor: gl.getUniformLocation(state.prog, 'uBaseColor'),
-            uPbr: gl.getUniformLocation(state.prog, 'uPbr'),
-            uEmissive: gl.getUniformLocation(state.prog, 'uEmissive'),
-            uTexParams: gl.getUniformLocation(state.prog, 'uTexParams'),
-            uFog: gl.getUniformLocation(state.prog, 'uFog'),
-            uAmbTop: gl.getUniformLocation(state.prog, 'uAmbTop'),
-            uAmbBot: gl.getUniformLocation(state.prog, 'uAmbBot'),
-            uSunDir: gl.getUniformLocation(state.prog, 'uSunDir'),
-            uSunCol: gl.getUniformLocation(state.prog, 'uSunCol'),
-            uPtPos: gl.getUniformLocation(state.prog, 'uPtPos[0]'),
-            uPtCol: gl.getUniformLocation(state.prog, 'uPtCol[0]'),
-            uPtRad: gl.getUniformLocation(state.prog, 'uPtRad[0]'),
-            uCharShadow: gl.getUniformLocation(state.prog, 'uCharShadow[0]'),
-            uClipY: gl.getUniformLocation(state.prog, 'uClipY'),
-            uReflFade: gl.getUniformLocation(state.prog, 'uReflFade'),
-            uTex: gl.getUniformLocation(state.prog, 'uTex')
+            uMVP: uLoc('uMVP'),
+            uModel: uLoc('uModel'),
+            uNormalMat: uLoc('uNormalMat'),
+            uCamPos: uLoc('uCamPos'),
+            uBaseColor: uLoc('uBaseColor'),
+            uPbr: uLoc('uPbr'),
+            uEmissive: uLoc('uEmissive'),
+            uTexParams: uLoc('uTexParams'),
+            uFog: uLoc('uFog'),
+            uAmbTop: uLoc('uAmbTop'),
+            uAmbBot: uLoc('uAmbBot'),
+            uSunDir: uLoc('uSunDir'),
+            uSunCol: uLoc('uSunCol'),
+            uPtPos: uLoc('uPtPos[0]', 'uPtPos'),
+            uPtCol: uLoc('uPtCol[0]', 'uPtCol'),
+            uPtRad: uLoc('uPtRad[0]', 'uPtRad'),
+            uCharShadow: uLoc('uCharShadow[0]', 'uCharShadow'),
+            uClipY: uLoc('uClipY'),
+            uReflFade: uLoc('uReflFade'),
+            uTex: uLoc('uTex')
           };
           state.glowLoc = {
             aPos: gl.getAttribLocation(state.glowProg, 'aPos'),
@@ -4524,6 +4582,7 @@
           state.ok = true;
           return true;
         } catch (err) {
+          state.error = err?.message || String(err);
           console.warn('HM_WEBGL init fallback:', err);
           return false;
         }
@@ -5161,109 +5220,119 @@
         }
       }
 
-      // ---- 5 FULL 3D ARCHITECTURAL PBR SCENE DIORAMAS ----
+      // ---- 6 FULL 3D ARCHITECTURAL PBR SCENE DIORAMAS ----
       function getSceneLighting(bgId, t, entities) {
         const flick1 = 0.90 + 0.10 * Math.sin(t * 7.2);
         const flick2 = 0.90 + 0.10 * Math.sin(t * 6.4 + 2.1);
         let cfg;
         if (bgId === 'tavern') {
           cfg = {
-            clear: [0.04, 0.015, 0.025],
-            fog: [0.06, 0.022, 0.036, 0.032],
-            ambTop: [0.16, 0.09, 0.13], ambBot: [0.10, 0.045, 0.035],
-            sunDir: [-0.42, 0.72, 0.56], sunCol: [1.55, 1.18, 0.78],
+            clear: [0.025, 0.012, 0.028],
+            fog: [0.055, 0.018, 0.042, 0.036],
+            ambTop: [0.18, 0.10, 0.16], ambBot: [0.11, 0.05, 0.04],
+            sunDir: [-0.46, 0.74, 0.52], sunCol: [1.75, 1.32, 0.88],
             pts: [
-              { pos: [0, 3.85, -3.2], col: [2.6 * flick1, 0.52 * flick1, 0.82 * flick1], rad: 9.5 }, // Pink Neon CLUB CALAVERA
-              { pos: [0, 2.15, -2.5], col: [2.4, 1.65, 0.72], rad: 7.5 },                           // Golden Bar Uplight
-              { pos: [-5.4, 1.55, 0.2], col: [2.2 * flick1, 1.48 * flick1, 0.58 * flick1], rad: 6.5 }, // Left Candle Table
-              { pos: [5.4, 1.55, 0.2], col: [2.2 * flick2, 1.48 * flick2, 0.58 * flick2], rad: 6.5 }   // Right Candle Table
+              { pos: [0, 4.1, -3.1], col: [3.1 * flick1, 0.56 * flick1, 0.95 * flick1], rad: 10.5 }, // Pink Neon CLUB CALAVERA
+              { pos: [0, 4.9, 0.6], col: [2.6, 1.88, 0.95], rad: 9.5 },                              // Overhead Brass Chandelier
+              { pos: [-5.4, 1.55, 0.2], col: [2.4 * flick1, 1.58 * flick1, 0.62 * flick1], rad: 6.8 }, // Left Candle Table
+              { pos: [5.4, 1.55, 0.2], col: [2.4 * flick2, 1.58 * flick2, 0.62 * flick2], rad: 6.8 }   // Right Candle Table
             ],
-            reflective: true, floorAlpha: 0.72
+            reflective: true, floorAlpha: 0.66
           };
         } else if (bgId === 'dock') {
           cfg = {
-            clear: [0.02, 0.045, 0.09],
-            fog: [0.055, 0.11, 0.18, 0.038],
-            ambTop: [0.09, 0.16, 0.26], ambBot: [0.06, 0.06, 0.08],
-            sunDir: [-0.46, 0.68, 0.55], sunCol: [0.95, 1.25, 1.68],
+            clear: [0.015, 0.04, 0.085],
+            fog: [0.05, 0.105, 0.18, 0.040],
+            ambTop: [0.10, 0.17, 0.28], ambBot: [0.06, 0.06, 0.085],
+            sunDir: [-0.46, 0.68, 0.55], sunCol: [1.05, 1.35, 1.82],
             pts: [
-              { pos: [-5.8, 3.8, -1.5], col: [2.9 * flick1, 2.05 * flick1, 0.92 * flick1], rad: 9.5 }, // Pier Streetlamp
-              { pos: [4.2, 2.2, -5.5], col: [1.8, 1.2, 0.55], rad: 8.0 },                              // Moored Ship Cabin Glow
-              { pos: [0, 2.5, 4.0], col: [0.55, 0.85, 1.25], rad: 9.0 },                               // Moonlight Rim Fill
+              { pos: [-5.8, 3.8, -1.5], col: [3.2 * flick1, 2.25 * flick1, 0.98 * flick1], rad: 10.5 }, // Pier Streetlamp
+              { pos: [4.2, 2.2, -5.5], col: [2.1, 1.35, 0.62], rad: 8.5 },                               // Moored Ship Cabin Glow
+              { pos: [0, 2.8, 4.2], col: [0.65, 0.98, 1.45], rad: 9.5 },                                 // Moonlight Rim Fill
               { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
             ],
-            reflective: true, floorAlpha: 0.80
+            reflective: true, floorAlpha: 0.74
           };
         } else if (bgId === 'cliff') {
           cfg = {
-            clear: [0.025, 0.04, 0.085],
-            fog: [0.06, 0.095, 0.17, 0.036],
-            ambTop: [0.10, 0.15, 0.26], ambBot: [0.05, 0.06, 0.09],
-            sunDir: [-0.55, 0.66, 0.50], sunCol: [1.05, 1.32, 1.75],
+            clear: [0.02, 0.038, 0.085],
+            fog: [0.06, 0.095, 0.175, 0.038],
+            ambTop: [0.12, 0.18, 0.30], ambBot: [0.055, 0.065, 0.10],
+            sunDir: [-0.55, 0.66, 0.50], sunCol: [1.22, 1.48, 1.95],
             pts: [
-              { pos: [-4.5, 2.1, -1.2], col: [2.6 * flick1, 1.45 * flick1, 0.55 * flick1], rad: 8.5 }, // Cliff Brazier
-              { pos: [4.8, 3.6, -4.5], col: [1.2, 1.55, 2.1], rad: 10.0 },
-              { pos: [0, 2.2, 3.5], col: [0.45, 0.70, 1.05], rad: 8.5 },
+              { pos: [-4.5, 2.1, -1.2], col: [3.0 * flick1, 1.62 * flick1, 0.58 * flick1], rad: 9.0 }, // Cliff Brazier
+              { pos: [4.8, 3.8, -4.5], col: [1.4, 1.75, 2.3], rad: 10.5 },
+              { pos: [0, 2.5, 3.5], col: [0.52, 0.80, 1.18], rad: 9.0 },
               { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
             ],
             reflective: false, floorAlpha: 1.0
           };
         } else if (bgId === 'desert') {
           cfg = {
-            clear: [0.34, 0.17, 0.08],
-            fog: [0.46, 0.24, 0.12, 0.036],
-            ambTop: [0.42, 0.26, 0.16], ambBot: [0.24, 0.15, 0.08],
-            sunDir: [-0.52, 0.56, 0.64], sunCol: [2.35, 1.62, 0.92],
+            clear: [0.32, 0.16, 0.075],
+            fog: [0.46, 0.24, 0.115, 0.036],
+            ambTop: [0.44, 0.28, 0.16], ambBot: [0.24, 0.14, 0.08],
+            sunDir: [-0.54, 0.58, 0.62], sunCol: [2.55, 1.75, 0.96],
             pts: [
-              { pos: [-5.6, 2.2, -2.2], col: [0.45 * flick1, 1.45 * flick1, 2.4 * flick1], rad: 7.5 }, // Fremen Blue Moisture Beacon
-              { pos: [5.4, 2.2, -2.0], col: [2.4 * flick2, 1.42 * flick2, 0.58 * flick2], rad: 8.5 },  // Warm Desert Bounce
-              { pos: [0, 3.0, 4.2], col: [1.15, 0.72, 0.36], rad: 10.0 },                              // Golden Rim Fill
+              { pos: [-5.6, 2.2, -2.2], col: [0.48 * flick1, 1.65 * flick1, 2.75 * flick1], rad: 8.5 }, // Fremen Blue Moisture Beacon
+              { pos: [0, 2.4, -5.2], col: [2.8 * flick2, 1.48 * flick2, 0.52 * flick2], rad: 9.0 },     // Sietch Gate Amber Spill
+              { pos: [0, 3.2, 4.4], col: [1.25, 0.78, 0.38], rad: 10.5 },                               // Golden Rim Fill
               { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
             ],
             reflective: false, floorAlpha: 1.0
           };
         } else if (bgId === 'beach') {
           cfg = {
-            clear: [0.03, 0.06, 0.12],
-            fog: [0.08, 0.13, 0.21, 0.030],
-            ambTop: [0.13, 0.18, 0.28], ambBot: [0.12, 0.095, 0.065],
-            sunDir: [-0.45, 0.72, 0.52], sunCol: [1.35, 1.42, 1.62],
+            clear: [0.025, 0.055, 0.115],
+            fog: [0.075, 0.13, 0.21, 0.032],
+            ambTop: [0.14, 0.20, 0.30], ambBot: [0.12, 0.095, 0.065],
+            sunDir: [-0.45, 0.72, 0.52], sunCol: [1.45, 1.52, 1.75],
             pts: [
-              { pos: [4.6, 1.1, -1.4], col: [3.0 * flick1, 1.52 * flick1, 0.48 * flick1], rad: 8.5 }, // Beach Campfire
-              { pos: [-4.2, 2.4, 1.5], col: [0.55, 0.92, 1.15], rad: 8.5 },
-              { pos: [0, 2.8, -5.0], col: [0.85, 1.1, 1.45], rad: 10.0 },
+              { pos: [4.6, 1.1, -1.4], col: [3.2 * flick1, 1.62 * flick1, 0.50 * flick1], rad: 9.0 }, // Beach Campfire
+              { pos: [-4.2, 2.4, 1.5], col: [0.62, 1.02, 1.30], rad: 9.0 },
+              { pos: [0, 2.8, -5.0], col: [0.92, 1.18, 1.55], rad: 10.5 },
               { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
             ],
             reflective: false, floorAlpha: 1.0
           };
         } else {
-          // ship
+          // ship / industrial arena — High-Contrast Overhead Noir Floodlights + Reflective Deck!
           cfg = {
-            clear: [0.025, 0.04, 0.08],
-            fog: [0.055, 0.085, 0.14, 0.032],
-            ambTop: [0.10, 0.13, 0.22], ambBot: [0.10, 0.065, 0.04],
-            sunDir: [-0.48, 0.70, 0.52], sunCol: [1.18, 1.32, 1.58],
+            clear: [0.02, 0.035, 0.075],
+            fog: [0.05, 0.085, 0.15, 0.035],
+            ambTop: [0.11, 0.15, 0.25], ambBot: [0.09, 0.065, 0.05],
+            sunDir: [-0.45, 0.76, 0.48], sunCol: [1.35, 1.48, 1.78],
             pts: [
-              { pos: [-4.2, 2.9, -2.0], col: [2.6 * flick1, 1.72 * flick1, 0.72 * flick1], rad: 8.5 },
-              { pos: [4.2, 2.9, -2.0], col: [2.6 * flick2, 1.72 * flick2, 0.72 * flick2], rad: 8.5 },
-              { pos: [0, 2.2, 3.2], col: [0.55, 0.78, 1.15], rad: 8.0 },
+              { pos: [-4.2, 3.6, -1.8], col: [2.9 * flick1, 1.92 * flick1, 0.85 * flick1], rad: 9.5 },
+              { pos: [4.2, 3.6, -1.8], col: [2.9 * flick2, 1.92 * flick2, 0.85 * flick2], rad: 9.5 },
+              { pos: [0, 4.6, 0.4], col: [1.85, 2.05, 2.55], rad: 10.0 },
               { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
             ],
-            reflective: false, floorAlpha: 1.0
+            reflective: true, floorAlpha: 0.78
           };
         }
-        // If any character carries a glowing lantern or staff, drive Point Light #3 dynamically!
-        if (entities) {
+        // Dynamic Point Light #3: Hero's glowing lantern/staff OR live overhead PBR follow-spot on Hero!
+        if (entities && entities.length > 0) {
+          let driven = false;
           for (const e of entities) {
             const p = e.cfg?.prop;
             if (p === 'lantern' || p === 'staff') {
               cfg.pts[3] = {
                 pos: [e.wx + Math.sin(e.yaw || 0) * 0.45, p === 'staff' ? 2.1 : 1.05, e.wz + Math.cos(e.yaw || 0) * 0.45],
-                col: [2.8 * flick1, 2.05 * flick1, 0.78 * flick1],
-                rad: 6.5
+                col: [3.0 * flick1, 2.2 * flick1, 0.85 * flick1],
+                rad: 7.0
               };
+              driven = true;
               break;
             }
+          }
+          if (!driven && cfg.pts[3].rad === 0) {
+            const hero = entities[entities.length - 1];
+            cfg.pts[3] = {
+              pos: [hero.wx, 3.2, hero.wz + 0.9],
+              col: bgId === 'desert' ? [1.85, 1.32, 0.72] : [1.35, 1.52, 1.85],
+              rad: 6.2
+            };
           }
         }
         return cfg;
@@ -5305,12 +5374,31 @@
         const M = state.meshes;
         if (bgId === 'tavern') {
           // Back lacquered mahogany wall + golden Art Déco pilasters
-          drawMesh(M.box, m4TRS(0, 3.8, -4.4, 0, 0, 0, 26, 8.0, 0.3), { color: [0.42, 0.16, 0.19], tex: 'mahogany', roughness: 0.48, bump: 0.35, uvX: 6, uvY: 2 });
+          drawMesh(M.box, m4TRS(0, 3.8, -4.4, 0, 0, 0, 26, 8.0, 0.3), { color: [0.42, 0.16, 0.19], tex: 'mahogany', roughness: 0.44, bump: 0.38, uvX: 6, uvY: 2 });
+          // Enclosing Left & Right 3D Art Déco Side Walls + Sconce Pillars (true 3D room depth!)
+          [-9.6, 9.6].forEach(wx => {
+            drawMesh(M.box, m4TRS(wx, 3.8, 0.6, 0, 0, 0, 0.45, 8.0, 12.0), { color: [0.34, 0.12, 0.16], tex: 'mahogany', roughness: 0.46, bump: 0.40, uvX: 4, uvY: 2 });
+            [-2.2, 1.4].forEach(wz => {
+              drawMesh(M.box, m4TRS(wx > 0 ? wx - 0.3 : wx + 0.3, 3.8, wz, 0, 0, 0, 0.28, 7.6, 0.34), { color: [0.90, 0.72, 0.28], metallic: 0.88, roughness: 0.24 });
+              drawMesh(M.sphere, m4TRS(wx > 0 ? wx - 0.55 : wx + 0.55, 2.85, wz, 0, 0, 0, 0.16, 0.28, 0.16), { color: [1.0, 0.90, 0.55], emissive: [1.7, 1.25, 0.48], roughness: 0.14 });
+            });
+          });
+          // Overhead Coffered 3D Ceiling Beams + Hanging Brass Art Déco Chandelier!
+          [-2.8, 0.6].forEach(bz => {
+            drawMesh(M.box, m4TRS(0, 5.75, bz, 0, 0, 0, 20.0, 0.38, 0.45), { color: [0.28, 0.11, 0.13], tex: 'mahogany', roughness: 0.50 });
+          });
+          drawMesh(M.cyl, m4TRS(0, 4.95, 0.6, 0, 0, 0, 0.05, 0.9, 0.05), { color: [0.92, 0.74, 0.28], metallic: 0.94, roughness: 0.18 });
+          drawMesh(M.cyl, m4TRS(0, 4.88, 0.6, 0, 0, 0, 1.25, 0.10, 1.25), { color: [0.92, 0.74, 0.28], metallic: 0.92, roughness: 0.20 });
+          for (let ci = 0; ci < 6; ci++) {
+            const ang = (ci / 6) * Math.PI * 2 + t * 0.12;
+            drawMesh(M.sphere, m4TRS(Math.cos(ang) * 1.15, 4.96, 0.6 + Math.sin(ang) * 1.15, 0, 0, 0, 0.14, 0.20, 0.14), { color: [1.0, 0.92, 0.62], emissive: [2.0, 1.48, 0.58], roughness: 0.12 });
+          }
+
           [-7.5, -4.6, 4.6, 7.5].forEach(px => {
             drawMesh(M.box, m4TRS(px, 3.8, -4.15, 0, 0, 0, 0.24, 7.6, 0.26), { color: [0.90, 0.72, 0.28], metallic: 0.88, roughness: 0.26 });
           });
           // Backlit Art Déco sunburst mirror backing
-          drawMesh(M.box, m4TRS(0, 3.2, -4.18, 0, 0, 0, 8.6, 4.6, 0.08), { color: [1, 1, 1], tex: 'artdeco_mirror', metallic: 0.35, roughness: 0.28, emissive: [0.28, 0.18, 0.12] });
+          drawMesh(M.box, m4TRS(0, 3.2, -4.18, 0, 0, 0, 8.6, 4.6, 0.08), { color: [1, 1, 1], tex: 'artdeco_mirror', metallic: 0.38, roughness: 0.24, emissive: [0.30, 0.20, 0.14] });
           // Two liquor shelves + 14 Real 3D Glass Liquor Bottles!
           [1.92, 2.75].forEach(sy => {
             drawMesh(M.box, m4TRS(0, sy, -3.72, 0, 0, 0, 7.4, 0.10, 0.56), { color: [0.35, 0.14, 0.12], tex: 'mahogany', roughness: 0.42 });
@@ -5321,46 +5409,51 @@
             const by = i % 2 === 0 ? 1.98 : 2.81;
             const col = bCols[i % bCols.length];
             drawMesh(M.bottle, m4TRS(bx, by, -3.70, 0, 0, 0, 0.82, 0.76 + (i % 3) * 0.08, 0.82), {
-              color: col, metallic: 0.12, roughness: 0.08, emissive: [col[0] * 0.28, col[1] * 0.28, col[2] * 0.28]
+              color: col, metallic: 0.15, roughness: 0.06, emissive: [col[0] * 0.34, col[1] * 0.34, col[2] * 0.34]
             });
           }
           // Glowing Neon "CLUB CALAVERA" Signboard (obsidian backing + vivid glowing pink-white neon!)
           const nPulse = 0.88 + 0.12 * Math.sin(t * 5.2);
           drawMesh(M.box, m4TRS(0, 4.35, -3.92, 0, 0, 0, 5.4, 1.15, 0.18), {
             color: [1, 1, 1], tex: 'neon_club', roughness: 0.2,
-            emissive: [2.1 * nPulse, 1.05 * nPulse, 1.25 * nPulse]
+            emissive: [2.25 * nPulse, 1.12 * nPulse, 1.35 * nPulse]
           });
           // Sleek Fluted Mahogany Bar Counter + Brass Countertop & Centered Footrail
-          drawMesh(M.box, m4TRS(0, 0.78, -2.85, 0, 0, 0, 8.8, 1.56, 0.92), { color: [0.46, 0.18, 0.20], tex: 'mahogany', roughness: 0.38, bump: 0.38, uvX: 4, uvY: 1 });
-          drawMesh(M.box, m4TRS(0, 1.60, -2.80, 0, 0, 0, 9.2, 0.12, 1.12), { color: [0.92, 0.72, 0.28], metallic: 0.86, roughness: 0.22 });
+          drawMesh(M.box, m4TRS(0, 0.78, -2.85, 0, 0, 0, 8.8, 1.56, 0.92), { color: [0.46, 0.18, 0.20], tex: 'mahogany', roughness: 0.36, bump: 0.40, uvX: 4, uvY: 1 });
+          drawMesh(M.box, m4TRS(0, 1.60, -2.80, 0, 0, 0, 9.2, 0.12, 1.12), { color: [0.92, 0.72, 0.28], metallic: 0.88, roughness: 0.20 });
           drawMesh(M.cyl, m4TRS(4.2, 0.22, -2.26, 0, 0, Math.PI / 2, 0.045, 8.4, 0.045), { color: [0.92, 0.72, 0.26], metallic: 0.92, roughness: 0.20 });
 
           // 3 Real 3D Art Déco Red Leather & Brass Barstools
           [-3.1, -1.6, 2.8].forEach(sx => {
             drawMesh(M.cyl, m4TRS(sx, 0.02, -1.85, 0, 0, 0, 0.24, 0.04, 0.24), { color: [0.88, 0.68, 0.24], metallic: 0.90, roughness: 0.24 });
             drawMesh(M.cyl, m4TRS(sx, 0.04, -1.85, 0, 0, 0, 0.045, 0.92, 0.045), { color: [0.88, 0.68, 0.24], metallic: 0.90, roughness: 0.22 });
-            drawMesh(M.cyl, m4TRS(sx, 0.96, -1.85, 0, 0, 0, 0.28, 0.14, 0.28), { color: [0.76, 0.12, 0.18], tex: 'leather', roughness: 0.38, bump: 0.26 });
+            drawMesh(M.cyl, m4TRS(sx, 0.96, -1.85, 0, 0, 0, 0.28, 0.14, 0.28), { color: [0.76, 0.12, 0.18], tex: 'leather', roughness: 0.34, bump: 0.28 });
           });
 
           // Real 3D Draped Crimson Velvet Stage Curtains (Left & Right!)
           drawMesh(M.curtain, m4Trans(-8.6, 0, -2.6), { color: [0.78, 0.12, 0.20], tex: 'velvet', roughness: 0.82, bump: 0.35 });
           drawMesh(M.curtain, m4Trans(8.6, 0, -2.6), { color: [0.78, 0.12, 0.20], tex: 'velvet', roughness: 0.82, bump: 0.35 });
 
-          // Two Intimate 3D Art Déco Candlelit Café Tables flanking left & right
+          // Two Intimate 3D Art Déco Candlelit Café Tables + Foreground Brass Stanchions (strong 3D parallax!)
           [-5.4, 5.4].forEach(tx => {
             drawMesh(M.cyl, m4TRS(tx, 0.02, 0.2, 0, 0, 0, 0.34, 0.05, 0.34), { color: [0.88, 0.68, 0.26], metallic: 0.90, roughness: 0.24 });
             drawMesh(M.cyl, m4TRS(tx, 0.06, 0.2, 0, 0, 0, 0.06, 1.02, 0.06), { color: [0.34, 0.13, 0.16], tex: 'mahogany', roughness: 0.42 });
-            drawMesh(M.cyl, m4TRS(tx, 1.08, 0.2, 0, 0, 0, 0.72, 0.08, 0.72), { color: [0.42, 0.14, 0.18], tex: 'mahogany', roughness: 0.30 });
-            drawMesh(M.cyl, m4TRS(tx, 1.09, 0.2, 0, 0, 0, 0.74, 0.03, 0.74), { color: [0.92, 0.74, 0.28], metallic: 0.90, roughness: 0.20 });
+            drawMesh(M.cyl, m4TRS(tx, 1.08, 0.2, 0, 0, 0, 0.72, 0.08, 0.72), { color: [0.42, 0.14, 0.18], tex: 'mahogany', roughness: 0.28 });
+            drawMesh(M.cyl, m4TRS(tx, 1.09, 0.2, 0, 0, 0, 0.74, 0.03, 0.74), { color: [0.92, 0.74, 0.28], metallic: 0.92, roughness: 0.18 });
             // Glowing Amber Art Déco Table Lamp
-            drawMesh(M.cyl, m4TRS(tx, 1.18, 0.2, 0, 0, 0, 0.11, 0.28, 0.11), { color: [1.0, 0.92, 0.58], emissive: [1.5, 1.12, 0.42], roughness: 0.15 });
+            drawMesh(M.cyl, m4TRS(tx, 1.18, 0.2, 0, 0, 0, 0.11, 0.28, 0.11), { color: [1.0, 0.92, 0.58], emissive: [1.65, 1.22, 0.45], roughness: 0.15 });
+          });
+          [-7.2, 7.2].forEach(px => {
+            drawMesh(M.cyl, m4TRS(px, 0.02, 3.2, 0, 0, 0, 0.22, 0.05, 0.22), { color: [0.90, 0.72, 0.26], metallic: 0.92, roughness: 0.22 });
+            drawMesh(M.cyl, m4TRS(px, 0.05, 3.2, 0, 0, 0, 0.045, 1.15, 0.045), { color: [0.90, 0.72, 0.26], metallic: 0.92, roughness: 0.20 });
+            drawMesh(M.sphere, m4TRS(px, 1.24, 3.2, 0, 0, 0, 0.10, 0.10, 0.10), { color: [0.95, 0.78, 0.30], metallic: 0.94, roughness: 0.16 });
           });
 
         } else if (bgId === 'dock') {
           // Moonlit Ocean Plane beyond the pier
-          drawMesh(M.plane, m4TRS(0, -0.35, -14, 0, 0, 0, 48, 1, 24), { color: [0.18, 0.38, 0.58], tex: 'water', metallic: 0.45, roughness: 0.18, bump: 0.45, uvX: 10, uvY: 6 });
+          drawMesh(M.plane, m4TRS(0, -0.35, -14, 0, 0, 0, 48, 1, 24), { color: [0.18, 0.38, 0.58], tex: 'water', metallic: 0.48, roughness: 0.16, bump: 0.48, uvX: 10, uvY: 6 });
           // Glowing Full Moon in the sky
-          drawMesh(M.sphere, m4TRS(4.5, 5.2, -16, 0, 0, 0, 1.15, 1.15, 0.25), { color: [0.96, 0.98, 1.0], emissive: [1.35, 1.42, 1.65], roughness: 0.3 });
+          drawMesh(M.sphere, m4TRS(4.5, 5.2, -16, 0, 0, 0, 1.15, 1.15, 0.25), { color: [0.96, 0.98, 1.0], emissive: [1.45, 1.52, 1.75], roughness: 0.3 });
           // Distant Art Déco Harbor Skyline & Lighthouse Tower
           [[-9.5, 3.2, -13, 2.4, 6.4], [-6.8, 2.4, -13.5, 2.2, 4.8], [8.5, 2.8, -13, 2.6, 5.6]].forEach(([x, y, z, w, h]) => {
             drawMesh(M.box, m4TRS(x, y, z, 0, 0, 0, w, h, 2.0), { color: [0.10, 0.15, 0.24], roughness: 0.85 });
@@ -5368,81 +5461,103 @@
           // Lighthouse on left cliff
           drawMesh(M.cyl, m4TRS(-8.8, 0.2, -11.5, 0, 0, 0, 0.65, 5.4, 0.65), { color: [0.76, 0.78, 0.84], roughness: 0.68 });
           drawMesh(M.sphere, m4TRS(-8.8, 5.8, -11.5, 0, 0, 0, 0.45, 0.45, 0.45), { color: [1.0, 0.95, 0.72], emissive: [2.2, 1.9, 1.1], roughness: 0.1 });
-          // Moored 3D Noir Steamship in Harbor
-          drawMesh(M.box, m4TRS(4.2, 0.6, -7.8, 0, -0.18, 0, 7.6, 1.9, 2.2), { color: [0.12, 0.15, 0.22], metallic: 0.35, roughness: 0.55 });
-          drawMesh(M.box, m4TRS(4.0, 2.0, -7.8, 0, -0.18, 0, 3.8, 1.2, 1.6), { color: [0.22, 0.25, 0.32], roughness: 0.65 });
+          // Moored 3D Noir Steamship bobbing gently in Harbor
+          const bob = Math.sin(t * 1.15) * 0.08;
+          drawMesh(M.box, m4TRS(4.2, 0.6 + bob, -7.8, 0, -0.18, Math.sin(t * 0.9) * 0.018, 7.6, 1.9, 2.2), { color: [0.12, 0.15, 0.22], metallic: 0.38, roughness: 0.52 });
+          drawMesh(M.box, m4TRS(4.0, 2.0 + bob, -7.8, 0, -0.18, 0, 3.8, 1.2, 1.6), { color: [0.22, 0.25, 0.32], roughness: 0.65 });
           [2.8, 3.6, 4.4, 5.2].forEach(px => {
-            drawMesh(M.sphere, m4TRS(px, 2.0, -6.9, 0, 0, 0, 0.16, 0.16, 0.08), { color: [1.0, 0.85, 0.42], emissive: [1.5, 1.05, 0.35], roughness: 0.1 });
+            drawMesh(M.sphere, m4TRS(px, 2.0 + bob, -6.9, 0, 0, 0, 0.16, 0.16, 0.08), { color: [1.0, 0.85, 0.42], emissive: [1.6, 1.12, 0.38], roughness: 0.1 });
           });
           [3.4, 4.7].forEach(fx => {
-            drawMesh(M.cyl, m4TRS(fx, 2.6, -7.8, 0, 0, 0, 0.28, 1.7, 0.28), { color: [0.52, 0.16, 0.16], roughness: 0.52 });
+            drawMesh(M.cyl, m4TRS(fx, 2.6 + bob, -7.8, 0, 0, 0, 0.28, 1.7, 0.28), { color: [0.52, 0.16, 0.16], roughness: 0.52 });
           });
-          // Pier Edge Pilings & Mooring Bollards
+          // Pier Edge Pilings, Foreground Timber Bollards & Stacked Cargo Barrels (strong 3D parallax!)
           [-7.5, -4.2, -1.2, 2.0, 5.2, 8.2].forEach(bx => {
-            drawMesh(M.cyl, m4TRS(bx, -0.3, -3.55, 0, 0, 0, 0.24, 1.15, 0.24), { color: [0.34, 0.24, 0.17], tex: 'wetwood', roughness: 0.65, bump: 0.4 });
+            drawMesh(M.cyl, m4TRS(bx, -0.3, -3.55, 0, 0, 0, 0.24, 1.25, 0.24), { color: [0.34, 0.24, 0.17], tex: 'wetwood', roughness: 0.62, bump: 0.42 });
           });
+          drawMesh(M.cyl, m4TRS(6.8, 0, 2.4, 0, 0, 0, 0.34, 0.85, 0.34), { color: [0.40, 0.26, 0.16], tex: 'wetwood', roughness: 0.66, bump: 0.45 });
+          drawMesh(M.box, m4TRS(-7.0, 0.46, 2.2, 0, 0.32, 0, 1.05, 0.92, 1.05), { color: [0.46, 0.30, 0.18], tex: 'wetwood', roughness: 0.70, bump: 0.40 });
           // Victorian Iron Streetlamp on left side of pier
-          drawMesh(M.cyl, m4TRS(-5.8, 0, -1.5, 0, 0, 0, 0.10, 3.8, 0.10), { color: [0.16, 0.19, 0.24], metallic: 0.85, roughness: 0.35 });
-          drawMesh(M.sphere, m4TRS(-5.8, 3.9, -1.5, 0, 0, 0, 0.26, 0.32, 0.26), { color: [1.0, 0.90, 0.56], emissive: [2.0, 1.55, 0.65], roughness: 0.12 });
+          drawMesh(M.cyl, m4TRS(-5.8, 0, -1.5, 0, 0, 0, 0.10, 3.8, 0.10), { color: [0.16, 0.19, 0.24], metallic: 0.86, roughness: 0.32 });
+          drawMesh(M.sphere, m4TRS(-5.8, 3.9, -1.5, 0, 0, 0, 0.26, 0.32, 0.26), { color: [1.0, 0.90, 0.56], emissive: [2.2, 1.65, 0.68], roughness: 0.12 });
 
         } else if (bgId === 'cliff') {
-          drawMesh(M.plane, m4TRS(0, -1.8, -14, 0, 0, 0, 48, 1, 24), { color: [0.14, 0.28, 0.46], tex: 'water', metallic: 0.4, roughness: 0.2, uvX: 10, uvY: 6 });
-          drawMesh(M.sphere, m4TRS(-3.8, 5.0, -15, 0, 0, 0, 1.1, 1.1, 0.2), { color: [0.95, 0.97, 1.0], emissive: [1.3, 1.4, 1.6], roughness: 0.3 });
-          // Craggy coastal cliff boulders & weathered guardrail
-          [[-6.8, 0.6, -3.2, 2.2, 1.5, 1.8], [6.5, 0.8, -3.0, 2.6, 1.9, 2.0], [2.4, 0.4, -3.7, 1.4, 0.9, 1.2]].forEach(([x, y, z, w, h, d]) => {
-            drawMesh(M.sphere, m4TRS(x, y, z, 0, 0.4, 0, w, h, d), { color: [0.34, 0.40, 0.48], tex: 'stone', roughness: 0.84, bump: 0.55 });
+          drawMesh(M.plane, m4TRS(0, -1.8, -14, 0, 0, 0, 48, 1, 24), { color: [0.14, 0.28, 0.46], tex: 'water', metallic: 0.42, roughness: 0.18, uvX: 10, uvY: 6 });
+          drawMesh(M.sphere, m4TRS(-3.8, 5.2, -15, 0, 0, 0, 1.15, 1.15, 0.2), { color: [0.95, 0.97, 1.0], emissive: [1.45, 1.55, 1.85], roughness: 0.3 });
+          // Monumental 3D Stepped Terrace & Classical Columns along the Ridge!
+          for (let st = 0; st < 4; st++) {
+            drawMesh(M.box, m4TRS(0, 0.22 + st * 0.34, -4.4 - st * 0.62, 0, 0, 0, 13.5 - st * 0.6, 0.36, 0.68), { color: [0.48, 0.52, 0.60], tex: 'stone', roughness: 0.78, bump: 0.55, uvX: 5, uvY: 1 });
+          }
+          [-4.8, -2.4, 2.4, 4.8].forEach(cx => {
+            drawMesh(M.cyl, m4TRS(cx, 1.55, -6.6, 0, 0, 0, 0.34, 4.4, 0.34), { color: [0.62, 0.64, 0.70], tex: 'stone', roughness: 0.72, bump: 0.48 });
+          });
+          drawMesh(M.box, m4TRS(0, 6.0, -6.6, 0, 0, 0, 11.4, 0.58, 1.1), { color: [0.56, 0.58, 0.65], tex: 'stone', roughness: 0.74, bump: 0.45 });
+          // Craggy coastal cliff boulders flanking foreground & mid
+          [[-7.2, 0.6, -2.6, 2.2, 1.6, 1.8], [7.0, 0.8, -2.4, 2.6, 1.9, 2.0], [6.4, 0.45, 2.6, 1.3, 0.95, 1.2]].forEach(([x, y, z, w, h, d]) => {
+            drawMesh(M.sphere, m4TRS(x, y, z, 0, 0.4, 0, w, h, d), { color: [0.34, 0.40, 0.48], tex: 'stone', roughness: 0.84, bump: 0.58 });
           });
           // Flickering Cliff Torch / Brazier
-          drawMesh(M.cyl, m4TRS(-4.5, 0, -1.2, 0, 0, 0, 0.22, 1.55, 0.22), { color: [0.24, 0.22, 0.26], metallic: 0.72, roughness: 0.45 });
-          drawMesh(M.sphere, m4TRS(-4.5, 1.72, -1.2, 0, 0, 0, 0.24, 0.32, 0.24), { color: [1.0, 0.74, 0.26], emissive: [2.2, 1.25, 0.35], roughness: 0.2 });
+          drawMesh(M.cyl, m4TRS(-4.5, 0, -1.2, 0, 0, 0, 0.22, 1.55, 0.22), { color: [0.24, 0.22, 0.26], metallic: 0.78, roughness: 0.40 });
+          drawMesh(M.sphere, m4TRS(-4.5, 1.72, -1.2, 0, 0, 0, 0.24, 0.32, 0.24), { color: [1.0, 0.74, 0.26], emissive: [2.4, 1.35, 0.38], roughness: 0.2 });
 
         } else if (bgId === 'desert') {
           // Endless Golden Arrakis Dunes rolling across the horizon
-          drawMesh(M.sphere, m4TRS(-6.5, -1.6, -11.5, 0, 0.2, 0, 12.5, 4.4, 6.5), { color: [0.84, 0.56, 0.28], tex: 'sand', roughness: 0.90, bump: 0.45, uvX: 6, uvY: 3 });
-          drawMesh(M.sphere, m4TRS(6.8, -1.4, -12.5, 0, -0.25, 0, 14.0, 4.9, 6.8), { color: [0.78, 0.49, 0.24], tex: 'sand', roughness: 0.90, bump: 0.45, uvX: 6, uvY: 3 });
-          drawMesh(M.sphere, m4TRS(0.5, -1.8, -15.5, 0, 0, 0, 18.0, 5.6, 7.5), { color: [0.68, 0.41, 0.20], tex: 'sand', roughness: 0.92, bump: 0.4, uvX: 8, uvY: 4 });
+          drawMesh(M.sphere, m4TRS(-6.5, -1.6, -11.5, 0, 0.2, 0, 12.5, 4.4, 6.5), { color: [0.84, 0.56, 0.28], tex: 'sand', roughness: 0.90, bump: 0.48, uvX: 6, uvY: 3 });
+          drawMesh(M.sphere, m4TRS(6.8, -1.4, -12.5, 0, -0.25, 0, 14.0, 4.9, 6.8), { color: [0.78, 0.49, 0.24], tex: 'sand', roughness: 0.90, bump: 0.48, uvX: 6, uvY: 3 });
+          drawMesh(M.sphere, m4TRS(0.5, -1.8, -15.5, 0, 0, 0, 18.0, 5.6, 7.5), { color: [0.68, 0.41, 0.20], tex: 'sand', roughness: 0.92, bump: 0.42, uvX: 8, uvY: 4 });
           // Blazing Twin Arrakis Suns / Moons in golden spice sky
-          drawMesh(M.sphere, m4TRS(-3.8, 5.4, -17.5, 0, 0, 0, 1.55, 1.55, 0.3), { color: [1.0, 0.88, 0.62], emissive: [2.4, 1.65, 0.72], roughness: 0.2 });
-          drawMesh(M.sphere, m4TRS(5.2, 4.6, -16.5, 0, 0, 0, 0.72, 0.72, 0.2), { color: [0.95, 0.84, 0.72], emissive: [1.1, 0.82, 0.56], roughness: 0.4 });
-          // Monumental Brutalist Sietch Sandstone Monoliths & Archway flanking the dunes
-          drawMesh(M.box, m4TRS(-7.6, 2.4, -4.6, 0, 0.22, -0.14, 3.2, 6.2, 2.8), { color: [0.58, 0.39, 0.23], tex: 'stone', roughness: 0.86, bump: 0.55, uvX: 2, uvY: 3 });
-          drawMesh(M.box, m4TRS(7.8, 2.2, -4.8, 0, -0.28, 0.16, 3.6, 5.8, 2.6), { color: [0.54, 0.36, 0.21], tex: 'stone', roughness: 0.86, bump: 0.55, uvX: 2, uvY: 3 });
-          drawMesh(M.box, m4TRS(0, 3.1, -6.2, 0, 0, 0, 5.8, 1.1, 1.8), { color: [0.46, 0.31, 0.19], tex: 'stone', roughness: 0.88, bump: 0.5, uvX: 3, uvY: 1 });
-          [-2.6, 2.6].forEach(px => {
-            drawMesh(M.box, m4TRS(px, 1.5, -6.2, 0, 0, 0, 1.0, 3.4, 1.6), { color: [0.48, 0.32, 0.20], tex: 'stone', roughness: 0.86, bump: 0.5 });
+          drawMesh(M.sphere, m4TRS(-3.8, 5.4, -17.5, 0, 0, 0, 1.55, 1.55, 0.3), { color: [1.0, 0.88, 0.62], emissive: [2.5, 1.72, 0.76], roughness: 0.2 });
+          drawMesh(M.sphere, m4TRS(5.2, 4.6, -16.5, 0, 0, 0, 0.72, 0.72, 0.2), { color: [0.95, 0.84, 0.72], emissive: [1.2, 0.88, 0.58], roughness: 0.4 });
+          // Monumental Brutalist Sietch Sandstone Monoliths, Archway & Foreground Canyon Ribs!
+          drawMesh(M.box, m4TRS(-7.6, 2.4, -4.6, 0, 0.22, -0.14, 3.2, 6.4, 2.8), { color: [0.58, 0.39, 0.23], tex: 'stone', roughness: 0.84, bump: 0.58, uvX: 2, uvY: 3 });
+          drawMesh(M.box, m4TRS(7.8, 2.2, -4.8, 0, -0.28, 0.16, 3.6, 6.0, 2.6), { color: [0.54, 0.36, 0.21], tex: 'stone', roughness: 0.84, bump: 0.58, uvX: 2, uvY: 3 });
+          drawMesh(M.box, m4TRS(0, 3.25, -6.2, 0, 0, 0, 6.4, 1.25, 1.9), { color: [0.48, 0.32, 0.20], tex: 'stone', roughness: 0.86, bump: 0.54, uvX: 3, uvY: 1 });
+          [-2.7, 2.7].forEach(px => {
+            drawMesh(M.box, m4TRS(px, 1.55, -6.2, 0, 0, 0, 1.05, 3.5, 1.7), { color: [0.50, 0.33, 0.20], tex: 'stone', roughness: 0.84, bump: 0.54 });
           });
+          // Glowing Amber Sietch Interior Threshold
+          drawMesh(M.box, m4TRS(0, 1.35, -6.7, 0, 0, 0, 3.8, 2.7, 0.2), { color: [1.0, 0.68, 0.28], emissive: [1.25, 0.65, 0.22], roughness: 0.3 });
           // Glowing Blue Fremen Windtrap / Moisture Collector Pylon
-          drawMesh(M.cyl, m4TRS(-5.6, 0, -2.2, 0, 0, 0, 0.16, 2.2, 0.16), { color: [0.28, 0.30, 0.34], metallic: 0.82, roughness: 0.32 });
-          drawMesh(M.sphere, m4TRS(-5.6, 2.32, -2.2, 0, 0, 0, 0.22, 0.28, 0.22), { color: [0.35, 0.82, 1.0], emissive: [0.45, 1.45, 2.2], roughness: 0.12 });
-          // Weathered Spice Cargo Crates on right
-          drawMesh(M.box, m4TRS(5.4, 0.42, -2.0, 0, -0.35, 0, 1.15, 0.84, 0.95), { color: [0.38, 0.29, 0.22], metallic: 0.42, roughness: 0.55, tex: 'leather', bump: 0.35 });
+          drawMesh(M.cyl, m4TRS(-5.6, 0, -2.2, 0, 0, 0, 0.16, 2.2, 0.16), { color: [0.28, 0.30, 0.34], metallic: 0.85, roughness: 0.30 });
+          drawMesh(M.sphere, m4TRS(-5.6, 2.32, -2.2, 0, 0, 0, 0.22, 0.28, 0.22), { color: [0.35, 0.82, 1.0], emissive: [0.50, 1.60, 2.4], roughness: 0.12 });
+          // Weathered Spice Cargo Crates & Foreground Sandstone Marker
+          drawMesh(M.box, m4TRS(5.4, 0.42, -2.0, 0, -0.35, 0, 1.15, 0.84, 0.95), { color: [0.38, 0.29, 0.22], metallic: 0.44, roughness: 0.52, tex: 'leather', bump: 0.38 });
+          drawMesh(M.box, m4TRS(-7.4, 0.72, 2.4, 0, 0.38, -0.08, 1.2, 1.6, 1.0), { color: [0.56, 0.37, 0.22], tex: 'stone', roughness: 0.84, bump: 0.55 });
 
         } else if (bgId === 'beach') {
-          drawMesh(M.plane, m4TRS(0, -0.12, -13, 0, 0, 0, 48, 1, 22), { color: [0.14, 0.48, 0.58], tex: 'water', metallic: 0.35, roughness: 0.16, bump: 0.4, uvX: 10, uvY: 6 });
+          drawMesh(M.plane, m4TRS(0, -0.12, -13, 0, 0, 0, 48, 1, 22), { color: [0.14, 0.48, 0.58], tex: 'water', metallic: 0.38, roughness: 0.15, bump: 0.44, uvX: 10, uvY: 6 });
           // Sculpted 3D Palm Trees flanking the cove
           [[-6.4, -2.4, 0.18], [6.8, -2.6, -0.22]].forEach(([px, pz, lean]) => {
-            drawMesh(M.cyl, m4TRS(px, 0, pz, 0, 0, lean, 0.22, 4.6, 0.22), { color: [0.46, 0.32, 0.20], tex: 'wetwood', roughness: 0.82, bump: 0.4 });
+            drawMesh(M.cyl, m4TRS(px, 0, pz, 0, 0, lean, 0.22, 4.6, 0.22), { color: [0.46, 0.32, 0.20], tex: 'wetwood', roughness: 0.82, bump: 0.42 });
             for (let f = 0; f < 6; f++) {
               const ang = (f / 6) * Math.PI * 2 + Math.sin(t * 1.4 + px) * 0.06;
               drawMesh(M.sphere, m4TRS(px - lean * 4.2 + Math.sin(ang) * 1.1, 4.45, pz + Math.cos(ang) * 1.1, 0.35, ang, 0, 0.42, 0.10, 1.35), { color: [0.18, 0.50, 0.22], roughness: 0.74 });
             }
           });
           // Glowing Beach Campfire & Cargo Crate
-          drawMesh(M.sphere, m4TRS(4.6, 0.35, -1.4, 0, 0, 0, 0.32, 0.45, 0.32), { color: [1.0, 0.68, 0.20], emissive: [2.4, 1.2, 0.32], roughness: 0.2 });
-          drawMesh(M.box, m4TRS(-4.6, 0.48, -2.2, 0, 0.35, 0, 1.1, 0.96, 1.1), { color: [0.54, 0.34, 0.18], tex: 'wetwood', roughness: 0.72, bump: 0.35 });
+          drawMesh(M.sphere, m4TRS(4.6, 0.35, -1.4, 0, 0, 0, 0.32, 0.45, 0.32), { color: [1.0, 0.68, 0.20], emissive: [2.5, 1.25, 0.34], roughness: 0.2 });
+          drawMesh(M.box, m4TRS(-4.6, 0.48, -2.2, 0, 0.35, 0, 1.1, 0.96, 1.1), { color: [0.54, 0.34, 0.18], tex: 'wetwood', roughness: 0.72, bump: 0.38 });
 
         } else {
-          // ship — Pirate Galleon Deck
-          drawMesh(M.plane, m4TRS(0, -0.8, -14, 0, 0, 0, 48, 1, 22), { color: [0.10, 0.24, 0.42], tex: 'water', metallic: 0.4, roughness: 0.18, uvX: 10, uvY: 6 });
-          // Wooden Bulwark Railing
-          drawMesh(M.box, m4TRS(0, 0.72, -3.7, 0, 0, 0, 19, 1.45, 0.42), { color: [0.42, 0.24, 0.14], tex: 'mahogany', roughness: 0.56, bump: 0.35, uvX: 5, uvY: 1 });
-          drawMesh(M.box, m4TRS(0, 1.48, -3.7, 0, 0, 0, 19.4, 0.14, 0.56), { color: [0.56, 0.34, 0.18], tex: 'mahogany', roughness: 0.42 });
+          // ship / industrial arena — 3D Enclosing Rigging / Arena Truss Beams + Overhead Floodlights!
+          drawMesh(M.plane, m4TRS(0, -0.8, -14, 0, 0, 0, 48, 1, 22), { color: [0.10, 0.24, 0.42], tex: 'water', metallic: 0.42, roughness: 0.18, uvX: 10, uvY: 6 });
+          // Back Bulwark / Arena Barrier Railing
+          drawMesh(M.box, m4TRS(0, 0.72, -3.7, 0, 0, 0, 19, 1.45, 0.42), { color: [0.42, 0.24, 0.14], tex: 'mahogany', roughness: 0.52, bump: 0.38, uvX: 5, uvY: 1 });
+          drawMesh(M.box, m4TRS(0, 1.48, -3.7, 0, 0, 0, 19.4, 0.14, 0.56), { color: [0.68, 0.52, 0.26], metallic: 0.65, roughness: 0.30 });
+          // Corner 3D Structural Columns + Overhead Truss Rigging!
+          [-7.6, 7.6].forEach(cx => {
+            drawMesh(M.cyl, m4TRS(cx, 0, -3.5, 0, 0, 0, 0.22, 6.2, 0.22), { color: [0.32, 0.36, 0.42], metallic: 0.82, roughness: 0.32 });
+            drawMesh(M.cyl, m4TRS(cx, 0, 2.8, 0, 0, 0, 0.18, 6.2, 0.18), { color: [0.32, 0.36, 0.42], metallic: 0.82, roughness: 0.32 });
+          });
+          drawMesh(M.box, m4TRS(0, 5.35, -1.6, 0, 0, 0, 16.5, 0.30, 0.34), { color: [0.28, 0.32, 0.38], metallic: 0.84, roughness: 0.34 });
+          drawMesh(M.box, m4TRS(0, 5.35, 1.4, 0, 0, 0, 16.5, 0.28, 0.30), { color: [0.28, 0.32, 0.38], metallic: 0.84, roughness: 0.34 });
           // Towering Central Mast + Yardarm
-          drawMesh(M.cyl, m4TRS(0, 0, -3.1, 0, 0, 0, 0.38, 7.5, 0.38), { color: [0.44, 0.26, 0.15], tex: 'wetwood', roughness: 0.64, bump: 0.38 });
-          drawMesh(M.cyl, m4TRS(5.75, 4.4, -3.0, 0, 0, Math.PI / 2, 0.16, 11.5, 0.16), { color: [0.44, 0.26, 0.15], tex: 'wetwood', roughness: 0.64 });
-          // Hanging Deck Lanterns
-          [-4.2, 4.2].forEach(lx => {
-            drawMesh(M.cyl, m4TRS(lx, 2.65, -2.0, 0, 0, 0, 0.14, 0.36, 0.14), { color: [1.0, 0.88, 0.42], emissive: [1.8, 1.3, 0.45], roughness: 0.15 });
+          drawMesh(M.cyl, m4TRS(0, 0, -3.1, 0, 0, 0, 0.38, 7.5, 0.38), { color: [0.44, 0.26, 0.15], tex: 'wetwood', roughness: 0.60, bump: 0.40 });
+          drawMesh(M.cyl, m4TRS(5.75, 4.4, -3.0, 0, 0, Math.PI / 2, 0.16, 11.5, 0.16), { color: [0.44, 0.26, 0.15], tex: 'wetwood', roughness: 0.60 });
+          // 3 Glowing Overhead Floodlight / Deck Lantern Fixtures
+          [[-4.2, 4.9, -1.6], [0, 4.9, 0.4], [4.2, 4.9, -1.6]].forEach(([lx, ly, lz]) => {
+            drawMesh(M.cyl, m4TRS(lx, ly - 0.12, lz, 0, 0, 0, 0.26, 0.24, 0.26), { color: [0.22, 0.24, 0.28], metallic: 0.88, roughness: 0.28 });
+            drawMesh(M.sphere, m4TRS(lx, ly - 0.18, lz, 0, 0, 0, 0.22, 0.16, 0.22), { color: [1.0, 0.94, 0.74], emissive: [2.4, 1.95, 1.15], roughness: 0.10 });
           });
         }
       }
@@ -5450,17 +5565,17 @@
       function drawSceneFloor(bgId, floorAlpha) {
         const M = state.meshes;
         if (bgId === 'tavern') {
-          drawMesh(M.plane, m4TRS(0, 0, 1.0, 0, 0, 0, 26, 1, 14), { color: [0.58, 0.50, 0.52], tex: 'marble', metallic: 0.22, roughness: 0.14, bump: 0.16, uvX: 7, uvY: 4, alpha: floorAlpha, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.0, 0, 0, 0, 26, 1, 14), { color: [0.58, 0.50, 0.52], tex: 'marble', metallic: 0.26, roughness: 0.12, bump: 0.18, uvX: 7, uvY: 4, alpha: floorAlpha, receiveShadows: true });
         } else if (bgId === 'dock') {
-          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 10.6), { color: [0.76, 0.72, 0.68], tex: 'wetwood', metallic: 0.14, roughness: 0.22, bump: 0.38, uvX: 6, uvY: 3, alpha: floorAlpha, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 10.6), { color: [0.76, 0.72, 0.68], tex: 'wetwood', metallic: 0.18, roughness: 0.18, bump: 0.40, uvX: 6, uvY: 3, alpha: floorAlpha, receiveShadows: true });
         } else if (bgId === 'cliff') {
-          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 11), { color: [0.78, 0.82, 0.90], tex: 'stone', roughness: 0.82, bump: 0.52, uvX: 6, uvY: 3, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 11), { color: [0.78, 0.82, 0.90], tex: 'stone', roughness: 0.80, bump: 0.54, uvX: 6, uvY: 3, receiveShadows: true });
         } else if (bgId === 'desert') {
-          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 28, 1, 13), { color: [0.96, 0.72, 0.44], tex: 'sand', roughness: 0.88, bump: 0.48, uvX: 7, uvY: 4, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 28, 1, 13), { color: [0.96, 0.72, 0.44], tex: 'sand', roughness: 0.86, bump: 0.52, uvX: 7, uvY: 4, receiveShadows: true });
         } else if (bgId === 'beach') {
-          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 26, 1, 11.5), { color: [0.95, 0.88, 0.74], tex: 'sand', roughness: 0.88, bump: 0.42, uvX: 7, uvY: 4, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 26, 1, 11.5), { color: [0.95, 0.88, 0.74], tex: 'sand', roughness: 0.86, bump: 0.44, uvX: 7, uvY: 4, receiveShadows: true });
         } else {
-          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 22, 1, 11), { color: [0.85, 0.72, 0.56], tex: 'wetwood', roughness: 0.58, bump: 0.36, uvX: 6, uvY: 3, receiveShadows: true });
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 22, 1, 11), { color: [0.82, 0.72, 0.58], tex: 'wetwood', metallic: 0.16, roughness: 0.24, bump: 0.38, uvX: 6, uvY: 3, alpha: floorAlpha, receiveShadows: true });
         }
       }
 
@@ -5493,14 +5608,21 @@
 
         const bgId = bgPreset || 'dock';
         const t = (timeMs || Date.now()) / 1000;
-        const camPos = [0, 2.75, 11.8];
-        const camTarget = [0, 2.05, 0];
-        const proj = m4Perspective(35 * Math.PI / 180, pxW / pxH, 0.2, 65);
+        const heroEntry = (charEntries && charEntries.length > 0) ? charEntries[charEntries.length - 1] : null;
+        const heroNormX = heroEntry ? ((heroEntry.x / logW) * 2 - 1) : 0;
+        const targetCamX = Math.max(-1.45, Math.min(1.45, heroNormX * 1.45));
+        state.camSmoothX += (targetCamX - state.camSmoothX) * 0.14;
+        const camX = state.camSmoothX + Math.sin(t * 0.55) * 0.12;
+        const camY = 3.18 + Math.sin(t * 0.72) * 0.05;
+        const camZ = 10.65;
+        const camPos = [camX, camY, camZ];
+        const camTarget = [camX * 0.32, 1.82, -1.1];
+        const proj = m4Perspective(39 * Math.PI / 180, pxW / pxH, 0.2, 68);
         const view = m4LookAt(camPos, camTarget, [0, 1, 0]);
         curVP = m4Mul(proj, view);
         const invVP = m4Invert(curVP);
 
-        // Map all 2D character foot positions to exact 3D ground (wx, wz)
+        // Map all 2D character foot positions to exact 3D ground (wx, wz) matching click hitboxes!
         const entities = (charEntries || []).map(ch => {
           const [wx, wz] = screenToGroundXZ(ch.x, ch.y, invVP, logW, logH);
           return Object.assign({}, ch, { wx, wz });
@@ -5521,7 +5643,7 @@
         gl.useProgram(state.prog);
         gl.uniform3f(state.loc.uCamPos, camPos[0], camPos[1], camPos[2]);
 
-        // PASS 1: REAL-TIME GPU PLANAR MIRROR REFLECTION (Polished Marble / Wet Pier!)
+        // PASS 1: REAL-TIME GPU PLANAR MIRROR REFLECTION (Polished Marble / Wet Pier / Arena Deck!)
         if (lightCfg.reflective) {
           curMirror = m4Scale(1, -1, 1);
           gl.frontFace(gl.CW);
@@ -5549,31 +5671,45 @@
           drawCharacter3D(e.wx, e.wz, e.yaw, e.walkFrame, e.talking, e.cfg, timeMs, 1.0);
         }
 
-        // PASS 4: VOLUMETRIC ADDITIVE LIGHT HALOS & LIGHTHOUSE SEARCHLIGHT BEAM
+        // PASS 4: VOLUMETRIC ADDITIVE SPOTLIGHT CONES, HALOS & ATMOSPHERIC SHAFTS
         gl.useProgram(state.glowProg);
         gl.depthMask(false);
         gl.disable(gl.CULL_FACE);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         if (bgId === 'tavern') {
-          drawGlowBillboard(-5.4, 1.38, 0.25, 1.8, 1.8, [1.0, 0.72, 0.26, 0.42], 0, 0, camPos);
-          drawGlowBillboard(5.4, 1.38, 0.25, 1.8, 1.8, [1.0, 0.72, 0.26, 0.42], 0, 0, camPos);
-          drawGlowBillboard(0, 4.35, -3.75, 7.6, 2.4, [1.0, 0.25, 0.45, 0.34], 0, 0, camPos);
+          drawGlowBillboard(-5.4, 1.38, 0.25, 2.0, 2.0, [1.0, 0.72, 0.26, 0.44], 0, 0, camPos);
+          drawGlowBillboard(5.4, 1.38, 0.25, 2.0, 2.0, [1.0, 0.72, 0.26, 0.44], 0, 0, camPos);
+          drawGlowBillboard(0, 4.35, -3.75, 8.2, 2.6, [1.0, 0.25, 0.48, 0.36], 0, 0, camPos);
+          drawGlowBillboard(0, 4.95, 0.6, 4.4, 2.2, [1.0, 0.80, 0.38, 0.28], 0, 0, camPos);
+          // Twin Sweeping 3D Stage Spotlights from Ceiling!
+          const sw = Math.sin(t * 0.65) * 0.16;
+          drawGlowBillboard(-3.2, 2.95, -0.6, 3.8, 6.4, [1.0, 0.78, 0.42, 0.16], 1, 0.28 + sw, camPos);
+          drawGlowBillboard(3.2, 2.95, -0.6, 3.8, 6.4, [0.95, 0.34, 0.56, 0.15], 1, -0.28 - sw, camPos);
         } else if (bgId === 'dock') {
-          drawGlowBillboard(-5.8, 3.9, -1.4, 3.4, 3.4, [1.0, 0.76, 0.35, 0.48], 0, 0, camPos);
+          drawGlowBillboard(-5.8, 3.9, -1.4, 3.6, 3.6, [1.0, 0.76, 0.35, 0.50], 0, 0, camPos);
+          drawGlowBillboard(-5.8, 2.0, -1.4, 3.4, 4.4, [1.0, 0.78, 0.40, 0.18], 1, 0.0, camPos);
           // Sweeping Lighthouse Searchlight Cone
           const sweep = Math.sin(t * 0.48) * 0.34;
-          drawGlowBillboard(-3.2, 5.4, -10.8, 3.6, 12.5, [0.95, 0.94, 0.75, 0.24], 1, -1.25 + sweep, camPos);
+          drawGlowBillboard(-3.2, 5.4, -10.8, 3.8, 13.0, [0.95, 0.94, 0.75, 0.26], 1, -1.25 + sweep, camPos);
         } else if (bgId === 'cliff') {
-          drawGlowBillboard(-4.5, 1.85, -1.1, 2.6, 2.6, [1.0, 0.56, 0.18, 0.52], 0, 0, camPos);
+          drawGlowBillboard(-4.5, 1.85, -1.1, 2.8, 2.8, [1.0, 0.56, 0.18, 0.54], 0, 0, camPos);
+          drawGlowBillboard(-1.6, 3.2, -3.5, 4.8, 7.6, [0.72, 0.84, 1.0, 0.14], 1, -0.35, camPos);
         } else if (bgId === 'desert') {
-          drawGlowBillboard(-5.6, 2.35, -2.1, 2.2, 2.2, [0.32, 0.78, 1.0, 0.44], 0, 0, camPos);
-          drawGlowBillboard(-3.8, 5.4, -16.8, 6.2, 6.2, [1.0, 0.72, 0.32, 0.36], 0, 0, camPos);
+          drawGlowBillboard(-5.6, 2.35, -2.1, 2.5, 2.5, [0.32, 0.82, 1.0, 0.48], 0, 0, camPos);
+          drawGlowBillboard(-3.8, 5.4, -16.8, 6.8, 6.8, [1.0, 0.72, 0.32, 0.40], 0, 0, camPos);
+          drawGlowBillboard(0, 1.6, -5.8, 4.5, 3.4, [1.0, 0.62, 0.22, 0.22], 0, 0, camPos);
+          drawGlowBillboard(-2.2, 3.1, -2.8, 5.4, 8.2, [1.0, 0.76, 0.38, 0.15], 1, -0.45, camPos);
         } else if (bgId === 'beach') {
-          drawGlowBillboard(4.6, 0.55, -1.3, 2.8, 2.8, [1.0, 0.55, 0.16, 0.54], 0, 0, camPos);
+          drawGlowBillboard(4.6, 0.55, -1.3, 3.0, 3.0, [1.0, 0.55, 0.16, 0.56], 0, 0, camPos);
+        } else {
+          // ship / arena — Dramatic Overhead Floodlight Cones!
+          drawGlowBillboard(-4.2, 2.6, -1.6, 3.8, 5.6, [1.0, 0.85, 0.50, 0.20], 1, 0.12, camPos);
+          drawGlowBillboard(0, 2.7, 0.4, 4.6, 5.8, [0.82, 0.90, 1.0, 0.22], 1, 0.0, camPos);
+          drawGlowBillboard(4.2, 2.6, -1.6, 3.8, 5.6, [1.0, 0.85, 0.50, 0.20], 1, -0.12, camPos);
         }
         for (const e of entities) {
           if (e.cfg?.prop === 'lantern' || e.cfg?.prop === 'staff') {
-            drawGlowBillboard(e.wx, e.cfg.prop === 'staff' ? 2.05 : 1.05, e.wz + 0.2, 1.6, 1.6, [1.0, 0.82, 0.34, 0.44], 0, 0, camPos);
+            drawGlowBillboard(e.wx, e.cfg.prop === 'staff' ? 2.05 : 1.05, e.wz + 0.2, 1.7, 1.7, [1.0, 0.82, 0.34, 0.46], 0, 0, camPos);
           }
         }
         gl.depthMask(true);
@@ -5692,6 +5828,9 @@
 
       return {
         get ok() { return init(); },
+        get error() { return state.error; },
+        get renderer() { return state.renderer; },
+        get contextKind() { return state.contextKind; },
         renderScene,
         renderCharactersOverlay,
         renderPortrait,
@@ -5701,6 +5840,67 @@
     }
 
     const HM_WEBGL = createHappyMonkeyWebGLEngine();
+
+    function drawEngineBadge(ctx, artStyle, webglActive, isOverlay, canvasW = GAME_W) {
+      ctx.save();
+      let label = 'GRIM 2.5D (2D)';
+      let dot = '#f59e0b';
+      let bg = 'rgba(12, 10, 18, 0.72)';
+      let border = 'rgba(245, 158, 11, 0.55)';
+      let txtCol = '#fde68a';
+      if (artStyle === 'webgl_pbr') {
+        if (webglActive) {
+          label = isOverlay ? 'WEBGL 3D PBR • OVERLAY' : 'WEBGL 3D PBR • GPU';
+          dot = '#38bdf8';
+          bg = 'rgba(6, 18, 32, 0.76)';
+          border = 'rgba(56, 189, 248, 0.65)';
+          txtCol = '#e0f2fe';
+        } else {
+          label = '⚠ WEBGL BLOQUÉ (Fallback 2.5D)';
+          dot = '#ef4444';
+          bg = 'rgba(54, 12, 14, 0.88)';
+          border = 'rgba(248, 113, 113, 0.85)';
+          txtCol = '#fecaca';
+        }
+      } else if (artStyle === 'mi3_hd') {
+        label = 'PEINT HD • MI3';
+        dot = '#a78bfa';
+        border = 'rgba(167, 139, 250, 0.55)';
+        txtCol = '#ede9fe';
+      } else if (artStyle === 'retro_pixel') {
+        label = 'VGA 320×148';
+        dot = '#34d399';
+        border = 'rgba(52, 211, 153, 0.55)';
+        txtCol = '#d1fae5';
+      }
+      ctx.font = 'bold 5.2px "Segoe UI", system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 11;
+      const bh = 9.5;
+      const x = canvasW - bw - 4;
+      const y = 4;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 0.6;
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, 2.5);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(x, y, bw, bh);
+        ctx.strokeRect(x, y, bw, bh);
+      }
+      ctx.fillStyle = dot;
+      ctx.beginPath();
+      ctx.arc(x + 4.2, y + bh / 2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = txtCol;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + 7.5, y + bh / 2 + 0.3);
+      ctx.restore();
+    }
 
     function drawCustomCharacterSprite(ctx, x, y, scale, facing, walkFrame, talking, cfg, timeMs) {
       const c = cfg || {};
@@ -6769,7 +6969,7 @@
           if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
             if (!parsed.meta) parsed.meta = {};
             if (!parsed.meta.uiStyle) parsed.meta.uiStyle = 'mi3';
-            if (!parsed.meta.artStyle) parsed.meta.artStyle = 'mi3_hd';
+            if (!parsed.meta.artStyle) parsed.meta.artStyle = 'webgl_pbr';
             return parsed;
           }
         }
@@ -6799,9 +6999,19 @@
         if (editorTab === 'scenes') renderEditorCanvas();
         if (editorTab === 'characters') { renderCharGenCastList(); renderCharGenPreview(); }
       }
+      if (style === 'webgl_pbr') {
+        const ok = typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+        if (ok) {
+          const kind = (HM_WEBGL.contextKind || 'webgl').toUpperCase();
+          showToast(`🎬 3D PBR Temps Réel — ${kind} GPU actif !`);
+        } else {
+          const reason = (typeof HM_WEBGL !== 'undefined' && HM_WEBGL.error) ? HM_WEBGL.error : 'WebGL désactivé';
+          showToast(`⚠️ WebGL indisponible (${reason}) — ouvrez index.html dans Chrome/Edge/Firefox pour le rendu 3D GPU !`);
+        }
+        return;
+      }
       const labels = {
-        webgl_pbr: '🎬 3D PBR Temps Réel — WebGL',
-        grim_25d: '💀 2.5D Remastered — Grim Fandango',
+        grim_25d: '💀 2.5D Remastered — Grim Fandango (Canvas 2D)',
         mi3_hd: '🎨 Peint HD — Monkey Island 3',
         retro_pixel: '🕹 Rétro VGA — Pixel Art'
       };
@@ -7176,6 +7386,8 @@
           drawHeroSprite(ctx, scene.spawn.x, scene.spawn.y, sc, 1, 0, false, project.hero, artStyle, undefined, scene.bgPreset);
         }
       }
+
+      drawEngineBadge(ctx, artStyle, useWebgl, scene.bgPreset === 'custom' && !!scene.bgDataUrl, GAME_W);
 
       if (!document.getElementById('chk-show-overlays')?.checked) {
         ctx.restore();
@@ -9423,7 +9635,8 @@
       const talking = charGen.anim === 'talk';
       const yaw = charGen.spin3d ? ((now / 950) % (Math.PI * 2)) : (charGen.facing >= 0 ? 0.48 : -0.48);
 
-      if (style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok) {
+      const useWebglPortrait = style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+      if (useWebglPortrait) {
         const glCv = HM_WEBGL.renderPortrait(charGen.backdrop || 'tavern', charGen.config, yaw, wf, talking, now, cv.width, cv.height);
         if (glCv) ctx.drawImage(glCv, 0, 0, 160, 110);
       } else {
@@ -9449,6 +9662,7 @@
           drawCustomCharacterSprite(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
         }
       }
+      drawEngineBadge(ctx, style, useWebglPortrait, false, 160);
 
       // Speech preview when talking (word-wrapped neatly up to 2 lines)
       if (talking) {
@@ -10853,6 +11067,8 @@
           drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
         }
 
+        drawEngineBadge(ctx, artStyle, useWebgl, sc.bgPreset === 'custom' && !!sc.bgDataUrl, GAME_W);
+
         if (playState.hoveredTarget && !playState.dialogue && !playState.chestOpen) {
           const h = playState.hoveredTarget;
           ctx.strokeStyle = 'rgba(255, 226, 122, 0.52)';
@@ -10933,14 +11149,15 @@
       if (loc.image && (loc.image.startsWith('data:') || loc.image.startsWith('http'))) {
         return { bgPreset: 'custom', bgDataUrl: loc.image, lightMood: mood };
       }
+      if (env === 'industrial') return { bgPreset: 'ship', bgDataUrl: '', lightMood: 'ship' };
       if (env === 'interior') return { bgPreset: 'tavern', bgDataUrl: '', lightMood: 'tavern' };
       if (env === 'cave') return { bgPreset: 'cliff', bgDataUrl: '', lightMood: 'cliff' };
       if (env === 'desert' || /désert|desert|dune|arrakis|arrakeen|oasis/.test(txt)) return { bgPreset: 'desert', bgDataUrl: '', lightMood: 'desert' };
-      if (/caverne|sanctuaire|falaise|crête|roche|montagne|guet|sommet|colline|canyon|tour/.test(txt)) return { bgPreset: 'cliff', bgDataUrl: '', lightMood: 'cliff' };
+      if (/arène|arena|ring|navire|vaisseau|bateau|pont|cabine|galion|spatial|orbit|frégate|giedi/.test(txt)) return { bgPreset: 'ship', bgDataUrl: '', lightMood: 'ship' };
+      if (/caverne|sanctuaire|falaise|crête|roche|montagne|guet|sommet|colline|canyon|tour|marches/.test(txt)) return { bgPreset: 'cliff', bgDataUrl: '', lightMood: 'cliff' };
       if (/bar|taverne|sietch|salle|palais|chambre|temple|bureau|int\.|bunker|trône/.test(txt)) return { bgPreset: 'tavern', bgDataUrl: '', lightMood: 'tavern' };
       if (/plage|mer|côte|océan|île/.test(txt)) return { bgPreset: 'beach', bgDataUrl: '', lightMood: 'beach' };
       if (/jungle|forêt|foret|bois|marais|vaudou|jardin|clairière/.test(txt)) return { bgPreset: 'jungle', bgDataUrl: '', lightMood: 'beach' };
-      if (env === 'industrial' || /arène|navire|vaisseau|bateau|pont|cabine|galion|spatial|orbit|frégate|giedi/.test(txt)) return { bgPreset: 'ship', bgDataUrl: '', lightMood: 'ship' };
       if (genre === 'sf') return { bgPreset: 'desert', bgDataUrl: '', lightMood: 'desert' };
       return { bgPreset: 'dock', bgDataUrl: '', lightMood: 'dock' };
     }
