@@ -525,6 +525,9 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Distribution du jeu</h2>
                 <button type="button" onclick="charGenNewBlank()" class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Nouveau</button>
               </div>
+              <button type="button" onclick="openHsCharImportModal()" class="w-full px-2.5 py-1.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90 transition-opacity">
+                📥 Importer depuis HappyScenar (.json)
+              </button>
               <p class="text-[11px] text-[var(--muted-foreground)]">Cliquez sur le héros ou un PNJ pour modifier son apparence et ses répliques.</p>
               <div id="chargen-cast-list" class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
             </div>
@@ -972,7 +975,8 @@
           <div class="space-y-1.5">
             <label class="text-[var(--muted-foreground)] block">Ou collez directement le JSON copié depuis <strong>HappyForge (« Copier JSON »)</strong> ou <strong>HappyScenar</strong> :</label>
             <textarea id="happy-paste-json" rows="4" placeholder='{"title": "...", "characters": [...], "locations": [...], "items": [...], "scenes": {...}}' class="w-full p-2 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-xs text-[var(--foreground)]"></textarea>
-            <div class="flex justify-end">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <button type="button" onclick="closeHappySuiteModal(); openHsCharImportModal();" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">🧑 Importer uniquement des personnages...</button>
               <button type="button" onclick="importPastedHappyJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">⚡ Convertir le JSON collé en jeu Point &amp; Click</button>
             </div>
           </div>
@@ -981,7 +985,7 @@
         <!-- EXPORT TO HAPPYSCENAR / HAPPYFORGE -->
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">2. Exporter vers HappyScenar / HappyForge</h3>
-          <p class="text-[var(--muted-foreground)]">Génère un fichier <code>.json</code> 100 % compatible <strong>HappyScenar</strong> (lieux, personnages, objets, faits canon et dialogues formatés en scénario) pour poursuivre l'écriture, l'animatique ou le découpage réalisateur.</p>
+          <p class="text-[var(--muted-foreground)]">Génère un fichier <code>.json</code> 100 % compatible <strong>HappyScenar</strong> (lieux, personnages avec <code>spStudioConfig</code>, objets, faits canon et dialogues formatés en scénario) pour poursuivre l'écriture ou l'animatique.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="exportHappyScenarJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">📤 Télécharger .json HappyScenar</button>
             <button type="button" onclick="copyHappyScenarJson()" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90">📋 Copier JSON HappyScenar</button>
@@ -992,9 +996,63 @@
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">3. Projet natif HappyMonkey</h3>
-            <p class="text-[var(--muted-foreground)]">Sauvegarde complète incluant pixel art, zones de marche et règles Point &amp; Click.</p>
+            <p class="text-[var(--muted-foreground)]">Sauvegarde complète incluant personnages 3D/HD, zones de marche et règles Point &amp; Click.</p>
           </div>
           <button type="button" onclick="exportProjectJson()" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90">💾 Sauvegarder .happymonkey.json</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAPPYSCENAR CHARACTER PICKER MODAL (IMPORT INDIVIDUAL CHARACTERS WITH spStudioConfig -> 3D GRIM / MI3 HD) -->
+  <div id="hs-char-import-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeHsCharImportModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-mono font-bold text-xs">HS</div>
+          <div>
+            <h2 class="text-sm font-bold">Importer des Personnages depuis HappyScenar / HappyForge</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Traduit fidèlement <code>spStudioConfig</code> (couleurs, tenue, coiffe, barbe, accessoire) en 3D Grim Fandango / MI3 HD</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHsCharImportModal()" class="px-2.5 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">✕ Fermer</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll text-xs">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong class="text-[var(--foreground)]">Chargez un projet HappyScenar (<code>.json</code>) ou collez le JSON</strong>
+              <p class="text-[var(--muted-foreground)]">Ajoute uniquement les personnages choisis dans votre jeu actuel sans écraser vos scènes.</p>
+            </div>
+            <label class="shrink-0 px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              📂 Choisir un .json HappyScenar
+              <input id="hs-char-file-input" type="file" accept=".json" class="hidden" onchange="handleHsCharImportFile(event)" />
+            </label>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <textarea id="hs-char-paste-input" rows="2" placeholder='Collez un JSON HappyScenar complet ({"characters": [...]}) ou un seul personnage ({"name": "...", "spStudioConfig": {...}})' class="flex-1 p-2 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-[11px] text-[var(--foreground)]"></textarea>
+            <button type="button" onclick="parseHsCharPasteInput()" class="shrink-0 px-3 py-2 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
+              🔍 Analyser les personnages
+            </button>
+          </div>
+        </div>
+
+        <div id="hs-char-picker-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <span id="hs-char-picker-count" class="font-semibold text-[var(--foreground)]">0 personnage détecté</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5">
+              <span class="text-[var(--muted-foreground)]">Scène cible :</span>
+              <select id="hs-char-target-scene" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]"></select>
+            </label>
+            <button type="button" onclick="importAllHsPickedChars()" class="px-2.5 py-1 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">⚡ Tout ajouter comme PNJ</button>
+          </div>
+        </div>
+
+        <div id="hs-char-picker-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="sm:col-span-2 text-center py-6 text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">
+            Chargez un fichier <code>.json</code> HappyScenar / HappyForge ou collez son contenu ci-dessus pour voir l'aperçu 3D/HD de chaque personnage.
+          </div>
         </div>
       </div>
     </div>
@@ -5592,7 +5650,113 @@
       return JSON.parse(JSON.stringify(map[p] || CHARGEN_PRESETS[1].config));
     }
 
+    function charConfigFromSpStudio(sp, ch) {
+      if (!sp || typeof sp !== 'object') return null;
+      const txt = `${ch?.name || ''} ${ch?.archetype || ''} ${ch?.appearance || ''}`.toLowerCase();
+      const bodyMap = {
+        standard: 'normal', slim: 'normal', athletic: 'normal',
+        broad: 'stocky', muscular: 'stocky', heavy: 'stocky',
+        elder: 'tall', tall: 'tall', child: 'small', small: 'small'
+      };
+      let bodyType = bodyMap[sp.body] || 'normal';
+      if (/calavera|squelette|grim fandango/.test(txt)) bodyType = 'calavera';
+      else if (/fant[oô]me|spectr|revenant/.test(txt)) bodyType = 'ghost';
+
+      const hairMap = {
+        none: 'bald', bald: 'bald',
+        wavy: 'curly', curly: 'curly', afro: 'curly',
+        long: 'long', ponytail: 'ponytail',
+        short: 'bob', slick: 'bob', bob: 'bob', bun: 'bob', fringe: 'bob',
+        spiky: 'spiky', mohawk: 'mohawk'
+      };
+      const hatMap = {
+        none: 'none', hood: 'hood',
+        crown: 'crown', tiara: 'crown',
+        helmet: 'helmet',
+        headband: 'bandana', bandana: 'bandana',
+        tophat: 'voodoo', voodoo: 'voodoo', wizard: 'voodoo',
+        cap: 'straw', cowboy: 'straw', straw: 'straw',
+        tricorn: 'tricorn', fedora: 'tricorn', pirate: 'captain_plume'
+      };
+      const outfitMap = {
+        scifi: 'stillsuit', cyber: 'stillsuit',
+        mage: 'robe', cape: 'robe', dress: 'robe', gala: 'robe', robe: 'robe',
+        armor: 'armor', uniform: 'armor',
+        trench: 'coat', suit: 'coat', coat: 'coat', jacket: 'coat',
+        western: 'vest', hoodie: 'vest', vest: 'vest',
+        checkered: 'suit_checkered', pirate: 'pirate'
+      };
+      const propMap = {
+        none: 'none', sword: 'cutlass', knife: 'cutlass', axe: 'cutlass',
+        staff: 'staff', wand: 'staff',
+        scroll: 'map', book: 'map', satchel: 'map', map: 'map',
+        potion: 'mug', mug: 'mug', cup: 'mug',
+        lantern: 'lantern', torch: 'lantern',
+        hook: 'hook', parrot: 'parrot'
+      };
+
+      let faceExtra = 'none';
+      if (sp.glasses === 'eyepatch') faceExtra = 'eyepatch';
+      else if (sp.glasses && sp.glasses !== 'none') faceExtra = 'glasses';
+      else if (sp.facial === 'fullbeard' || sp.facial === 'stubble') faceExtra = 'beard_full';
+      else if (sp.facial === 'longbeard') faceExtra = 'beard_long';
+      else if (sp.facial === 'goatee') faceExtra = 'goatee';
+      else if (sp.facial === 'mustache') faceExtra = 'mustache';
+      else if (sp.facial === 'scar') faceExtra = 'scar';
+
+      return {
+        bodyType,
+        skinColor: sp.skinColor || '#f2c6a0',
+        hairStyle: hairMap[sp.hair] || 'bob',
+        hairColor: sp.hairColor || '#3b2416',
+        hatStyle: hatMap[sp.hat] || 'none',
+        hatColor: sp.hatColor || '#1e293b',
+        faceExtra,
+        outfitStyle: outfitMap[sp.outfit] || 'coat',
+        primaryColor: sp.outfitColor || '#1e293b',
+        secondaryColor: sp.outfitAccent || '#f59e0b',
+        pantsColor: sp.outfitColor || '#1e293b',
+        prop: propMap[sp.prop] || 'none'
+      };
+    }
+
+    function charConfigToSpStudio(cfg) {
+      const c = cfg || {};
+      const bodyMap = { normal: 'standard', tall: 'elder', stocky: 'broad', small: 'slim', calavera: 'slim', ghost: 'standard' };
+      const hairMap = { ponytail: 'wavy', spiky: 'spiky', long: 'long', bob: 'bob', curly: 'curly', mohawk: 'spiky', bald: 'none' };
+      const hatMap = { none: 'none', tricorn: 'fedora', captain_plume: 'fedora', bandana: 'headband', voodoo: 'tophat', hood: 'hood', crown: 'crown', helmet: 'helmet', straw: 'cap' };
+      const outfitMap = { pirate: 'jacket', coat: 'trench', robe: 'mage', vest: 'western', armor: 'armor', suit_checkered: 'suit', stillsuit: 'scifi' };
+      const propMap = { none: 'none', cutlass: 'sword', mug: 'potion', staff: 'staff', lantern: 'lantern', map: 'scroll', hook: 'key', parrot: 'satchel' };
+      const facialMap = { beard_full: 'fullbeard', beard_long: 'longbeard', mustache: 'mustache', goatee: 'goatee', scar: 'scar' };
+      return {
+        body: bodyMap[c.bodyType] || 'standard',
+        skinColor: c.skinColor || '#f2c6a0',
+        hair: hairMap[c.hairStyle] || 'wavy',
+        hairColor: c.hairColor || '#3b2416',
+        eyes: 'determined',
+        eyeColor: '#0284c7',
+        eyebrows: 'natural',
+        mouth: 'neutral',
+        facial: facialMap[c.faceExtra] || 'none',
+        glasses: c.faceExtra === 'glasses' ? 'round' : (c.faceExtra === 'eyepatch' ? 'eyepatch' : 'none'),
+        hat: hatMap[c.hatStyle] || 'none',
+        hatColor: c.hatColor || '#1e293b',
+        outfit: outfitMap[c.outfitStyle] || 'jacket',
+        outfitColor: c.primaryColor || '#2b5ea8',
+        outfitAccent: c.secondaryColor || '#f5c542',
+        neck: 'none',
+        prop: propMap[c.prop] || 'none',
+        aura: c.bodyType === 'ghost' ? 'magic' : 'none',
+        bg: 'studio',
+        bgColor: '#1e293b'
+      };
+    }
+
     function generateCharConfigFromHappyChar(ch, genre, idx) {
+      if (ch && ch.spStudioConfig && typeof ch.spStudioConfig === 'object') {
+        const mapped = charConfigFromSpStudio(ch.spStudioConfig, ch);
+        if (mapped) return mapped;
+      }
       const txt = `${ch?.name || ''} ${ch?.archetype || ''} ${ch?.role || ''} ${ch?.appearance || ''} ${ch?.psychProfile || ''}`.toLowerCase();
       let h = 2166136261;
       for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -6177,6 +6341,246 @@
       ctx.fillText(label, 80, 106);
 
       ctx.restore();
+    }
+
+    // --- HAPPYSCENAR INDIVIDUAL CHARACTER IMPORTER (spStudioConfig -> 3D GRIM / MI3 HD) ---
+    let hsCharPickerState = { chars: [], genre: 'fantasy', linesById: {} };
+
+    function openHsCharImportModal() {
+      const m = document.getElementById('hs-char-import-modal');
+      if (!m) return;
+      const scSel = document.getElementById('hs-char-target-scene');
+      if (scSel) {
+        scSel.innerHTML = project.scenes.map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('');
+        scSel.value = activeSceneId || project.scenes[0]?.id || '';
+      }
+      m.classList.remove('hidden');
+      if (hsCharPickerState.chars.length > 0) renderHsCharPickerGrid();
+    }
+
+    function closeHsCharImportModal() {
+      document.getElementById('hs-char-import-modal')?.classList.add('hidden');
+    }
+
+    function handleHsCharImportFile(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          loadHsCharPickerPayload(parsed);
+        } catch (err) {
+          showToast('Erreur : fichier JSON HappyScenar invalide.');
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
+    }
+
+    function parseHsCharPasteInput() {
+      const ta = document.getElementById('hs-char-paste-input');
+      const raw = (ta?.value || '').trim();
+      if (!raw) { showToast('Collez d\'abord un JSON HappyScenar.'); return; }
+      try {
+        const parsed = JSON.parse(raw);
+        loadHsCharPickerPayload(parsed);
+      } catch (err) {
+        showToast('Erreur : JSON invalide (vérifiez la copie).');
+      }
+    }
+
+    function loadHsCharPickerPayload(parsed) {
+      let list = [];
+      let genre = 'fantasy';
+      let linesById = {};
+      if (Array.isArray(parsed)) {
+        list = parsed.filter(c => c && typeof c === 'object' && c.name);
+      } else if (parsed && Array.isArray(parsed.characters)) {
+        list = parsed.characters;
+        genre = parsed.genre || 'fantasy';
+        if (parsed.scenes) {
+          try { linesById = extractScreenplayLinesByChar(parsed.scenes, list).byCharId || {}; } catch (e) {}
+        }
+      } else if (parsed && typeof parsed === 'object' && parsed.name) {
+        list = [parsed];
+      }
+      if (!list.length) {
+        showToast('Aucun personnage HappyScenar trouvé dans ce JSON.');
+        return;
+      }
+      hsCharPickerState = { chars: list, genre, linesById };
+      renderHsCharPickerGrid();
+      showToast(`${list.length} personnage(s) HappyScenar prêt(s) à importer !`);
+    }
+
+    function buildHappyMonkeyCharFromHs(ch, idx) {
+      const colors = ['#ffcf6b', '#8ef5c8', '#7dd3fc', '#f0a6ff', '#fca5a5', '#fde047'];
+      const cfg = generateCharConfigFromHappyChar(ch, hsCharPickerState.genre, idx);
+      const lines = hsCharPickerState.linesById[ch.id] || [];
+      const greeting = lines[0]
+        ? lines[0].slice(0, 150)
+        : (ch.want ? ch.want.slice(0, 145) : `Bonjour, je suis ${ch.name}.`);
+      const lookText = `${ch.name}${ch.archetype ? ' (' + ch.archetype + ')' : ''}. ${(ch.appearance || ch.psychProfile || '').slice(0, 130)}`;
+      return {
+        name: ch.name || `Personnage ${idx + 1}`,
+        archetype: ch.archetype || ch.role || 'Allié',
+        goal: (ch.want || ch.goal || ch.arcStart || '').slice(0, 165),
+        secret: (ch.secret || ch.fear || ch.wound || '').slice(0, 165),
+        speechColor: colors[idx % colors.length],
+        lookText,
+        greeting,
+        extraLine: lines[1] ? lines[1].slice(0, 160) : '',
+        config: cfg,
+        hasSpStudio: !!(ch.spStudioConfig && typeof ch.spStudioConfig === 'object')
+      };
+    }
+
+    function renderHsCharPickerGrid() {
+      const grid = document.getElementById('hs-char-picker-grid');
+      const bar = document.getElementById('hs-char-picker-bar');
+      const cnt = document.getElementById('hs-char-picker-count');
+      if (!grid) return;
+      const list = hsCharPickerState.chars;
+      if (bar) bar.classList.toggle('hidden', list.length === 0);
+      if (cnt) cnt.textContent = `${list.length} personnage(s) HappyScenar détecté(s)`;
+
+      const previewStyle = getArtStyle();
+      grid.innerHTML = list.map((ch, idx) => {
+        const built = buildHappyMonkeyCharFromHs(ch, idx);
+        const thumb = renderCharacterToDataUrl(built.config, previewStyle);
+        return `
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex gap-2.5 items-start">
+            <img src="${thumb}" alt="" class="w-12 h-16 shrink-0 rounded bg-black/35 border border-[var(--border)] object-contain" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <strong class="text-xs truncate">${escHtml(built.name)}</strong>
+                ${built.hasSpStudio ? '<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)] font-mono">spStudio ✓</span>' : ''}
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${escHtml(built.archetype)} · ${escHtml(built.config.outfitStyle)}</div>
+              ${built.goal ? `<p class="text-[11px] text-[var(--muted-foreground)] line-clamp-2">${escHtml(built.goal)}</p>` : ''}
+              <div class="flex flex-wrap gap-1 pt-1">
+                <button type="button" onclick="importHsCharToEditor(${idx})" class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">✏️ Éditer</button>
+                <button type="button" onclick="importHsCharAsHero(${idx})" class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--secondary)] border border-[var(--primary)] hover:opacity-90">🦸 Héros</button>
+                <button type="button" onclick="importHsCharAsNpc(${idx})" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">🧑 + PNJ</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function importHsCharToEditor(idx) {
+      const ch = hsCharPickerState.chars[idx];
+      if (!ch) return;
+      const built = buildHappyMonkeyCharFromHs(ch, idx);
+      charGen.mode = 'new';
+      charGen.targetHotspotId = null;
+      charGen.targetSceneId = document.getElementById('hs-char-target-scene')?.value || activeSceneId || project.scenes[0]?.id;
+      charGen.meta = {
+        name: built.name,
+        archetype: built.archetype,
+        goal: built.goal,
+        speechColor: built.speechColor,
+        lookText: built.lookText,
+        greeting: built.greeting
+      };
+      charGen.config = JSON.parse(JSON.stringify(built.config));
+      closeHsCharImportModal();
+      setEditorTab('characters');
+      showToast(`« ${built.name} » chargé dans le Générateur 3D/HD !`);
+    }
+
+    function importHsCharAsHero(idx) {
+      const ch = hsCharPickerState.chars[idx];
+      if (!ch) return;
+      const built = buildHappyMonkeyCharFromHs(ch, idx);
+      project.hero = {
+        ...project.hero,
+        name: built.name,
+        speechColor: '#ffffff',
+        hairColor: built.config.hairColor,
+        coatColor: built.config.primaryColor,
+        pantsColor: built.config.pantsColor,
+        charConfig: JSON.parse(JSON.stringify(built.config))
+      };
+      saveProject();
+      renderCharGenCastList();
+      if (editorTab === 'scenes') renderEditorCanvas();
+      showToast(`🦸 « ${built.name} » importé depuis HappyScenar comme Héros jouable !`);
+    }
+
+    function importHsCharAsNpc(idx, silent) {
+      const ch = hsCharPickerState.chars[idx];
+      if (!ch) return;
+      const targetScId = document.getElementById('hs-char-target-scene')?.value || activeSceneId || project.scenes[0]?.id;
+      const targetSc = project.scenes.find(s => s.id === targetScId);
+      if (!targetSc) return;
+
+      const built = buildHappyMonkeyCharFromHs(ch, idx);
+      const dlgId = uid('dlg_hs');
+      const choices = [];
+      if (built.goal) {
+        choices.push({ id: uid('c'), text: "Qu'attendez-vous de cette situation ?", npcReply: built.goal, nextNodeId: 'n_root', condFlag: '', condItem: '', setFlag: '', giveItem: '' });
+      }
+      if (built.extraLine) {
+        choices.push({ id: uid('c'), text: 'Que pouvez-vous me dire de plus ?', npcReply: built.extraLine, nextNodeId: 'n_root', condFlag: '', condItem: '', setFlag: '', giveItem: '' });
+      }
+      if (built.secret) {
+        choices.push({ id: uid('c'), text: 'Vous semblez cacher un secret...', npcReply: built.secret, nextNodeId: 'n_root', condFlag: '', condItem: '', setFlag: '', giveItem: '' });
+      }
+      choices.push({ id: uid('c'), text: `À plus tard, ${built.name.split(' ')[0]}.`, npcReply: 'À bientôt.', nextNodeId: 'END', condFlag: '', condItem: '', setFlag: '', giveItem: '' });
+
+      project.dialogues.push({
+        id: dlgId,
+        name: built.name,
+        speakerName: built.name,
+        speakerColor: built.speechColor,
+        startNodeId: 'n_root',
+        nodes: [{ id: 'n_root', npcText: built.greeting, choices }]
+      });
+
+      const npcCount = (targetSc.hotspots || []).filter(h => h.type === 'npc').length;
+      const nx = 78 + ((npcCount * 54) % 184);
+      const ny = 80 + ((npcCount % 2) * 8);
+      targetSc.hotspots.push({
+        id: uid('hs_npc'),
+        name: built.name,
+        type: 'npc',
+        npcPreset: 'captain',
+        charConfig: JSON.parse(JSON.stringify(built.config)),
+        facing: nx > 160 ? -1 : 1,
+        speechColor: built.speechColor,
+        spriteDataUrl: '',
+        dialogueId: dlgId,
+        happyCharId: ch.id || null,
+        happyArchetype: built.archetype,
+        happyGoal: built.goal,
+        x: nx, y: ny, w: 22, h: 38,
+        walkTo: { x: Math.max(24, nx - 22), y: Math.min(138, ny + 36) },
+        visible: true,
+        interactions: [
+          { id: uid('r'), verb: 'talk', itemId: '', condFlag: '', actions: [{ type: 'dialogue', target: dlgId }] },
+          { id: uid('r'), verb: 'look', itemId: '', condFlag: '', actions: [{ type: 'say_hero', text: built.lookText }] }
+        ]
+      });
+
+      if (!silent) {
+        saveProject();
+        renderCharGenCastList();
+        if (editorTab === 'scenes') refreshSceneEditor();
+        showToast(`🧑 « ${built.name} » ajouté dans « ${targetSc.name} » !`);
+      }
+    }
+
+    function importAllHsPickedChars() {
+      if (!hsCharPickerState.chars.length) return;
+      hsCharPickerState.chars.forEach((_, i) => importHsCharAsNpc(i, true));
+      saveProject();
+      renderCharGenCastList();
+      if (editorTab === 'scenes') refreshSceneEditor();
+      closeHsCharImportModal();
+      showToast(`⚡ ${hsCharPickerState.chars.length} personnages HappyScenar importés dans la scène !`);
     }
 
     // =========================================================================
@@ -7712,16 +8116,18 @@
         if (!cfg) return '';
         try { return renderCharacterToDataUrl(cfg) || ''; } catch (e) { return ''; }
       };
+      const heroResolved = resolveHeroCharCfg(proj.hero);
       const characters = [{
         id: 201,
         name: proj.hero?.name || 'Héros',
         archetype: 'Héros',
         avatarSource: 'custom_sp',
-        appearance: `Héros de ${proj.meta?.title || 'HappyMonkey'} (tenue ${proj.hero?.charConfig?.outfitStyle || 'pirate'}, couleur ${proj.hero?.coatColor || '#2b5ea8'}).`,
+        appearance: `Héros de ${proj.meta?.title || 'HappyMonkey'} (tenue ${heroResolved.outfitStyle}, couleur ${heroResolved.primaryColor}).`,
         want: proj.meta?.introLine || "Accomplir sa quête Point & Click.",
         need: '', wound: '', lie: '', fear: '', secret: '',
         psychProfile: 'Protagoniste jouable exporté depuis HappyMonkey.',
-        image: safeAvatar(proj.hero?.charConfig, '')
+        spStudioConfig: charConfigToSpStudio(heroResolved),
+        image: safeAvatar(heroResolved, '')
       }];
 
       const npcMap = new Map();
@@ -7732,20 +8138,20 @@
             const cid = nextCharId++;
             const dlg = (proj.dialogues || []).find(d => d.id === npc.dialogueId);
             const sampleReply = dlg?.nodes?.[0]?.npcText || '';
+            const npcResolved = resolveNpcCharCfg(npc.npcPreset, npc.charConfig);
             npcMap.set(npc.name, cid);
             characters.push({
               id: cid,
               name: npc.name,
               archetype: npc.happyArchetype || (NPC_PRESETS[npc.npcPreset]?.label || 'Allié'),
               avatarSource: 'custom_sp',
-              appearance: npc.charConfig
-                ? `Personnage HappyMonkey (tenue ${npc.charConfig.outfitStyle}, coiffe ${npc.charConfig.hatStyle}, accessoire ${npc.charConfig.prop}).`
-                : `Personnage PNJ (${npc.npcPreset || 'pirate'}).`,
+              appearance: `Personnage HappyMonkey (tenue ${npcResolved.outfitStyle}, coiffe ${npcResolved.hatStyle}, accessoire ${npcResolved.prop}).`,
               want: npc.happyGoal || sampleReply,
               secret: dlg?.nodes?.[0]?.choices?.[1]?.npcReply || '',
               wound: '', lie: '', need: '', fear: '',
               psychProfile: 'Personnage interactif HappyMonkey.',
-              image: safeAvatar(npc.charConfig, npc.spriteDataUrl)
+              spStudioConfig: charConfigToSpStudio(npcResolved),
+              image: safeAvatar(npcResolved, npc.spriteDataUrl)
             });
           }
         });

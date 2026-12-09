@@ -33,8 +33,15 @@
    - **Objets (`items`)** → Inventaire du Coffre Pirate (objets possédés par le héros) ou objets ramassables dans le décor.
    - **Faits canoniques (`canonFacts`)** → Drapeaux d'état (`flags`) du moteur de jeu.
 
+### Importer uniquement des personnages depuis HappyScenar (à la carte)
+Si vous voulez récupérer un ou plusieurs personnages déjà créés dans **HappyScenar** (ou **HappyForge**) sans remplacer votre jeu actuel :
+1. Ouvrez l'onglet **`🧑 Personnages`** et cliquez sur **`📥 Importer depuis HappyScenar (.json)`** *(également accessible via `🔗 Suite Happy`)*.
+2. Chargez votre `.json` HappyScenar ou collez le JSON d'un projet (ou d'un seul personnage).
+3. HappyMonkey lit directement l'objet **`spStudioConfig`** de chaque personnage HappyScenar (`skinColor`, `hair`, `hairColor`, `hat`, `hatColor`, `facial`, `glasses`, `outfit`, `outfitColor`, `outfitAccent`, `prop`) et le traduit fidèlement en **3D Grim Fandango** / **MI3 HD**.
+4. Pour chaque personnage affiché avec son aperçu 3D, choisissez en 1 clic : **`✏️ Éditer`** (dans le Générateur 360°), **`🦸 Héros`**, **`🧑 + PNJ`** (avec ses répliques de scénario, son objectif et son secret) ou **`⚡ Tout ajouter comme PNJ`**.
+
 ### Exporter vers HappyScenar
-Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json HappyScenar »** ou **« 📋 Copier JSON HappyScenar »** pour réouvrir votre jeu Point & Click dans **HappyScenar v145** (avec tous les champs attendus : `characters`, `locations`, `items`, `canonFacts`, `scenes` par étapes du Voyage du Héros, `stepAnswers`, `moodboard`).
+Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json HappyScenar »** ou **« 📋 Copier JSON HappyScenar »** pour réouvrir votre jeu Point & Click dans **HappyScenar v145** (avec tous les champs attendus, y compris **`spStudioConfig`** complet pour chaque personnage créé dans HappyMonkey).
 
 ---
 
