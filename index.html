@@ -183,6 +183,7 @@
   <!-- EDITOR SUB-NAVIGATION -->
   <nav id="editor-tabs" class="bg-[var(--sidebar)] border-b border-[var(--border)] px-3 flex items-center gap-1 overflow-x-auto whitespace-nowrap">
     <button data-tab="scenes" onclick="setEditorTab('scenes')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🗺 Scènes &amp; Zones</button>
+    <button data-tab="characters" onclick="setEditorTab('characters')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🧑 Personnages</button>
     <button data-tab="items" onclick="setEditorTab('items')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎒 Inventaire &amp; Combos</button>
     <button data-tab="dialogues" onclick="setEditorTab('dialogues')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">💬 Dialogues</button>
     <button data-tab="pixelart" onclick="setEditorTab('pixelart')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎨 Atelier Pixel Art</button>
@@ -463,6 +464,9 @@
                   <input id="set-hero-pants" type="color" onchange="updateHeroConfig('pantsColor', this.value)" class="w-full h-8 rounded border border-[var(--border)] cursor-pointer" />
                 </label>
               </div>
+              <button type="button" onclick="openCharacterGeneratorForHero()" class="w-full px-3 py-1.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
+                🧑 Personnaliser l'apparence complète du Héros dans le Générateur
+              </button>
             </div>
 
             <div class="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
@@ -494,6 +498,206 @@
             </div>
             <div id="flags-editor-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: CHARACTER GENERATOR (SUITE HAPPY / MONKEY ISLAND) -->
+      <section id="tab-characters" class="hidden flex-1 p-3 sm:p-4 overflow-y-auto custom-scroll">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+          <!-- LEFT: PROJECT CASTING & PRESETS -->
+          <div class="lg:col-span-3 space-y-3">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Distribution du jeu</h2>
+                <button type="button" onclick="charGenNewBlank()" class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Nouveau</button>
+              </div>
+              <p class="text-[11px] text-[var(--muted-foreground)]">Cliquez sur le héros ou un PNJ pour modifier son apparence et ses répliques.</p>
+              <div id="chargen-cast-list" class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Archétypes rapides</h3>
+                <button type="button" onclick="charGenRandomizeAll()" class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90" title="Générer un personnage complet aléatoire (100 % sans IA)">🎲 Aléatoire</button>
+              </div>
+              <div id="chargen-presets-grid" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- CENTER: LIVE ANIMATED PREVIEW & NARRATIVE IDENTITY -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Aperçu animé en direct</h2>
+                  <p id="chargen-editing-badge" class="text-[11px] font-mono text-[var(--primary)]">Nouveau personnage</p>
+                </div>
+                <select id="chargen-backdrop" onchange="charGenSetBackdrop(this.value)" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)]" title="Décor d'aperçu">
+                  <option value="tavern">🍺 Scumm Bar</option>
+                  <option value="dock">⚓ Quai Caraïbes</option>
+                  <option value="beach">🌴 Plage / Désert</option>
+                  <option value="cliff">🌋 Falaise</option>
+                  <option value="ship">⛵ Pont de Navire</option>
+                </select>
+              </div>
+
+              <div class="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[#0b0a14]" style="aspect-ratio: 16 / 11;">
+                <canvas id="chargen-preview-canvas" width="160" height="110" class="pixelated w-full h-full block"></canvas>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-cganim="idle" onclick="charGenSetAnim('idle')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">🧍 Repos</button>
+                  <button type="button" data-cganim="walk" onclick="charGenSetAnim('walk')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">🚶 Marche</button>
+                  <button type="button" data-cganim="talk" onclick="charGenSetAnim('talk')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">💬 Parle</button>
+                </div>
+                <button type="button" onclick="charGenToggleFacing()" class="px-2 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Retourner le personnage">⇄ Miroir</button>
+              </div>
+            </div>
+
+            <!-- IDENTITY & DIALOGUE (SUITE HAPPY) -->
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Identité &amp; Dialogues (Suite Happy)</h3>
+                <button type="button" onclick="charGenRandomizeIdentity()" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Générer un nom et des répliques">🎲 Nom &amp; Bio</button>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <label class="col-span-7 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Nom du personnage</span>
+                  <input id="cg-name" type="text" oninput="charGenUpdateMeta('name', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] font-semibold" />
+                </label>
+                <label class="col-span-5 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Archétype</span>
+                  <input id="cg-archetype" type="text" oninput="charGenUpdateMeta('archetype', this.value)" placeholder="Allié, Mentor..." class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
+                </label>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2 items-end">
+                <label class="col-span-9 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Objectif / Motivation (HappyScenar)</span>
+                  <input id="cg-goal" type="text" oninput="charGenUpdateMeta('goal', this.value)" placeholder="Ex : Trouver la carte du Singe d'Or" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
+                </label>
+                <label class="col-span-3 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Texte</span>
+                  <input id="cg-speech-color" type="color" onchange="charGenUpdateMeta('speechColor', this.value)" class="w-full h-8 rounded border border-[var(--border)] cursor-pointer" />
+                </label>
+              </div>
+
+              <label class="flex flex-col gap-1">
+                <span class="text-[var(--muted-foreground)]">Réplique « Regarder » (👁)</span>
+                <input id="cg-look-text" type="text" oninput="charGenUpdateMeta('lookText', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
+              </label>
+
+              <label class="flex flex-col gap-1">
+                <span class="text-[var(--muted-foreground)]">Réplique d'accueil « Parler » (💀)</span>
+                <input id="cg-greeting" type="text" oninput="charGenUpdateMeta('greeting', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
+              </label>
+
+              <!-- APPLY ACTIONS -->
+              <div class="pt-2 border-t border-[var(--border)] space-y-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[var(--muted-foreground)] shrink-0">Scène cible :</span>
+                  <select id="cg-target-scene" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]"></select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button id="cg-btn-save-npc" type="button" onclick="charGenApplyAsNpc()" class="px-3 py-2 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+                    🧑 Ajouter comme PNJ
+                  </button>
+                  <button type="button" onclick="charGenApplyAsHero()" class="px-3 py-2 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
+                    🦸 Définir comme Héros
+                  </button>
+                </div>
+                <button type="button" onclick="charGenSendToPixelArt()" class="w-full px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90">
+                  🎨 Retoucher ce sprite pixel par pixel dans l'Atelier Pixel Art
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: MODULAR APPEARANCE STUDIO -->
+          <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Atelier d'Apparence Modulaire</h2>
+                <p class="text-[11px] text-[var(--muted-foreground)]">Combinez morphologie, coiffure, chapeau, tenue et accessoire.</p>
+              </div>
+              <button type="button" onclick="charGenRandomizeLook()" class="px-2.5 py-1 rounded font-semibold bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">🎲 Look aléatoire</button>
+            </div>
+
+            <!-- BODY & SKIN -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <span class="text-[var(--muted-foreground)] font-medium block">Gabarit / Morphologie</span>
+                <div id="cg-opt-bodyType" class="flex flex-wrap gap-1"></div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--muted-foreground)] font-medium">Teint / Peau</span>
+                  <input id="cg-col-skinColor" type="color" oninput="charGenSetProp('skinColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                </div>
+                <div id="cg-swatches-skinColor" class="flex flex-wrap gap-1"></div>
+              </div>
+            </div>
+
+            <!-- HAIR -->
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--muted-foreground)] font-medium">Coiffure &amp; Couleur</span>
+                <div class="flex items-center gap-1.5">
+                  <div id="cg-swatches-hairColor" class="flex gap-1"></div>
+                  <input id="cg-col-hairColor" type="color" oninput="charGenSetProp('hairColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                </div>
+              </div>
+              <div id="cg-opt-hairStyle" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <!-- HAT -->
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--muted-foreground)] font-medium">Chapeau / Coiffe</span>
+                <div class="flex items-center gap-1.5">
+                  <div id="cg-swatches-hatColor" class="flex gap-1"></div>
+                  <input id="cg-col-hatColor" type="color" oninput="charGenSetProp('hatColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                </div>
+              </div>
+              <div id="cg-opt-hatStyle" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <!-- FACE & BEARD -->
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+              <span class="text-[var(--muted-foreground)] font-medium block">Visage, Barbe &amp; Signe distinctif</span>
+              <div id="cg-opt-faceExtra" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <!-- OUTFIT & COLORS -->
+            <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+              <span class="text-[var(--muted-foreground)] font-medium block">Tenue &amp; Costume</span>
+              <div id="cg-opt-outfitStyle" class="flex flex-wrap gap-1"></div>
+              <div class="grid grid-cols-3 gap-2 pt-1">
+                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Couleur tenue</span>
+                  <input id="cg-col-primaryColor" type="color" oninput="charGenSetProp('primaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                </label>
+                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Chemise / Accent</span>
+                  <input id="cg-col-secondaryColor" type="color" oninput="charGenSetProp('secondaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                </label>
+                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Pantalon</span>
+                  <input id="cg-col-pantsColor" type="color" oninput="charGenSetProp('pantsColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <!-- PROP / ACCESSORY -->
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+              <span class="text-[var(--muted-foreground)] font-medium block">Accessoire tenu / Compagnon</span>
+              <div id="cg-opt-prop" class="flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+
         </div>
       </section>
     </div>
@@ -1304,7 +1508,326 @@
       drawBuiltInBackground(ctx, scene.bgPreset || 'dock', timeMs);
     }
 
+    function drawCustomCharacterSprite(ctx, x, y, scale, facing, walkFrame, talking, cfg, timeMs) {
+      const c = cfg || {};
+      const now = timeMs || Date.now();
+      const bodyType = c.bodyType || 'normal';
+      const isGhost = bodyType === 'ghost';
+      const sx = bodyType === 'stocky' ? 1.18 : (bodyType === 'small' ? 0.88 : 1.0);
+      const sy = bodyType === 'tall' ? 1.14 : (bodyType === 'small' ? 0.84 : 1.0);
+      const step = (walkFrame || 0) % 4;
+      const legL = step === 1 ? -2 : step === 3 ? 2 : 0;
+      const legR = -legL;
+      const walkBob = (step === 1 || step === 3) ? -1 : 0;
+      const ghostBob = isGhost ? Math.round(Math.sin(now / 280) * 2) - 2 : 0;
+      const bob = walkBob + ghostBob;
+
+      const skin = isGhost ? '#74f5a8' : (c.skinColor || '#f2c6a0');
+      const hair = c.hairColor || '#f2c94c';
+      const hatCol = c.hatColor || '#1e1929';
+      const prim = c.primaryColor || '#2b5ea8';
+      const sec = c.secondaryColor || '#f2efe9';
+      const pants = c.pantsColor || '#2a223b';
+      const outfit = c.outfitStyle || 'pirate';
+      const hairStyle = c.hairStyle || 'ponytail';
+      const hatStyle = c.hatStyle || 'none';
+      const faceExtra = c.faceExtra || 'none';
+      const prop = c.prop || 'none';
+
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale(facing * scale * sx, scale * sy);
+
+      // Ground shadow
+      ctx.fillStyle = isGhost ? 'rgba(60,255,155,0.28)' : 'rgba(0,0,0,0.4)';
+      ctx.fillRect(-7, -2, 14, 4);
+
+      if (isGhost) ctx.globalAlpha = 0.84;
+
+      // 1. LEGS & BOOTS (unless robe or ghost tail)
+      if (isGhost) {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-5, -13 + bob, 10, 8);
+        ctx.fillRect(-4, -5 + bob, 3, 3);
+        ctx.fillRect(1, -6 + bob, 3, 4);
+      } else if (outfit === 'robe') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-6, -22 + bob, 12, 20);
+        ctx.fillStyle = sec;
+        ctx.fillRect(-1, -22 + bob, 2, 20);
+        ctx.fillStyle = '#3b2012';
+        ctx.fillRect(-4 + legL, -3, 3, 3);
+        ctx.fillRect(1 + legR, -3, 3, 3);
+      } else {
+        ctx.fillStyle = pants;
+        ctx.fillRect(-4 + legL, -11, 3, 7);
+        ctx.fillRect(1 + legR, -11, 3, 7);
+        ctx.fillStyle = '#3b2012';
+        ctx.fillRect(-5 + legL, -4, 4, 4);
+        ctx.fillRect(1 + legR, -4, 4, 4);
+      }
+
+      // 2. TORSO / OUTFIT
+      if (outfit === 'coat') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-6, -23 + bob, 12, 14);
+        ctx.fillStyle = sec;
+        ctx.fillRect(-2, -22 + bob, 4, 11);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(-6, -13 + bob, 12, 2);
+        ctx.fillRect(-1, -21 + bob, 2, 2);
+        ctx.fillRect(-1, -17 + bob, 2, 2);
+      } else if (outfit === 'robe') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-6, -23 + bob, 12, 14);
+        ctx.fillStyle = sec;
+        ctx.fillRect(-5, -14 + bob, 10, 2);
+      } else if (outfit === 'vest') {
+        ctx.fillStyle = sec;
+        ctx.fillRect(-5, -22 + bob, 10, 11);
+        ctx.fillStyle = prim;
+        ctx.fillRect(-5, -22 + bob, 3, 10);
+        ctx.fillRect(2, -22 + bob, 3, 10);
+        ctx.fillStyle = '#5c3317';
+        ctx.fillRect(-5, -13 + bob, 10, 2);
+      } else if (outfit === 'armor') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-6, -23 + bob, 12, 12);
+        ctx.fillStyle = sec;
+        ctx.fillRect(-5, -22 + bob, 10, 2);
+        ctx.fillRect(-1, -21 + bob, 2, 9);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-7, -23 + bob, 3, 4);
+        ctx.fillRect(4, -23 + bob, 3, 4);
+      } else if (outfit === 'suit_checkered') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-6, -23 + bob, 12, 13);
+        ctx.fillStyle = sec;
+        for (let py = -22; py <= -12; py += 3) {
+          ctx.fillRect(-5, py + bob, 10, 1);
+        }
+        ctx.fillRect(-2, -22 + bob, 1, 11);
+        ctx.fillRect(2, -22 + bob, 1, 11);
+      } else if (outfit === 'stillsuit') {
+        ctx.fillStyle = prim;
+        ctx.fillRect(-5, -23 + bob, 10, 13);
+        ctx.fillStyle = sec;
+        ctx.fillRect(-4, -21 + bob, 8, 2);
+        ctx.fillRect(-2, -19 + bob, 4, 7);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-5, -13 + bob, 10, 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(0, -19 + bob, 1, 5);
+      } else {
+        // Classic Pirate puffy shirt + open coat
+        ctx.fillStyle = sec;
+        ctx.fillRect(-4, -22 + bob, 8, 11);
+        ctx.fillStyle = prim;
+        ctx.fillRect(-5, -22 + bob, 3, 12);
+        ctx.fillRect(2, -22 + bob, 3, 12);
+        ctx.fillStyle = '#6b3a1c';
+        ctx.fillRect(-5, -13 + bob, 10, 2);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(-1, -13 + bob, 2, 2);
+      }
+
+      // 3. ARMS
+      const armColor = (outfit === 'pirate' || outfit === 'vest') ? sec : prim;
+      const armSwingL = legR > 0 ? 1 : 0;
+      const armSwingR = legL > 0 ? 1 : 0;
+      ctx.fillStyle = armColor;
+      ctx.fillRect(-7, -21 + bob + armSwingL, 2, 7);
+      ctx.fillRect(5, -21 + bob + armSwingR, 2, 7);
+      ctx.fillStyle = skin;
+      ctx.fillRect(-7, -14 + bob + armSwingL, 2, 2);
+      if (prop === 'hook') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(5, -15 + bob + armSwingR, 3, 2);
+        ctx.fillRect(7, -17 + bob + armSwingR, 2, 3);
+      } else {
+        ctx.fillRect(5, -14 + bob + armSwingR, 2, 2);
+      }
+
+      // 4. HEAD
+      ctx.fillStyle = skin;
+      ctx.fillRect(-4, -30 + bob, 8, 8);
+
+      // 5. HAIR
+      ctx.fillStyle = hair;
+      if (hairStyle === 'ponytail') {
+        ctx.fillRect(-5, -32 + bob, 10, 4);
+        ctx.fillRect(-6, -29 + bob, 2, 6);
+      } else if (hairStyle === 'spiky') {
+        ctx.fillRect(-5, -32 + bob, 10, 3);
+        ctx.fillRect(-4, -34 + bob, 2, 2);
+        ctx.fillRect(-1, -35 + bob, 2, 3);
+        ctx.fillRect(2, -34 + bob, 2, 2);
+      } else if (hairStyle === 'long') {
+        ctx.fillRect(-5, -32 + bob, 10, 4);
+        ctx.fillRect(-6, -29 + bob, 2, 10);
+        ctx.fillRect(-5, -24 + bob, 2, 5);
+      } else if (hairStyle === 'bob') {
+        ctx.fillRect(-5, -32 + bob, 10, 4);
+        ctx.fillRect(-5, -29 + bob, 2, 6);
+        ctx.fillRect(3, -29 + bob, 2, 4);
+      } else if (hairStyle === 'mohawk') {
+        ctx.fillRect(-2, -35 + bob, 4, 5);
+        ctx.fillRect(-3, -32 + bob, 2, 2);
+      } else if (hairStyle === 'curly') {
+        ctx.fillRect(-6, -33 + bob, 12, 5);
+        ctx.fillRect(-6, -29 + bob, 3, 4);
+      }
+
+      // 6. EYES & FACE EXTRAS
+      ctx.fillStyle = isGhost ? '#ef4444' : '#14111c';
+      ctx.fillRect(1, -27 + bob, 2, 2);
+
+      if (faceExtra === 'eyepatch') {
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(-4, -28 + bob, 8, 1);
+        ctx.fillRect(0, -28 + bob, 3, 3);
+      } else if (faceExtra === 'glasses') {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-1, -28 + bob, 5, 1);
+        ctx.fillRect(-1, -26 + bob, 5, 1);
+        ctx.fillStyle = 'rgba(125,211,252,0.75)';
+        ctx.fillRect(0, -27 + bob, 3, 1);
+      } else if (faceExtra === 'scar') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-1, -28 + bob, 1, 4);
+        ctx.fillRect(0, -26 + bob, 1, 2);
+      } else if (faceExtra === 'mustache') {
+        ctx.fillStyle = hair;
+        ctx.fillRect(-1, -24 + bob, 6, 2);
+      } else if (faceExtra === 'goatee') {
+        ctx.fillStyle = hair;
+        ctx.fillRect(0, -24 + bob, 4, 3);
+      } else if (faceExtra === 'beard_full') {
+        ctx.fillStyle = hair;
+        ctx.fillRect(-4, -25 + bob, 9, 4);
+        ctx.fillRect(-3, -22 + bob, 7, 2);
+      } else if (faceExtra === 'beard_long') {
+        ctx.fillStyle = hair;
+        ctx.fillRect(-4, -25 + bob, 9, 4);
+        ctx.fillRect(-3, -21 + bob, 7, 6);
+        ctx.fillRect(-1, -15 + bob, 4, 2);
+      }
+
+      // Talking mouth animation
+      if (talking && Math.floor(now / 130) % 2 === 0) {
+        ctx.fillStyle = '#6b1d25';
+        ctx.fillRect(1, -24 + bob, 3, 2);
+      }
+
+      // 7. HAT / HEADGEAR
+      if (hatStyle === 'tricorn') {
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-7, -33 + bob, 14, 3);
+        ctx.fillRect(-5, -36 + bob, 10, 4);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(-6, -33 + bob, 12, 1);
+      } else if (hatStyle === 'captain_plume') {
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-8, -33 + bob, 16, 3);
+        ctx.fillRect(-5, -37 + bob, 10, 4);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-7, -40 + bob, 3, 6);
+        ctx.fillRect(-5, -41 + bob, 2, 3);
+      } else if (hatStyle === 'bandana') {
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-5, -32 + bob, 10, 3);
+        ctx.fillRect(-7, -30 + bob, 2, 3);
+      } else if (hatStyle === 'voodoo') {
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-7, -33 + bob, 14, 2);
+        ctx.fillRect(-4, -39 + bob, 8, 6);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(-4, -34 + bob, 8, 1);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-1, -37 + bob, 2, 2);
+      } else if (hatStyle === 'hood') {
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-6, -33 + bob, 12, 4);
+        ctx.fillRect(-6, -30 + bob, 3, 9);
+      } else if (hatStyle === 'crown') {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-4, -34 + bob, 8, 3);
+        ctx.fillRect(-4, -36 + bob, 2, 2);
+        ctx.fillRect(-1, -37 + bob, 2, 3);
+        ctx.fillRect(2, -36 + bob, 2, 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(0, -33 + bob, 1, 1);
+      } else if (hatStyle === 'helmet') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-5, -33 + bob, 10, 5);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-5, -30 + bob, 10, 1);
+        ctx.fillStyle = hatCol;
+        ctx.fillRect(-1, -36 + bob, 3, 3);
+      } else if (hatStyle === 'straw') {
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(-8, -32 + bob, 16, 2);
+        ctx.fillRect(-4, -35 + bob, 8, 3);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-4, -33 + bob, 8, 1);
+      }
+
+      // 8. PROPS & COMPANIONS
+      if (prop === 'cutlass') {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(6, -15 + bob + armSwingR, 2, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(7, -23 + bob + armSwingR, 2, 8);
+        ctx.fillRect(8, -25 + bob + armSwingR, 1, 3);
+      } else if (prop === 'mug') {
+        ctx.fillStyle = '#854d0e';
+        ctx.fillRect(6, -16 + bob + armSwingR, 4, 5);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(6, -18 + bob + armSwingR, 4, 2);
+      } else if (prop === 'staff') {
+        ctx.fillStyle = '#754626';
+        ctx.fillRect(7, -33 + bob, 2, 33);
+        ctx.fillStyle = '#ffe57f';
+        ctx.fillRect(6, -35 + bob, 4, 4);
+      } else if (prop === 'lantern') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(6, -14 + bob + armSwingR, 4, 6);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(7, -13 + bob + armSwingR, 2, 4);
+      } else if (prop === 'map') {
+        ctx.fillStyle = '#f5deb3';
+        ctx.fillRect(5, -17 + bob + armSwingR, 6, 5);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(7, -15 + bob + armSwingR, 2, 1);
+      } else if (prop === 'parrot') {
+        const wing = Math.floor(now / 360) % 2;
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(-9, -28 + bob, 4, 6);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(-10, -26 + bob + wing, 2, 4);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-5, -27 + bob, 2, 2);
+      }
+
+      ctx.restore();
+    }
+
+    function renderCharacterToDataUrl(cfg) {
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 36;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 24, 36);
+      drawCustomCharacterSprite(ctx, 12, 34, 0.84, 1, 0, false, cfg, 0);
+      return c.toDataURL();
+    }
+
     function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg) {
+      if (heroCfg && heroCfg.charConfig) {
+        drawCustomCharacterSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg.charConfig, Date.now());
+        return;
+      }
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
       ctx.scale(facing * scale, scale);
@@ -1365,7 +1888,7 @@
       ctx.restore();
     }
 
-    function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl) {
+    function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig) {
       if (customDataUrl) {
         const img = getCachedImage(customDataUrl);
         if (img && img.complete && img.naturalWidth > 0) {
@@ -1376,6 +1899,10 @@
           ctx.restore();
           return;
         }
+      }
+      if (charConfig) {
+        drawCustomCharacterSprite(ctx, x, y, scale, facing, 0, talking, charConfig, timeMs);
+        return;
       }
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
@@ -2069,7 +2596,7 @@
 
     function setEditorTab(tab) {
       editorTab = tab;
-      ['scenes', 'items', 'dialogues', 'pixelart', 'settings'].forEach(t => {
+      ['scenes', 'characters', 'items', 'dialogues', 'pixelart', 'settings'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.editor-tab-btn').forEach(btn => {
@@ -2079,6 +2606,7 @@
           : 'editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
       });
       if (tab === 'scenes') refreshSceneEditor();
+      if (tab === 'characters') initCharacterGeneratorTab();
       if (tab === 'items') renderItemsTab();
       if (tab === 'dialogues') renderDialoguesTab();
       if (tab === 'pixelart') initPixelArtTab();
@@ -2317,7 +2845,7 @@
           const footX = h.x + h.w / 2;
           const footY = h.y + h.h;
           const sc = calcScaleForY(footY, scene);
-          drawNpcSprite(ctx, footX, footY, sc, h.npcPreset || 'captain', h.facing || -1, Date.now(), false, h.spriteDataUrl);
+          drawNpcSprite(ctx, footX, footY, sc, h.npcPreset || 'captain', h.facing || -1, Date.now(), false, h.spriteDataUrl, h.charConfig);
         } else if (h.spriteDataUrl) {
           const img = getCachedImage(h.spriteDataUrl);
           if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
@@ -2654,6 +3182,9 @@
                 <input type="file" accept="image/*" class="hidden" onchange="uploadHotspotSprite(event)" />
               </label>
             </div>
+            <button type="button" onclick="openCharacterGeneratorForNpc('${activeSceneId}', '${h.id}')" class="col-span-2 px-2 py-1.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
+              🧑 Personnaliser dans le Générateur de Personnages
+            </button>
           </div>
         ` : `
           <div class="grid grid-cols-2 gap-2 text-xs bg-[var(--background)] p-2.5 rounded border border-[var(--border)]">
@@ -3562,6 +4093,795 @@
       saveProject();
       refreshEditorUI();
       showToast('Démo Monkey Island restaurée !');
+    }
+
+    // =========================================================================
+    // 12B. TAB 6 — CHARACTER GENERATOR STUDIO (SUITE HAPPY / MONKEY ISLAND)
+    // =========================================================================
+    const CHARGEN_OPTIONS = {
+      bodyType: [
+        { id: 'normal', label: 'Normal' },
+        { id: 'tall', label: 'Grand' },
+        { id: 'stocky', label: 'Costaud' },
+        { id: 'small', label: 'Petit' },
+        { id: 'ghost', label: '👻 Fantôme' }
+      ],
+      hairStyle: [
+        { id: 'ponytail', label: 'Queue de cheval' },
+        { id: 'spiky', label: 'Hirsute' },
+        { id: 'long', label: 'Longs' },
+        { id: 'bob', label: 'Carré' },
+        { id: 'curly', label: 'Bouclés' },
+        { id: 'mohawk', label: 'Crête' },
+        { id: 'bald', label: 'Chauve' }
+      ],
+      hatStyle: [
+        { id: 'none', label: 'Aucun' },
+        { id: 'tricorn', label: 'Tricorne' },
+        { id: 'captain_plume', label: 'Plume Capitaine' },
+        { id: 'bandana', label: 'Bandana' },
+        { id: 'voodoo', label: 'Chapeau Vaudou' },
+        { id: 'hood', label: 'Capuche' },
+        { id: 'crown', label: 'Couronne' },
+        { id: 'helmet', label: 'Casque' },
+        { id: 'straw', label: 'Paille' }
+      ],
+      faceExtra: [
+        { id: 'none', label: 'Neutre' },
+        { id: 'beard_full', label: 'Barbe fournie' },
+        { id: 'beard_long', label: 'Longue barbe' },
+        { id: 'mustache', label: 'Moustache' },
+        { id: 'goatee', label: 'Bouc' },
+        { id: 'eyepatch', label: 'Cache-œil' },
+        { id: 'glasses', label: 'Lunettes' },
+        { id: 'scar', label: 'Cicatrice' }
+      ],
+      outfitStyle: [
+        { id: 'pirate', label: 'Chemise Pirate' },
+        { id: 'coat', label: 'Manteau Capitaine' },
+        { id: 'robe', label: 'Robe / Cape' },
+        { id: 'vest', label: 'Gilet Marin' },
+        { id: 'armor', label: 'Armure' },
+        { id: 'suit_checkered', label: 'Veste à carreaux' },
+        { id: 'stillsuit', label: 'Distille / Sci-Fi' }
+      ],
+      prop: [
+        { id: 'none', label: 'Aucun' },
+        { id: 'cutlass', label: '⚔ Sabre / Lame' },
+        { id: 'mug', label: '🍺 Chope de Grog' },
+        { id: 'staff', label: '🪄 Bâton Vaudou' },
+        { id: 'lantern', label: '🏮 Lanterne' },
+        { id: 'map', label: '🗺 Carte au trésor' },
+        { id: 'hook', label: '🪝 Crochet' },
+        { id: 'parrot', label: '🦜 Perroquet' }
+      ]
+    };
+
+    const CHARGEN_SWATCHES = {
+      skinColor: ['#fce0c8', '#f2c6a0', '#dfa67c', '#b57b52', '#7c4d30', '#4f3020', '#74f5a8', '#93c5fd'],
+      hairColor: ['#f2c94c', '#b45309', '#c83e2b', '#4a2c18', '#1c1917', '#e5e7eb', '#7c3aed', '#0ea5e9'],
+      hatColor: ['#1e1929', '#7f1d1d', '#1e3a8a', '#14532d', '#78350f', '#581c87', '#d97706', '#475569']
+    };
+
+    const CHARGEN_PRESETS = [
+      {
+        id: 'pirate_hero', label: '⚓ Apprenti Pirate',
+        meta: {
+          name: 'Guybrush Flots-Doux', archetype: 'Protagoniste',
+          goal: 'Devenir le plus grand pirate des Caraïbes',
+          speechColor: '#ffffff',
+          lookText: "Un apprenti pirate plein d'enthousiasme et très mauvais en apnée.",
+          greeting: "Bonjour ! Je vends ces magnifiques vestes en cuir !"
+        },
+        config: {
+          bodyType: 'normal', skinColor: '#f2c6a0', hairStyle: 'ponytail', hairColor: '#f2c94c',
+          hatStyle: 'none', hatColor: '#1e1929', faceExtra: 'none',
+          outfitStyle: 'pirate', primaryColor: '#2b5ea8', secondaryColor: '#f2efe9', pantsColor: '#2a223b', prop: 'map'
+        }
+      },
+      {
+        id: 'captain', label: '🏴‍☠️ Capitaine',
+        meta: {
+          name: 'Capitaine Barbe-Salée', archetype: 'Mentor',
+          goal: 'Retrouver son galion échoué dans la brume',
+          speechColor: '#ffcf6b',
+          lookText: "Un vieux loup de mer dont la barbe sent la poudre et le grog.",
+          greeting: "Mille sabords ! Tu cherches un embarquement ou des ennuis ?"
+        },
+        config: {
+          bodyType: 'stocky', skinColor: '#dfa67c', hairStyle: 'curly', hairColor: '#3b2417',
+          hatStyle: 'captain_plume', hatColor: '#1a1423', faceExtra: 'beard_full',
+          outfitStyle: 'coat', primaryColor: '#9e2436', secondaryColor: '#f5e6c8', pantsColor: '#1f1926', prop: 'hook'
+        }
+      },
+      {
+        id: 'voodoo', label: '🔮 Dame Vaudou',
+        meta: {
+          name: 'Maman Coraline', archetype: 'Oracle',
+          goal: 'Protéger l\'équilibre mystique de l\'archipel',
+          speechColor: '#f0a6ff',
+          lookText: "Une prêtresse vaudou entourée de bougies et de fioles mystérieuses.",
+          greeting: "Les esprits m'avaient annoncé ta visite... et ton manque de pièces d'or."
+        },
+        config: {
+          bodyType: 'tall', skinColor: '#7c4d30', hairStyle: 'long', hairColor: '#1c1917',
+          hatStyle: 'voodoo', hatColor: '#4c1d95', faceExtra: 'none',
+          outfitStyle: 'robe', primaryColor: '#5b21b6', secondaryColor: '#f5c542', pantsColor: '#1e1b4b', prop: 'staff'
+        }
+      },
+      {
+        id: 'ghost', label: '👻 Fantôme',
+        meta: {
+          name: 'Amiral Mal-Embaume', archetype: 'Antagoniste',
+          goal: 'Régner sur les sept mers depuis l\'au-delà',
+          speechColor: '#8ef5c8',
+          lookText: "Une silhouette spectrale verdâtre qui lévite au-dessus du plancher.",
+          greeting: "Bwahahaha ! Nul mortel ne volera mon trésor maudit !"
+        },
+        config: {
+          bodyType: 'ghost', skinColor: '#74f5a8', hairStyle: 'spiky', hairColor: '#0f2f24',
+          hatStyle: 'tricorn', hatColor: '#0f2922', faceExtra: 'beard_long',
+          outfitStyle: 'coat', primaryColor: '#1f6f4a', secondaryColor: '#86efac', pantsColor: '#0b2920', prop: 'cutlass'
+        }
+      },
+      {
+        id: 'merchant', label: '💼 Marchand',
+        meta: {
+          name: 'Stanislas Bon-Affaire', archetype: 'Marchand',
+          goal: 'Vendre un navire d\'occasion à n\'importe qui',
+          speechColor: '#7dd3fc',
+          lookText: "Sa veste à carreaux bouge plus vite que ses arguments commerciaux.",
+          greeting: "Mon ami ! J'ai JUSTEMENT le bateau d'occasion dont vous rêviez !"
+        },
+        config: {
+          bodyType: 'tall', skinColor: '#f2c6a0', hairStyle: 'bob', hairColor: '#4a2c18',
+          hatStyle: 'straw', hatColor: '#d97706', faceExtra: 'mustache',
+          outfitStyle: 'suit_checkered', primaryColor: '#0284c7', secondaryColor: '#facc15', pantsColor: '#1e293b', prop: 'map'
+        }
+      },
+      {
+        id: 'nomad', label: '🏜 Nomade / Sci-Fi',
+        meta: {
+          name: 'Kaelen des Dunes', archetype: 'Allié',
+          goal: 'Préserver l\'eau sacrée et libérer le désert',
+          speechColor: '#fde047',
+          lookText: "Un éclaireur vêtu d'une combinaison filtrante couverte de sable fin.",
+          greeting: "Marche sans rythme sur le sable, étranger, ou le désert te réclamera."
+        },
+        config: {
+          bodyType: 'normal', skinColor: '#dfa67c', hairStyle: 'long', hairColor: '#1c1917',
+          hatStyle: 'hood', hatColor: '#44403c', faceExtra: 'scar',
+          outfitStyle: 'stillsuit', primaryColor: '#3f3f46', secondaryColor: '#a8a29e', pantsColor: '#27272a', prop: 'cutlass'
+        }
+      }
+    ];
+
+    const CHARGEN_RANDOM_POOL = {
+      firstNames: ['Malo', 'Morgane', 'Barnabé', 'Céleste', 'Gaspard', 'Sybille', 'Théodore', 'Roxane', 'Hector', 'Isolde', 'Paco', 'Zélie', 'Balthazar', 'Albane'],
+      surnames: ['Barbe-Mousse', 'Sabre-Mou', 'du Lagon', 'Vent-Contraire', 'Boussole-Folle', 'des Brumes', 'Main-d\'Or', 'Grog-Fort', 'Longue-Vue', 'des Dunes', 'Jambe-Agile', 'Flibuste'],
+      titles: ['Capitaine', 'Dame', 'Maître', 'Mousse', 'Corsaire', 'Archiviste', 'Alchimiste', 'Éclaireur', ''],
+      archetypes: ['Allié', 'Mentor', 'Marchand', 'Antagoniste', 'Gardien', 'Oracle', 'Espion', 'Pirate'],
+      goals: [
+        "Déchiffrer la carte du Singe d'Or avant la marée haute",
+        "Retrouver son perroquet qui connaît le mot de passe secret",
+        "Prouver que les légendes de l'île aux Brumes sont bien réelles",
+        "Vendre la dernière fiole de grog millésimé de la taverne",
+        "Ouvrir le coffre scellé du gouverneur sans éveiller les gardes",
+        "Échapper à la malédiction du compas inversé"
+      ],
+      lookTemplates: [
+        "Un personnage à l'air louche mais curieusement sympathique.",
+        "Quelqu'un qui semble connaître tous les secrets de cette île.",
+        "On dirait un vétéran de mille aventures Point & Click.",
+        "Son costume seul mériterait une énigme d'inventaire."
+      ],
+      greetings: [
+        "Hé ! Toi là ! Tu n'aurais pas vu une clé en or traîner par ici ?",
+        "Bienvenue voyageur ! Un bon conseil : examine toujours deux fois ce qui brille.",
+        "J'ai entendu dire que tu cherches le trésor... On pourrait s'entendre !",
+        "Ne me dérange pas, je réfléchis à un duel d'insultes mémorable.",
+        "Tu as l'air d'avoir les poches pleines d'objets improbables. Montre-moi ça !"
+      ],
+      outfitPrimaries: ['#2b5ea8', '#9e2436', '#166534', '#6d28d9', '#b45309', '#0f766e', '#334155', '#be185d'],
+      outfitSecondaries: ['#f2efe9', '#fef08a', '#cbd5e1', '#fed7aa', '#bae6fd', '#e9d5ff'],
+      pantsColors: ['#2a223b', '#1e293b', '#292524', '#312e81', '#3f2e21', '#14532d'],
+      speechColors: ['#ffcf6b', '#8ef5c8', '#7dd3fc', '#f0a6ff', '#fca5a5', '#fde047', '#ffffff']
+    };
+
+    function charConfigFromHero(hero) {
+      if (hero && hero.charConfig) return JSON.parse(JSON.stringify(hero.charConfig));
+      return {
+        bodyType: 'normal',
+        skinColor: '#f2c6a0',
+        hairStyle: 'ponytail',
+        hairColor: hero?.hairColor || '#f2c94c',
+        hatStyle: 'none',
+        hatColor: '#1e1929',
+        faceExtra: 'none',
+        outfitStyle: 'pirate',
+        primaryColor: hero?.coatColor || '#2b5ea8',
+        secondaryColor: '#f2efe9',
+        pantsColor: hero?.pantsColor || '#2a223b',
+        prop: 'none'
+      };
+    }
+
+    function charConfigFromNpc(npc) {
+      if (npc && npc.charConfig) return JSON.parse(JSON.stringify(npc.charConfig));
+      const p = npc?.npcPreset || 'captain';
+      const map = {
+        captain: CHARGEN_PRESETS[1].config,
+        voodoo: CHARGEN_PRESETS[2].config,
+        ghost: CHARGEN_PRESETS[3].config,
+        merchant: CHARGEN_PRESETS[4].config,
+        hermit: {
+          bodyType: 'normal', skinColor: '#e8b994', hairStyle: 'bald', hairColor: '#e5e7eb',
+          hatStyle: 'hood', hatColor: '#1c362c', faceExtra: 'beard_long',
+          outfitStyle: 'robe', primaryColor: '#284a3d', secondaryColor: '#cbd5e1', pantsColor: '#1c362c', prop: 'staff'
+        },
+        parrot: {
+          bodyType: 'small', skinColor: '#dfa67c', hairStyle: 'spiky', hairColor: '#dc2626',
+          hatStyle: 'bandana', hatColor: '#1d4ed8', faceExtra: 'eyepatch',
+          outfitStyle: 'vest', primaryColor: '#b91c1c', secondaryColor: '#fef08a', pantsColor: '#1e293b', prop: 'parrot'
+        }
+      };
+      return JSON.parse(JSON.stringify(map[p] || CHARGEN_PRESETS[1].config));
+    }
+
+    function generateCharConfigFromHappyChar(ch, genre, idx) {
+      const txt = `${ch?.name || ''} ${ch?.archetype || ''} ${ch?.role || ''} ${ch?.appearance || ''} ${ch?.psychProfile || ''}`.toLowerCase();
+      let h = 2166136261;
+      for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const seed = Math.abs(h + (idx + 1) * 97);
+      const pick = (arr, off = 0) => arr[(seed + off) % arr.length];
+
+      const isSciFi = genre === 'sf' || genre === 'scifi' || /fremen|arrakis|dune|sietch|distille|vaisseau|spati|cyber|plan[eè]te/.test(txt);
+      const isGhost = /fant[oô]me|spectr|revenant|squelette/.test(txt);
+      const isRoyal = /empereur|roi|reine|prince|princesse|duc|baron|noble|imp[eé]rial/.test(txt);
+      const isMystic = /sorci[eè]re|vaudou|pr[eê]tre|mage|oracle|ermite|sage|dame|r[eé]v[eé]rende|mentor/.test(txt);
+      const isWarrior = /guerrier|soldat|garde|capitaine|commandant|combattant|duel|harkonnen|feyd/.test(txt);
+      const isFemale = /dame|princesse|reine|sorci[eè]re|chani|jessica|irulan|m[eè]re|femme|fille|lady|all[ií][eé]e/.test(txt);
+
+      let bodyType = 'normal';
+      if (isGhost) bodyType = 'ghost';
+      else if (/baron|colosse|g[eé]ant|costaud|gros/.test(txt)) bodyType = 'stocky';
+      else if (/grand|empereur|mage/.test(txt)) bodyType = 'tall';
+
+      let outfitStyle = isSciFi ? 'stillsuit' : 'pirate';
+      if (isRoyal) outfitStyle = 'robe';
+      else if (isMystic) outfitStyle = 'robe';
+      else if (isWarrior && !isSciFi) outfitStyle = 'armor';
+      else if (/marchand|vendeur|banquier/.test(txt)) outfitStyle = 'suit_checkered';
+      else if (/capitaine|pirate|amiral/.test(txt)) outfitStyle = 'coat';
+
+      let hatStyle = 'none';
+      if (/empereur|roi|reine|princesse/.test(txt)) hatStyle = 'crown';
+      else if (isMystic && !isSciFi) hatStyle = /vaudou|sorci/.test(txt) ? 'voodoo' : 'hood';
+      else if (isSciFi && /fremen|d[eé]sert|sietch|stilgar|chani/.test(txt)) hatStyle = 'hood';
+      else if (/capitaine|pirate|amiral/.test(txt)) hatStyle = 'captain_plume';
+      else if (/garde|chevalier|soldat/.test(txt)) hatStyle = 'helmet';
+      else if (seed % 4 === 0 && !isFemale) hatStyle = isSciFi ? 'hood' : 'tricorn';
+
+      let hairStyle = isFemale ? pick(['long', 'bob', 'ponytail'], 3) : pick(['ponytail', 'spiky', 'curly', 'bob', 'bald'], 2);
+      if (/baron|feyd|chauve|ras[eé]/.test(txt)) hairStyle = 'bald';
+
+      let faceExtra = 'none';
+      if (!isFemale) {
+        if (/barbe|stilgar|ermite|sage|mentor/.test(txt)) faceExtra = 'beard_full';
+        else if (/cicatrice|gurney|guerrier/.test(txt)) faceExtra = 'scar';
+        else if (/borgne|pirate/.test(txt)) faceExtra = 'eyepatch';
+        else if (/savant|docteur|lunette/.test(txt)) faceExtra = 'glasses';
+        else if (seed % 5 === 0) faceExtra = 'goatee';
+      }
+
+      let prop = 'none';
+      if (isWarrior || /krys|lame|sabre|[eé]p[eé]e|paul|chani|feyd|gurney/.test(txt)) prop = 'cutlass';
+      else if (isMystic) prop = 'staff';
+      else if (/marchand|navigateur/.test(txt)) prop = 'map';
+      else if (/taverne|barman|aubergiste/.test(txt)) prop = 'mug';
+      else if (seed % 6 === 0) prop = 'lantern';
+
+      return {
+        bodyType,
+        skinColor: isGhost ? '#74f5a8' : pick(['#fce0c8', '#f2c6a0', '#dfa67c', '#b57b52', '#7c4d30'], 1),
+        hairStyle,
+        hairColor: pick(['#1c1917', '#4a2c18', '#b45309', '#f2c94c', '#c83e2b', '#e5e7eb'], 4),
+        hatStyle,
+        hatColor: pick(['#1e1929', '#44403c', '#7f1d1d', '#1e3a8a', '#4c1d95', '#78350f'], 5),
+        faceExtra,
+        outfitStyle,
+        primaryColor: pick(CHARGEN_RANDOM_POOL.outfitPrimaries, 6),
+        secondaryColor: pick(CHARGEN_RANDOM_POOL.outfitSecondaries, 7),
+        pantsColor: pick(CHARGEN_RANDOM_POOL.pantsColors, 8),
+        prop
+      };
+    }
+
+    let charGen = {
+      initialized: false,
+      mode: 'new', // 'new' | 'hero' | 'npc'
+      targetSceneId: null,
+      targetHotspotId: null,
+      anim: 'idle', // 'idle' | 'walk' | 'talk'
+      facing: 1,
+      backdrop: 'tavern',
+      walkFrame: 0,
+      meta: JSON.parse(JSON.stringify(CHARGEN_PRESETS[0].meta)),
+      config: JSON.parse(JSON.stringify(CHARGEN_PRESETS[0].config))
+    };
+
+    function initCharacterGeneratorTab() {
+      if (!charGen.initialized) {
+        charGen.initialized = true;
+        renderCharGenStaticControls();
+      }
+      if (!charGen.targetSceneId || !project.scenes.some(s => s.id === charGen.targetSceneId)) {
+        charGen.targetSceneId = activeSceneId || project.scenes[0]?.id || null;
+      }
+      renderCharGenCastList();
+      syncCharGenFormInputs();
+      renderCharGenPreview();
+    }
+
+    function renderCharGenStaticControls() {
+      // Presets grid
+      const pGrid = document.getElementById('chargen-presets-grid');
+      if (pGrid) {
+        pGrid.innerHTML = CHARGEN_PRESETS.map(p => `
+          <button type="button" onclick="charGenLoadPreset('${p.id}')" class="px-2 py-1.5 rounded text-left text-[11px] font-medium bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] truncate">
+            ${escHtml(p.label)}
+          </button>
+        `).join('');
+      }
+
+      // Color swatches
+      Object.entries(CHARGEN_SWATCHES).forEach(([key, colors]) => {
+        const el = document.getElementById('cg-swatches-' + key);
+        if (!el) return;
+        el.innerHTML = colors.map(hex => `
+          <button type="button" onclick="charGenSetProp('${key}', '${hex}')" class="w-4 h-4 rounded-sm border border-[var(--border)] hover:scale-110 transition-transform" style="background:${hex}" title="${hex}"></button>
+        `).join('');
+      });
+    }
+
+    function renderCharGenOptionPills() {
+      Object.entries(CHARGEN_OPTIONS).forEach(([key, opts]) => {
+        const el = document.getElementById('cg-opt-' + key);
+        if (!el) return;
+        el.innerHTML = opts.map(o => {
+          const active = charGen.config[key] === o.id;
+          return `<button type="button" onclick="charGenSetProp('${key}', '${o.id}')" class="px-2 py-1 rounded text-[11px] font-medium border transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}">${escHtml(o.label)}</button>`;
+        }).join('');
+      });
+
+      ['skinColor', 'hairColor', 'hatColor', 'primaryColor', 'secondaryColor', 'pantsColor'].forEach(k => {
+        const inp = document.getElementById('cg-col-' + k);
+        if (inp) inp.value = charGen.config[k] || '#ffffff';
+      });
+
+      document.querySelectorAll('.cg-anim-btn').forEach(btn => {
+        const active = btn.dataset.cganim === charGen.anim;
+        btn.className = active
+          ? 'cg-anim-btn px-2 py-1 rounded text-xs font-semibold border bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'cg-anim-btn px-2 py-1 rounded text-xs font-medium border bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]';
+      });
+    }
+
+    function syncCharGenFormInputs() {
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      setVal('cg-name', charGen.meta.name);
+      setVal('cg-archetype', charGen.meta.archetype);
+      setVal('cg-goal', charGen.meta.goal);
+      setVal('cg-speech-color', charGen.meta.speechColor || '#ffcf6b');
+      setVal('cg-look-text', charGen.meta.lookText);
+      setVal('cg-greeting', charGen.meta.greeting);
+      setVal('chargen-backdrop', charGen.backdrop);
+
+      const scSel = document.getElementById('cg-target-scene');
+      if (scSel) {
+        scSel.innerHTML = project.scenes.map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('');
+        scSel.value = charGen.targetSceneId || project.scenes[0]?.id || '';
+      }
+
+      const badge = document.getElementById('chargen-editing-badge');
+      const saveNpcBtn = document.getElementById('cg-btn-save-npc');
+      if (charGen.mode === 'hero') {
+        if (badge) badge.textContent = `Édition : 🦸 Héros (${project.hero?.name || 'Héros'})`;
+        if (saveNpcBtn) saveNpcBtn.textContent = '🧑 Dupliquer en PNJ';
+      } else if (charGen.mode === 'npc') {
+        if (badge) badge.textContent = `Édition : 🧑 PNJ (${charGen.meta.name})`;
+        if (saveNpcBtn) saveNpcBtn.textContent = '💾 Mettre à jour ce PNJ';
+      } else {
+        if (badge) badge.textContent = 'Nouveau personnage';
+        if (saveNpcBtn) saveNpcBtn.textContent = '🧑 Ajouter comme PNJ';
+      }
+
+      renderCharGenOptionPills();
+    }
+
+    function renderCharGenCastList() {
+      const list = document.getElementById('chargen-cast-list');
+      if (!list) return;
+      const heroCfg = charConfigFromHero(project.hero);
+      const heroThumb = renderCharacterToDataUrl(heroCfg);
+      const heroActive = charGen.mode === 'hero';
+      let html = `
+        <button type="button" onclick="openCharacterGeneratorForHero()" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${heroActive ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
+          <img src="${heroThumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">🦸 ${escHtml(project.hero?.name || 'Héros')}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable</div>
+          </div>
+        </button>
+      `;
+
+      project.scenes.forEach(sc => {
+        (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
+          const cfg = charConfigFromNpc(npc);
+          const thumb = npc.spriteDataUrl || renderCharacterToDataUrl(cfg);
+          const isSel = charGen.mode === 'npc' && charGen.targetHotspotId === npc.id;
+          html += `
+            <button type="button" onclick="openCharacterGeneratorForNpc('${sc.id}', '${npc.id}')" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${isSel ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
+              <img src="${thumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold truncate">${escHtml(npc.name)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}</div>
+              </div>
+            </button>
+          `;
+        });
+      });
+
+      list.innerHTML = html;
+    }
+
+    function openCharacterGeneratorForHero() {
+      charGen.mode = 'hero';
+      charGen.targetHotspotId = null;
+      charGen.targetSceneId = activeSceneId || project.scenes[0]?.id || null;
+      charGen.meta = {
+        name: project.hero?.name || 'Héros',
+        archetype: 'Protagoniste',
+        goal: project.meta?.introLine || "Accomplir l'aventure",
+        speechColor: project.hero?.speechColor || '#ffffff',
+        lookText: `C'est ${project.hero?.name || 'moi'}, prêt pour l'aventure !`,
+        greeting: project.meta?.introLine || "Je suis prêt à explorer !"
+      };
+      charGen.config = charConfigFromHero(project.hero);
+      setEditorTab('characters');
+    }
+
+    function openCharacterGeneratorForNpc(sceneId, hotspotId) {
+      const sc = project.scenes.find(s => s.id === sceneId);
+      const npc = sc?.hotspots?.find(h => h.id === hotspotId);
+      if (!sc || !npc) return;
+      const dlg = (project.dialogues || []).find(d => d.id === npc.dialogueId);
+      const lookRule = (npc.interactions || []).find(r => r.verb === 'look' && !r.itemId);
+      const lookAct = (lookRule?.actions || []).find(a => a.type === 'say_hero');
+      charGen.mode = 'npc';
+      charGen.targetSceneId = sc.id;
+      charGen.targetHotspotId = npc.id;
+      charGen.backdrop = sc.bgPreset || 'tavern';
+      charGen.meta = {
+        name: npc.name,
+        archetype: npc.happyArchetype || (NPC_PRESETS[npc.npcPreset]?.label || 'Allié'),
+        goal: npc.happyGoal || dlg?.nodes?.[0]?.choices?.[0]?.npcReply || '',
+        speechColor: npc.speechColor || '#ffcf6b',
+        lookText: lookAct?.text || `${npc.name} semble avoir une histoire à raconter.`,
+        greeting: dlg?.nodes?.[0]?.npcText || `Salut ! Moi c'est ${npc.name}.`
+      };
+      charGen.config = charConfigFromNpc(npc);
+      setEditorTab('characters');
+    }
+
+    function charGenNewBlank() {
+      charGen.mode = 'new';
+      charGen.targetHotspotId = null;
+      charGen.targetSceneId = activeSceneId || project.scenes[0]?.id || null;
+      charGenRandomizeAll();
+    }
+
+    function charGenLoadPreset(presetId) {
+      const p = CHARGEN_PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      charGen.config = JSON.parse(JSON.stringify(p.config));
+      if (charGen.mode === 'new') {
+        charGen.meta = JSON.parse(JSON.stringify(p.meta));
+      }
+      syncCharGenFormInputs();
+      renderCharGenPreview();
+      showToast(`Archétype « ${p.label} » appliqué`);
+    }
+
+    function charGenSetProp(key, val) {
+      charGen.config[key] = val;
+      renderCharGenOptionPills();
+      renderCharGenPreview();
+    }
+
+    function charGenUpdateMeta(key, val) {
+      charGen.meta[key] = val;
+      if (key === 'speechColor' || key === 'greeting' || key === 'name') renderCharGenPreview();
+    }
+
+    function charGenSetAnim(anim) {
+      charGen.anim = anim;
+      renderCharGenOptionPills();
+      renderCharGenPreview();
+    }
+
+    function charGenSetBackdrop(bg) {
+      charGen.backdrop = bg;
+      renderCharGenPreview();
+    }
+
+    function charGenToggleFacing() {
+      charGen.facing = charGen.facing === 1 ? -1 : 1;
+      renderCharGenPreview();
+    }
+
+    function charGenRandomizeLook() {
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      charGen.config = {
+        bodyType: pick(CHARGEN_OPTIONS.bodyType).id,
+        skinColor: pick(CHARGEN_SWATCHES.skinColor.slice(0, 6)),
+        hairStyle: pick(CHARGEN_OPTIONS.hairStyle).id,
+        hairColor: pick(CHARGEN_SWATCHES.hairColor),
+        hatStyle: pick(CHARGEN_OPTIONS.hatStyle).id,
+        hatColor: pick(CHARGEN_SWATCHES.hatColor),
+        faceExtra: pick(CHARGEN_OPTIONS.faceExtra).id,
+        outfitStyle: pick(CHARGEN_OPTIONS.outfitStyle).id,
+        primaryColor: pick(CHARGEN_RANDOM_POOL.outfitPrimaries),
+        secondaryColor: pick(CHARGEN_RANDOM_POOL.outfitSecondaries),
+        pantsColor: pick(CHARGEN_RANDOM_POOL.pantsColors),
+        prop: pick(CHARGEN_OPTIONS.prop).id
+      };
+      if (charGen.config.bodyType === 'ghost') charGen.config.skinColor = '#74f5a8';
+      syncCharGenFormInputs();
+      renderCharGenPreview();
+    }
+
+    function charGenRandomizeIdentity() {
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      const title = pick(CHARGEN_RANDOM_POOL.titles);
+      const fullName = `${title ? title + ' ' : ''}${pick(CHARGEN_RANDOM_POOL.firstNames)} ${pick(CHARGEN_RANDOM_POOL.surnames)}`;
+      charGen.meta = {
+        name: fullName,
+        archetype: pick(CHARGEN_RANDOM_POOL.archetypes),
+        goal: pick(CHARGEN_RANDOM_POOL.goals),
+        speechColor: pick(CHARGEN_RANDOM_POOL.speechColors),
+        lookText: pick(CHARGEN_RANDOM_POOL.lookTemplates),
+        greeting: pick(CHARGEN_RANDOM_POOL.greetings)
+      };
+      syncCharGenFormInputs();
+      renderCharGenPreview();
+    }
+
+    function charGenRandomizeAll() {
+      charGenRandomizeIdentity();
+      charGenRandomizeLook();
+      showToast(`Personnage généré : ${charGen.meta.name}`);
+    }
+
+    function charGenApplyAsHero() {
+      const cfg = JSON.parse(JSON.stringify(charGen.config));
+      project.hero = {
+        ...project.hero,
+        name: (charGen.meta.name || 'Héros').trim(),
+        speechColor: charGen.meta.speechColor || '#ffffff',
+        hairColor: cfg.hairColor,
+        coatColor: cfg.primaryColor,
+        pantsColor: cfg.pantsColor,
+        charConfig: cfg
+      };
+      charGen.mode = 'hero';
+      charGen.targetHotspotId = null;
+      saveProject();
+      renderCharGenCastList();
+      syncCharGenFormInputs();
+      showToast(`🦸 « ${project.hero.name} » est maintenant votre héros jouable !`);
+    }
+
+    function charGenApplyAsNpc() {
+      const scSel = document.getElementById('cg-target-scene');
+      const targetScId = scSel?.value || activeSceneId || project.scenes[0]?.id;
+      const targetSc = project.scenes.find(s => s.id === targetScId);
+      if (!targetSc) { showToast('Créez d\'abord une scène.'); return; }
+
+      const name = (charGen.meta.name || 'Nouveau PNJ').trim();
+      const cfg = JSON.parse(JSON.stringify(charGen.config));
+      const color = charGen.meta.speechColor || '#ffcf6b';
+      const lookText = (charGen.meta.lookText || `${name}, un personnage intrigant.`).trim();
+      const greeting = (charGen.meta.greeting || `Salut ! Moi c'est ${name}.`).trim();
+      const goal = (charGen.meta.goal || '').trim();
+
+      if (charGen.mode === 'npc' && charGen.targetHotspotId) {
+        // Update existing NPC
+        let oldSc = null, existing = null;
+        for (const s of project.scenes) {
+          const found = (s.hotspots || []).find(h => h.id === charGen.targetHotspotId);
+          if (found) { oldSc = s; existing = found; break; }
+        }
+        if (existing) {
+          existing.name = name;
+          existing.speechColor = color;
+          existing.charConfig = cfg;
+          existing.spriteDataUrl = '';
+          existing.happyArchetype = charGen.meta.archetype || 'Allié';
+          existing.happyGoal = goal;
+          if (oldSc && oldSc.id !== targetSc.id) {
+            oldSc.hotspots = oldSc.hotspots.filter(h => h.id !== existing.id);
+            targetSc.hotspots.push(existing);
+          }
+          // Update look interaction
+          const lookR = (existing.interactions || []).find(r => r.verb === 'look' && !r.itemId);
+          if (lookR && lookR.actions?.[0]?.type === 'say_hero') {
+            lookR.actions[0].text = lookText;
+          }
+          // Update dialogue greeting if linked
+          const dlg = (project.dialogues || []).find(d => d.id === existing.dialogueId);
+          if (dlg) {
+            dlg.name = name;
+            dlg.speakerName = name;
+            dlg.speakerColor = color;
+            if (dlg.nodes?.[0]) dlg.nodes[0].npcText = greeting;
+          }
+          charGen.targetSceneId = targetSc.id;
+          activeSceneId = targetSc.id;
+          selectedHotspotId = existing.id;
+          saveProject();
+          renderCharGenCastList();
+          syncCharGenFormInputs();
+          showToast(`💾 PNJ « ${name} » mis à jour dans ${targetSc.name} !`);
+          return;
+        }
+      }
+
+      // Create new Dialogue tree + NPC Hotspot
+      const dlgId = uid('dlg');
+      const choices = [];
+      if (goal) {
+        choices.push({
+          id: uid('c'),
+          text: `Quel est votre objectif ici ?`,
+          npcReply: goal,
+          nextNodeId: 'n_root',
+          condFlag: '', condItem: '', setFlag: '', giveItem: ''
+        });
+      }
+      choices.push({
+        id: uid('c'),
+        text: `Avez-vous un conseil pour un aventurier ?`,
+        npcReply: `Ramasse tout ce qui n'est pas cloué au sol et utilise ta Pièce d'Or !`,
+        nextNodeId: 'n_root',
+        condFlag: '', condItem: '', setFlag: '', giveItem: ''
+      });
+      choices.push({
+        id: uid('c'),
+        text: `À bientôt, ${name.split(' ')[0]}.`,
+        npcReply: `Bon vent !`,
+        nextNodeId: 'END',
+        condFlag: '', condItem: '', setFlag: '', giveItem: ''
+      });
+
+      project.dialogues.push({
+        id: dlgId,
+        name,
+        speakerName: name,
+        speakerColor: color,
+        startNodeId: 'n_root',
+        nodes: [{ id: 'n_root', npcText: greeting, choices }]
+      });
+
+      const npcCount = (targetSc.hotspots || []).filter(h => h.type === 'npc').length;
+      const nx = 86 + ((npcCount * 58) % 168);
+      const ny = 80 + ((npcCount % 2) * 8);
+      const hsId = uid('hs_npc');
+      const newNpc = {
+        id: hsId,
+        name,
+        type: 'npc',
+        npcPreset: 'captain',
+        charConfig: cfg,
+        facing: nx > 160 ? -1 : 1,
+        speechColor: color,
+        spriteDataUrl: '',
+        dialogueId: dlgId,
+        happyArchetype: charGen.meta.archetype || 'Allié',
+        happyGoal: goal,
+        x: nx, y: ny, w: 22, h: 38,
+        walkTo: { x: Math.max(24, nx - 22), y: Math.min(138, ny + 36) },
+        visible: true,
+        interactions: [
+          { id: uid('r'), verb: 'talk', itemId: '', condFlag: '', actions: [{ type: 'dialogue', target: dlgId }] },
+          { id: uid('r'), verb: 'look', itemId: '', condFlag: '', actions: [{ type: 'say_hero', text: lookText }] }
+        ]
+      };
+      targetSc.hotspots.push(newNpc);
+      charGen.mode = 'npc';
+      charGen.targetSceneId = targetSc.id;
+      charGen.targetHotspotId = hsId;
+      activeSceneId = targetSc.id;
+      selectedHotspotId = hsId;
+      saveProject();
+      renderCharGenCastList();
+      syncCharGenFormInputs();
+      showToast(`🧑 PNJ « ${name} » ajouté dans ${targetSc.name} avec son dialogue !`);
+    }
+
+    function charGenSendToPixelArt() {
+      setEditorTab('pixelart');
+      switchPixelArtMode('sprite');
+      const bctx = paState.buffer.getContext('2d');
+      bctx.imageSmoothingEnabled = false;
+      bctx.clearRect(0, 0, paState.w, paState.h);
+      drawCustomCharacterSprite(bctx, 12, 31, 0.78, charGen.facing, 0, false, charGen.config, 0);
+      renderPixelArtCanvas();
+      showToast('Sprite chargé dans l\'Atelier Pixel Art (24×32) !');
+    }
+
+    function renderCharGenPreview() {
+      const cv = document.getElementById('chargen-preview-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      const now = Date.now();
+
+      // Render zoomed VGA backdrop
+      ctx.save();
+      ctx.scale(0.55, 0.78);
+      drawBuiltInBackground(ctx, charGen.backdrop || 'tavern', now);
+      ctx.restore();
+
+      // Subtle vignette & spotlight floor
+      const grad = ctx.createLinearGradient(0, 0, 0, 110);
+      grad.addColorStop(0, 'rgba(0,0,0,0.22)');
+      grad.addColorStop(0.7, 'rgba(0,0,0,0.05)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 160, 110);
+
+      const wf = charGen.anim === 'walk' ? charGen.walkFrame : 0;
+      const talking = charGen.anim === 'talk';
+      drawCustomCharacterSprite(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
+
+      // Speech preview when talking (word-wrapped neatly up to 2 lines)
+      if (talking) {
+        const words = (charGen.meta.greeting || 'Ahoy !').split(/\s+/);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          if ((cur + ' ' + w).trim().length <= 28) {
+            cur = (cur + ' ' + w).trim();
+          } else {
+            if (cur) lines.push(cur);
+            cur = w;
+            if (lines.length === 2) break;
+          }
+        }
+        if (cur && lines.length < 2) lines.push(cur);
+        ctx.font = 'bold 7px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        lines.forEach((ln, idx) => {
+          const ly = 11 + idx * 9;
+          ctx.fillStyle = '#000';
+          ctx.fillText(ln, 81, ly);
+          ctx.fillText(ln, 79, ly);
+          ctx.fillText(ln, 80, ly + 1);
+          ctx.fillText(ln, 80, ly - 1);
+          ctx.fillStyle = charGen.meta.speechColor || '#ffcf6b';
+          ctx.fillText(ln, 80, ly);
+        });
+      }
+
+      // Name plate at bottom
+      const label = (charGen.meta.name || 'Sans nom').slice(0, 26);
+      ctx.font = 'bold 7px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(16, 99, 128, 10);
+      ctx.fillStyle = '#ffe8a3';
+      ctx.fillText(label, 80, 106);
     }
 
     // =========================================================================
@@ -4584,7 +5904,7 @@
                 const footY = h.y + h.h;
                 const s = calcScaleForY(footY, sc);
                 const npcTalking = playState.speech && !playState.speech.isHero;
-                drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, h.spriteDataUrl);
+                drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, h.spriteDataUrl, h.charConfig);
               }
             });
           } else if (h.spriteDataUrl) {
@@ -5013,12 +6333,14 @@
           name: ch.name || `PNJ ${idx + 1}`,
           type: 'npc',
           npcPreset: pickNpcPresetForHappyChar(ch, idx),
+          charConfig: generateCharConfigFromHappyChar(ch, hs.genre, idx + 1),
           facing: nx > 160 ? -1 : 1,
           speechColor: color,
           spriteDataUrl: (ch.image && ch.image.startsWith('data:')) ? ch.image : '',
           dialogueId: dlgId,
           happyCharId: ch.id,
           happyArchetype: ch.archetype || '',
+          happyGoal: ch.want || ch.goal || '',
           x: nx, y: ny, w: 22, h: 38,
           walkTo: { x: Math.max(24, nx - 24), y: Math.min(138, ny + 36) },
           visible: true,
@@ -5026,6 +6348,7 @@
         });
       });
 
+      const heroGenCfg = generateCharConfigFromHappyChar(heroChar, hs.genre, 0);
       return {
         meta: {
           title: hs.title || 'Scénario HappyScenar',
@@ -5036,9 +6359,10 @@
         hero: {
           name: heroChar.name || 'Héros',
           speechColor: '#ffffff',
-          hairColor: pal.hair,
-          coatColor: pal.coat,
-          pantsColor: pal.pants
+          hairColor: heroGenCfg.hairColor || pal.hair,
+          coatColor: heroGenCfg.primaryColor || pal.coat,
+          pantsColor: heroGenCfg.pantsColor || pal.pants,
+          charConfig: heroGenCfg
         },
         verbs: createDemoProject().verbs,
         flags,
@@ -5061,16 +6385,21 @@
 
     function convertHappyMonkeyToHappyScenar(proj) {
       const src = proj.happySource || {};
+      const safeAvatar = (cfg, fallbackUrl) => {
+        if (fallbackUrl) return fallbackUrl;
+        if (!cfg) return '';
+        try { return renderCharacterToDataUrl(cfg) || ''; } catch (e) { return ''; }
+      };
       const characters = [{
         id: 201,
         name: proj.hero?.name || 'Héros',
         archetype: 'Héros',
         avatarSource: 'custom_sp',
-        appearance: `Héros de ${proj.meta?.title || 'HappyMonkey'} (veste ${proj.hero?.coatColor || '#2b5ea8'}).`,
+        appearance: `Héros de ${proj.meta?.title || 'HappyMonkey'} (tenue ${proj.hero?.charConfig?.outfitStyle || 'pirate'}, couleur ${proj.hero?.coatColor || '#2b5ea8'}).`,
         want: proj.meta?.introLine || "Accomplir sa quête Point & Click.",
         need: '', wound: '', lie: '', fear: '', secret: '',
         psychProfile: 'Protagoniste jouable exporté depuis HappyMonkey.',
-        image: ''
+        image: safeAvatar(proj.hero?.charConfig, '')
       }];
 
       const npcMap = new Map();
@@ -5087,12 +6416,14 @@
               name: npc.name,
               archetype: npc.happyArchetype || (NPC_PRESETS[npc.npcPreset]?.label || 'Allié'),
               avatarSource: 'custom_sp',
-              appearance: `Personnage PNJ (${npc.npcPreset || 'pirate'}).`,
-              want: sampleReply,
+              appearance: npc.charConfig
+                ? `Personnage HappyMonkey (tenue ${npc.charConfig.outfitStyle}, coiffe ${npc.charConfig.hatStyle}, accessoire ${npc.charConfig.prop}).`
+                : `Personnage PNJ (${npc.npcPreset || 'pirate'}).`,
+              want: npc.happyGoal || sampleReply,
               secret: dlg?.nodes?.[0]?.choices?.[1]?.npcReply || '',
               wound: '', lie: '', need: '', fear: '',
               psychProfile: 'Personnage interactif HappyMonkey.',
-              image: npc.spriteDataUrl || ''
+              image: safeAvatar(npc.charConfig, npc.spriteDataUrl)
             });
           }
         });
@@ -5425,6 +6756,7 @@ ${clampToWalkbox.toString()}
 ${calcScaleForY.toString()}
 ${drawBuiltInBackground.toString()}
 ${drawSceneBackground.toString()}
+${drawCustomCharacterSprite.toString()}
 ${drawHeroSprite.toString()}
 ${drawNpcSprite.toString()}
 ${renderItemIconDataUrl.toString()}
@@ -5529,7 +6861,7 @@ function loop(){
   if(S.sp&&now>=S.sp.exp)skipSp();
   drawSceneBackground(cx,sc,now);
   const dr=[];
-  sc.hotspots.forEach(h=>{if(S.vis[h.id]===false)return;if(h.type==='npc')dr.push({y:h.y+h.h,fn:()=>drawNpcSprite(cx,h.x+h.w/2,h.y+h.h,calcScaleForY(h.y+h.h,sc),h.npcPreset||'captain',h.facing||-1,now,S.sp&&!S.sp.isHero,h.spriteDataUrl)});else if(h.spriteDataUrl)dr.push({y:h.y+h.h,fn:()=>{const im=getCachedImage(h.spriteDataUrl);if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}});else if(h.iconSprite)dr.push({y:h.y+h.h,fn:()=>{const im=getCachedImage(renderItemIconDataUrl(h.iconSprite));if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}});});
+  sc.hotspots.forEach(h=>{if(S.vis[h.id]===false)return;if(h.type==='npc')dr.push({y:h.y+h.h,fn:()=>drawNpcSprite(cx,h.x+h.w/2,h.y+h.h,calcScaleForY(h.y+h.h,sc),h.npcPreset||'captain',h.facing||-1,now,S.sp&&!S.sp.isHero,h.spriteDataUrl,h.charConfig)});else if(h.spriteDataUrl)dr.push({y:h.y+h.h,fn:()=>{const im=getCachedImage(h.spriteDataUrl);if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}});else if(h.iconSprite)dr.push({y:h.y+h.h,fn:()=>{const im=getCachedImage(renderItemIconDataUrl(h.iconSprite));if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}});});
   dr.push({y:S.hero.y,fn:()=>drawHeroSprite(cx,S.hero.x,S.hero.y,calcScaleForY(S.hero.y,sc),S.hero.f,S.hero.wf,S.sp&&S.sp.isHero,project.hero)});
   dr.sort((a,b)=>a.y-b.y).forEach(o=>o.fn());
   if(S.hov&&!S.dlg&&!S.chest){cx.strokeStyle='rgba(255,226,122,0.5)';cx.lineWidth=1;cx.strokeRect(S.hov.x+.5,S.hov.y+.5,S.hov.w-1,S.hov.h-1);}
@@ -5567,12 +6899,15 @@ initGame();loop();
       initPlayCanvasEvents();
       setCanvasTool('select');
       setAppMode('editor');
-      // Gently animate editor canvas backgrounds (stars/fire/lanterns) at low FPS
+      // Gently animate editor canvas backgrounds & character generator preview
       setInterval(() => {
         if (appMode === 'editor' && editorTab === 'scenes' && !dragState) {
           renderEditorCanvas();
+        } else if (appMode === 'editor' && editorTab === 'characters') {
+          if (charGen.anim === 'walk') charGen.walkFrame = (charGen.walkFrame + 1) % 4;
+          renderCharGenPreview();
         }
-      }, 280);
+      }, 220);
     });
   </script>
 </body>

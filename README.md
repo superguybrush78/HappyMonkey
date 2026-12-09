@@ -45,11 +45,12 @@ Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json H
   - **Coffre Pirate d'inventaire** (bouton `Coffre`, clic droit ou touche `I`) avec combinaison d'objets et curseur d'objet tenu en main.
   - **Dialogues en bandeau bas** style MI3.
   - Mode **Classique MI1–2 (9 verbes SCUMM)** également disponible dans `⚙ Jeu & Verbes`.
-- **Éditeur complet en 5 onglets** :
+- **Éditeur complet en 6 onglets** :
   - `🗺 Scènes & Zones` (hotspots, walkbox, sorties, règles *Quand / Si / Alors*).
+  - `🧑 Personnages` (**Générateur de Personnages** modulaire 100 % sans IA : morphologie, coiffure, chapeau, barbe/visage, tenue, accessoire dont perroquet/sabre/lanterne, aperçu animé Repos/Marche/Parle, archétypes rapides, générateur aléatoire, application directe en Héros jouable ou PNJ avec arbre de dialogue auto-généré, et retouche pixel par pixel).
   - `🎒 Inventaire & Combos` (objets et combinaisons d'inventaire).
   - `💬 Dialogues` (arbres de choix conditionnels).
-  - `🎨 Atelier Pixel Art` (éditeur pixel 16×16 / 24×24 / 32×32).
+  - `🎨 Atelier Pixel Art` (éditeur pixel 16×16 / 24×32 / 160×74).
   - `⚙ Jeu & Verbes` (titre, héros, style UI MI3 / MI1–2, verbes personnalisés).
 - **Palette Suite Happy** : mode Studio Sombre (`#151412`) et mode Papier Chaud (`#f6f3ec`) alignés sur HappyForge (bouton `🌓`).
 - **Démo jouable incluse** : *Le Secret du Singe d'Or* (3 scènes, énigmes, dialogues, SFX & musique chiptune Web Audio).
