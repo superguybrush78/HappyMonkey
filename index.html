@@ -2478,7 +2478,7 @@
       ctx.restore();
     }
 
-    // GRIM FANDANGO 1998 REAL-TIME 3D LOW-POLY CHARACTER RENDERER (ZERO DEPENDENCIES!)
+    // GRIM FANDANGO 1998 SCULPTED REAL-TIME 3D LOW-POLY CHARACTER RENDERER (ZERO DEPENDENCIES!)
     function drawGrim3dCharacter(ctx, x, y, scale, yawRad, walkFrame, talking, cfg, timeMs) {
       const c = cfg || {};
       const now = timeMs || Date.now();
@@ -2486,12 +2486,12 @@
       const bodyType = c.bodyType || 'normal';
       const isGhost = bodyType === 'ghost';
       const isCalavera = bodyType === 'calavera';
-      const sx = bodyType === 'stocky' ? 1.2 : (bodyType === 'small' ? 0.86 : 1.0);
-      const sy = bodyType === 'tall' ? 1.14 : (bodyType === 'small' ? 0.85 : 1.0);
+      const sx = bodyType === 'stocky' ? 1.22 : (bodyType === 'small' ? 0.86 : 1.0);
+      const sy = bodyType === 'tall' ? 1.13 : (bodyType === 'small' ? 0.85 : 1.0);
 
       const stridePhase = (walkFrame || 0) * (Math.PI / 2);
-      const legAng = walkFrame ? Math.sin(stridePhase) * 0.55 : 0;
-      const bobY = (walkFrame ? Math.abs(Math.sin(stridePhase)) * 1.2 : Math.sin(t * 2.2) * 0.25) + (isGhost ? 2.5 + Math.sin(t * 3) * 2.0 : 0);
+      const legAng = walkFrame ? Math.sin(stridePhase) * 0.52 : 0;
+      const bobY = (walkFrame ? Math.abs(Math.sin(stridePhase)) * 1.15 : Math.sin(t * 2.2) * 0.22) + (isGhost ? 2.6 + Math.sin(t * 3) * 1.8 : 0);
 
       const skin = isGhost ? '#74f5a8' : (isCalavera ? '#f7f3e6' : (c.skinColor || '#f2c6a0'));
       const hair = c.hairColor || '#f2c94c';
@@ -2509,22 +2509,28 @@
         const n = parseInt(s.length === 3 ? s.split('').map(ch => ch + ch).join('') : s, 16) || 0;
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       }
-      function shadeCol(hex, lum, rim) {
+      function shadeCol(hex, lum, rim, warm) {
         const [r, g, b] = hexRgb(hex);
-        const rr = Math.min(255, Math.max(0, Math.round(r * lum + rim * 28)));
-        const gg = Math.min(255, Math.max(0, Math.round(g * lum + rim * 44)));
-        const bb = Math.min(255, Math.max(0, Math.round(b * lum + rim * 56)));
+        const rr = Math.min(255, Math.max(0, Math.round(r * lum + warm * 16 + rim * 22)));
+        const gg = Math.min(255, Math.max(0, Math.round(g * lum + warm * 10 + rim * 42)));
+        const bb = Math.min(255, Math.max(0, Math.round(b * lum + rim * 58)));
         return `rgb(${rr},${gg},${bb})`;
       }
 
       const cosY = Math.cos(yawRad || 0), sinY = Math.sin(yawRad || 0);
-      const tiltX = 0.16; // Slight cinematic elevated camera angle (Grim Fandango camera)
+      const tiltX = 0.17;
       const cosT = Math.cos(tiltX), sinT = Math.sin(tiltX);
-      const fov = 140;
+      const fov = 150;
       const faces = [];
 
-      function xform(vx, vy, vz, pivX, pivY, pivZ, pitchX) {
+      function xform(vx, vy, vz, pivX, pivY, pivZ, pitchX, rollZ) {
         let px = vx - pivX, py = vy - pivY, pz = vz - pivZ;
+        if (rollZ) {
+          const cr = Math.cos(rollZ), sr = Math.sin(rollZ);
+          const nx = px * cr - py * sr;
+          const ny = px * sr + py * cr;
+          px = nx; py = ny;
+        }
         if (pitchX) {
           const cp = Math.cos(pitchX), sp = Math.sin(pitchX);
           const ny = py * cp - pz * sp;
@@ -2532,173 +2538,302 @@
           py = ny; pz = nz;
         }
         px += pivX; py += pivY; pz += pivZ;
-        // Scale body proportions
         px *= sx; py *= sy; pz *= sx;
-        // Global Y-axis rotation (360° yaw!)
         const rx = px * cosY + pz * sinY;
         const rz = -px * sinY + pz * cosY;
         const ry = py + bobY;
-        // Camera pitch tilt
         const ty = ry * cosT - rz * sinT;
         const tz = ry * sinT + rz * cosT;
         return [rx, ty, tz];
       }
 
-      function addBox(cx, cy, cz, w, h, d, col, pivX = 0, pivY = 0, pivZ = 0, pitchX = 0, taperTop = 1, emissive = false) {
-        const hw = w / 2, hh = h / 2, hd = d / 2;
-        const tw = hw * taperTop, td = hd * taperTop;
+      // Dramatic Film Noir key light (upper-left-front) + cool cyan rim bounce
+      const lx = -0.54, ly = 0.66, lz = 0.52;
+
+      function pushPoly(pts, col, emissive = false, doubleSided = false, zBias = 0) {
+        if (pts.length < 3) return;
+        const p0 = pts[0], p1 = pts[1], p2 = pts[2];
+        const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+        const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const nlen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nlen; ny /= nlen; nz /= nlen;
+        if (!doubleSided && nz < -0.04) return;
+        if (doubleSided && nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        const ndl = Math.max(0, nx * lx + ny * ly + nz * lz);
+        const lum = emissive ? 1.2 : (0.34 + ndl * 0.82);
+        const warm = emissive ? 0 : ndl * 0.9;
+        const rim = emissive ? 0 : Math.max(0, (1 - Math.abs(nz)) * (nx > 0 ? 0.9 : 0.15));
+        let avgZ = 0;
+        const proj = [];
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          avgZ += p[2];
+          const sc = fov / (fov - p[2]);
+          proj.push([p[0] * sc, -p[1] * sc]);
+        }
+        faces.push({ z: avgZ / pts.length + zBias, pts: proj, fill: shadeCol(col, lum, rim, warm) });
+      }
+
+      // Sculpted N-sided Lathe Solid: rings = [[y, rx, rz, zShift?, xShift?], ...]
+      function addLathe(cx, cy, cz, rings, sides, col, pivX = 0, pivY = 0, pivZ = 0, pitchX = 0, rollZ = 0, emissive = false, capTop = true, capBot = true, zBias = 0) {
+        const ringPts = [];
+        for (let r = 0; r < rings.length; r++) {
+          const [ry, rx, rz, zs = 0, xs = 0] = rings[r];
+          const row = [];
+          for (let i = 0; i < sides; i++) {
+            const ang = (i / sides) * Math.PI * 2;
+            const vx = cx + xs + Math.sin(ang) * rx;
+            const vz = cz + zs + Math.cos(ang) * rz;
+            row.push(xform(vx, cy + ry, vz, pivX, pivY, pivZ, pitchX, rollZ));
+          }
+          ringPts.push(row);
+        }
+        for (let r = 0; r < ringPts.length - 1; r++) {
+          const a = ringPts[r], b = ringPts[r + 1];
+          for (let i = 0; i < sides; i++) {
+            const ni = (i + 1) % sides;
+            pushPoly([a[i], a[ni], b[ni], b[i]], col, emissive, false, zBias);
+          }
+        }
+        if (capTop && rings[rings.length - 1][1] > 0.15) {
+          pushPoly(ringPts[ringPts.length - 1], col, emissive, false, zBias);
+        }
+        if (capBot && rings[0][1] > 0.15) {
+          pushPoly([...ringPts[0]].reverse(), col, emissive, false, zBias);
+        }
+      }
+
+      function addBox(cx, cy, cz, w, h, d, col, pivX = 0, pivY = 0, pivZ = 0, pitchX = 0, taperTop = 1, emissive = false, zBias = 0) {
+        const hw = w / 2, hh = h / 2, hd = d / 2, tw = hw * taperTop, td = hd * taperTop;
         const raw = [
           [cx - hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz - hd],
           [cx + hw, cy - hh, cz + hd], [cx - hw, cy - hh, cz + hd],
           [cx - tw, cy + hh, cz - td], [cx + tw, cy + hh, cz - td],
           [cx + tw, cy + hh, cz + td], [cx - tw, cy + hh, cz + td]
         ];
-        const pts = raw.map(p => xform(p[0], p[1], p[2], pivX, pivY, pivZ, pitchX));
-        const quads = [
-          [0, 1, 5, 4], // back (-z)
-          [2, 3, 7, 6], // front (+z)
-          [1, 2, 6, 5], // right (+x)
-          [3, 0, 4, 7], // left (-x)
-          [4, 5, 6, 7], // top (+y)
-          [3, 2, 1, 0]  // bottom (-y)
-        ];
-        // Dramatic Grim Fandango diagonal key light (-0.55, 0.72, 0.55)
-        const lx = -0.52, ly = 0.68, lz = 0.52;
-        for (const q of quads) {
-          const p0 = pts[q[0]], p1 = pts[q[1]], p2 = pts[q[2]], p3 = pts[q[3]];
-          const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
-          const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
-          let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-          const nlen = Math.hypot(nx, ny, nz) || 1;
-          nx /= nlen; ny /= nlen; nz /= nlen;
-          // Backface cull (camera looks toward -Z, front is +Z)
-          if (nz < -0.05) continue;
-          const ndl = Math.max(0, nx * lx + ny * ly + nz * lz);
-          const lum = emissive ? 1.18 : (0.38 + ndl * 0.78);
-          const rim = emissive ? 0 : Math.max(0, (1 - Math.abs(nz)) * (nx > 0 ? 0.85 : 0.2));
-          const avgZ = (p0[2] + p1[2] + p2[2] + p3[2]) * 0.25;
-          const proj = [p0, p1, p2, p3].map(p => {
-            const sc = fov / (fov - p[2]);
-            return [p[0] * sc, -p[1] * sc];
-          });
-          faces.push({ z: avgZ, pts: proj, fill: shadeCol(col, lum, rim) });
-        }
+        const pts = raw.map(p => xform(p[0], p[1], p[2], pivX, pivY, pivZ, pitchX, 0));
+        const quads = [[0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7], [4, 5, 6, 7], [3, 2, 1, 0]];
+        for (const q of quads) pushPoly([pts[q[0]], pts[q[1]], pts[q[2]], pts[q[3]]], col, emissive, false, zBias);
       }
 
-      // 1. LEGS / ROBE / GHOST TAIL
+      // Helper for flat front-facing sculpted decal polygons (eyes, lapels, tie)
+      function addDecal(rawPts, col, pivX, pivY, pivZ, pitchX, emissive = false, zBias = 0.6) {
+        const pts = rawPts.map(p => xform(p[0], p[1], p[2], pivX, pivY, pivZ, pitchX, 0));
+        pushPoly(pts, col, emissive, false, zBias);
+      }
+
+      // 1. SCULPTED LEGS, BOOTS OR FLARED ROBE / GHOST TAIL
       if (isGhost) {
-        addBox(0, 7, 0, 8.5, 10, 6.5, prim, 0, 12, 0, 0, 1.2);
+        addLathe(0, 2, 0, [
+          [0, 0.8, 0.8, -1.2], [3.5, 2.8, 2.4, -0.5], [7.5, 4.4, 3.3, 0], [11.5, 4.0, 3.0, 0]
+        ], 8, prim);
       } else if (outfit === 'robe') {
-        addBox(0, 8.5, 0, 11.5, 16, 8.2, prim, 0, 16, 0, 0, 0.72);
-        addBox(0, 8.5, 4.1, 2.4, 15.5, 0.6, sec, 0, 16, 0, 0, 0.8);
+        addLathe(0, 0.4, 0, [
+          [0, 6.4, 4.8], [5, 5.4, 4.1], [10, 4.2, 3.3], [13.5, 3.5, 2.8]
+        ], 8, prim);
+        // Center draped sash
+        addDecal([[-1.3, 0.8, 4.9], [1.3, 0.8, 4.9], [1.1, 13.5, 3.1], [-1.1, 13.5, 3.1]], sec, 0, 0, 0, 0, false, 0.4);
       } else {
-        addBox(-2.4, 6.2, 0, 3.2, 9.2, 3.4, pants, -2.4, 11, 0, legAng);
-        addBox(2.4, 6.2, 0, 3.2, 9.2, 3.4, pants, 2.4, 11, 0, -legAng);
-        addBox(-2.4, 1.4, 0.7, 3.6, 2.8, 5.2, '#3b2113', -2.4, 11, 0, legAng);
-        addBox(2.4, 1.4, 0.7, 3.6, 2.8, 5.2, '#3b2113', 2.4, 11, 0, -legAng);
+        // Tapered 6-sided sculpted legs + pointed Grim Fandango dress shoes / boots
+        [-1, 1].forEach(side => {
+          const lx = side * 2.15;
+          const ang = side < 0 ? legAng : -legAng;
+          addLathe(lx, 2.6, 0, [
+            [0, 1.35, 1.4], [4.5, 1.55, 1.65, 0.2], [9.2, 1.85, 1.9, 0]
+          ], 6, pants, lx, 12.2, 0, ang);
+          // Tapered boot with pointed toe
+          addLathe(lx, 0.1, 0.7, [
+            [0, 1.55, 2.8], [1.3, 1.5, 2.6, -0.15], [2.7, 1.45, 1.55, -0.65]
+          ], 6, '#361f14', lx, 12.2, 0, ang);
+        });
       }
 
-      // 2. TORSO (Tapered Grim Fandango Sculpted Torso)
-      const torsoPrim = outfit === 'pirate' ? prim : prim;
-      addBox(0, 17, 0, 9.6, 11.5, 6.4, torsoPrim, 0, 0, 0, 0, 1.18);
-      // Front chest accent / shirt / tie / belt
-      addBox(0, 17.5, 3.3, outfit === 'coat' ? 3.4 : 4.6, 9.6, 0.7, sec, 0, 0, 0, 0, 1.05);
-      addBox(0, 12.6, 0, 10.2, 1.8, 6.9, '#4a2a14');
-      addBox(0, 12.6, 3.6, 2.2, 2.0, 0.6, '#f5c542', 0, 0, 0, 0, 1, true);
-      if (outfit === 'armor') {
-        addBox(-6.2, 21.5, 0, 3.4, 3.4, 5.8, '#94a3b8');
-        addBox(6.2, 21.5, 0, 3.4, 3.4, 5.8, '#94a3b8');
+      // 2. ICONIC GRIM FANDANGO SCULPTED TORSO (Broad Shoulders, Slender Waist, Flared Coat Hem!)
+      if (outfit === 'coat' || outfit === 'pirate') {
+        addLathe(0, 8.2, 0, [
+          [0, 5.6, 4.1],       // flared trench/pirate coat hem
+          [4.2, 3.7, 2.9],     // tailored narrow Art Déco waist
+          [8.6, 4.8, 3.5],     // chest
+          [13.4, 5.7, 3.8],    // broad sculpted Tim Schafer shoulders
+          [14.8, 3.1, 2.4]     // collar slope
+        ], 8, prim);
+      } else if (outfit === 'armor') {
+        addLathe(0, 11.4, 0, [
+          [0, 4.1, 3.1], [3.5, 4.6, 3.5], [8.5, 5.8, 4.1], [11.6, 3.4, 2.6]
+        ], 8, prim);
+        // Sculpted domed pauldrons
+        addLathe(-6.0, 19.8, 0, [[0, 2.0, 2.4], [1.8, 2.5, 2.9], [3.1, 1.1, 1.3]], 6, '#94a3b8');
+        addLathe(6.0, 19.8, 0, [[0, 2.0, 2.4], [1.8, 2.5, 2.9], [3.1, 1.1, 1.3]], 6, '#94a3b8');
+      } else if (outfit === 'stillsuit') {
+        addLathe(0, 11.2, 0, [
+          [0, 3.8, 2.9], [4.5, 4.2, 3.2], [9.5, 5.3, 3.6], [11.8, 2.9, 2.3]
+        ], 8, prim);
+        // Sculpted desert stillsuit harness & glowing blue filter strip
+        addDecal([[-2.4, 13.4, 3.45], [2.4, 13.4, 3.45], [3.1, 21.6, 3.85], [-3.1, 21.6, 3.85]], sec, 0, 0, 0, 0, false, 0.35);
+        addDecal([[-0.5, 14.5, 3.75], [0.5, 14.5, 3.75], [0.5, 20.8, 4.05], [-0.5, 20.8, 4.05]], '#38bdf8', 0, 0, 0, 0, true, 0.55);
+      } else {
+        addLathe(0, 11.2, 0, [
+          [0, 4.2, 3.1], [3.8, 3.9, 3.0], [9.2, 5.4, 3.7], [11.8, 3.0, 2.3]
+        ], 8, prim);
       }
 
-      // 3. ARMS (Articulated 3D Swing)
+      // Tailored Shirt V-Front / Tuxedo Lapel + Belt & Golden Art Déco Buckle
+      if (outfit !== 'stillsuit' && outfit !== 'armor') {
+        addDecal([[-0.9, 13.4, 3.25], [0.9, 13.4, 3.25], [2.5, 22.0, 3.85], [-2.5, 22.0, 3.85]], sec, 0, 0, 0, 0, false, 0.35);
+      }
+      if (outfit === 'suit_checkered') {
+        addDecal([[-3.5, 16.5, 3.6], [3.5, 16.5, 3.6], [3.5, 17.4, 3.65], [-3.5, 17.4, 3.65]], sec, 0, 0, 0, 0, false, 0.45);
+        addDecal([[-3.8, 19.2, 3.75], [3.8, 19.2, 3.75], [3.8, 20.1, 3.8], [-3.8, 20.1, 3.8]], sec, 0, 0, 0, 0, false, 0.45);
+      }
+      addLathe(0, 12.1, 0, [[0, 4.05, 3.15], [1.4, 4.05, 3.15]], 8, '#3f2412');
+      addBox(0, 12.8, 3.25, 2.0, 1.6, 0.5, '#f5c542', 0, 0, 0, 0, 1, true, 0.4);
+
+      // 3. SCULPTED TAPERED ARMS (6-sided sleeves + slight natural hang & stride swing)
       const armCol = (outfit === 'pirate' || outfit === 'vest') ? sec : prim;
-      addBox(-6.4, 17.2, 0, 2.8, 9.2, 3.0, armCol, -6.4, 21.2, 0, -legAng * 0.8);
-      addBox(-6.4, 11.8, 0.3, 2.4, 2.2, 2.4, skin, -6.4, 21.2, 0, -legAng * 0.8);
-      addBox(6.4, 17.2, 0, 2.8, 9.2, 3.0, armCol, 6.4, 21.2, 0, legAng * 0.8);
-      addBox(6.4, 11.8, 0.3, 2.4, 2.2, 2.4, prop === 'hook' ? '#cbd5e1' : skin, 6.4, 21.2, 0, legAng * 0.8);
-
-      // 4. 3D HEAD (Faceted Low-Poly Head OR Iconic Manny Calavera 3D Skull!)
-      const talkTilt = (talking && Math.floor(now / 130) % 2 === 0) ? -0.09 : 0;
-      if (isCalavera) {
-        // Sculpted Manny Calavera Skull: wider cranium + narrow jaw
-        addBox(0, 28.4, 0, 7.6, 5.6, 7.2, '#f7f3e6', 0, 24, 0, talkTilt, 1.06);
-        addBox(0, 24.8, 0.5, 5.2, 2.6, 5.6, '#eae3d2', 0, 24, 0, talkTilt * 2.1, 0.85);
-        // Dark 3D eye sockets & nose triangle on +Z face
-        addBox(-1.7, 28.2, 3.75, 2.0, 2.2, 0.5, '#120e17', 0, 24, 0, talkTilt);
-        addBox(1.7, 28.2, 3.75, 2.0, 2.2, 0.5, '#120e17', 0, 24, 0, talkTilt);
-        addBox(0, 26.4, 3.75, 1.2, 1.3, 0.5, '#120e17', 0, 24, 0, talkTilt);
-      } else {
-        addBox(0, 27.2, 0, 7.4, 7.8, 7.2, skin, 0, 23.5, 0, talkTilt, 1.04);
-        // 3D Nose & Eyes on +Z front face
-        addBox(0, 26.8, 3.9, 1.2, 1.8, 1.2, skin, 0, 23.5, 0, talkTilt);
-        const eyeCol = isGhost ? '#ef4444' : '#14111c';
-        addBox(-1.7, 28.0, 3.65, 1.3, 1.4, 0.4, eyeCol, 0, 23.5, 0, talkTilt);
-        addBox(1.7, 28.0, 3.65, 1.3, 1.4, 0.4, eyeCol, 0, 23.5, 0, talkTilt);
-        if (talking && Math.floor(now / 130) % 2 === 0) {
-          addBox(0, 24.8, 3.65, 2.4, 1.2, 0.4, '#6b1d25', 0, 23.5, 0, talkTilt);
+      [-1, 1].forEach(side => {
+        const ax = side * 5.8;
+        const ang = side < 0 ? -legAng * 0.85 : legAng * 0.85;
+        const flare = side * 0.08;
+        // Upper + lower tapered sleeve
+        addLathe(ax, 12.6, 0, [
+          [0, 1.15, 1.15], [4.2, 1.45, 1.45], [8.8, 1.65, 1.75]
+        ], 6, armCol, ax, 21.4, 0, ang, flare);
+        // Sculpted hand (or silver hook on right hand)
+        if (side > 0 && prop === 'hook') {
+          addLathe(ax, 10.6, 0.3, [[0, 0.6, 0.6], [1.2, 1.1, 1.1], [2.1, 1.1, 1.1]], 6, '#cbd5e1', ax, 21.4, 0, ang, flare);
+        } else {
+          addLathe(ax, 10.4, 0.25, [[0, 0.75, 0.85], [1.2, 1.15, 1.2], [2.2, 0.95, 1.0]], 6, skin, ax, 21.4, 0, ang, flare);
         }
-        // 3D Hair block
+      });
+
+      // 4. NECK + SCULPTED 8-SIDED HEAD OR ICONIC MANNY CALAVERA SKULL!
+      const talkTilt = (talking && Math.floor(now / 130) % 2 === 0) ? -0.1 : 0;
+      // Slender sculpted neck
+      addLathe(0, 22.4, 0, [[0, 1.6, 1.6], [2.4, 1.35, 1.35]], 6, isCalavera ? '#e5dec9' : skin);
+
+      if (isCalavera) {
+        // Iconic Sculpted Manny Calavera Skull: rounded 8-sided cranium + distinct sculpted jawbone!
+        addLathe(0, 24.4, 0, [
+          [0, 2.2, 2.4, 0.4],     // cheekbone base
+          [2.0, 3.8, 4.0, 0.2],   // wide sculpted brow/cheek
+          [4.6, 4.0, 4.2, 0],     // cranium crown
+          [6.6, 3.1, 3.3, -0.1],  // dome taper
+          [7.6, 1.2, 1.3, -0.1]   // skull top
+        ], 8, '#f7f3e6', 0, 24.2, 0, talkTilt);
+        // Sculpted narrow Calavera Jawbone (animates slightly when talking!)
+        addLathe(0, 23.0, 0.7, [
+          [0, 1.65, 1.85],
+          [1.6, 2.25, 2.45],
+          [2.8, 2.15, 2.3]
+        ], 6, '#eae3d2', 0, 24.4, 0, talkTilt * 2.2);
+        // Deep sculpted eye sockets, inverted heart nose & Calavera teeth line
+        addDecal([[-2.6, 27.0, 3.95], [-0.7, 27.1, 4.15], [-0.8, 28.9, 4.1], [-2.5, 28.7, 3.9]], '#120d18', 0, 24.2, 0, talkTilt, false, 0.7);
+        addDecal([[0.7, 27.1, 4.15], [2.6, 27.0, 3.95], [2.5, 28.7, 3.9], [0.8, 28.9, 4.1]], '#120d18', 0, 24.2, 0, talkTilt, false, 0.7);
+        addDecal([[-0.55, 25.8, 4.15], [0.55, 25.8, 4.15], [0, 27.1, 4.25]], '#120d18', 0, 24.2, 0, talkTilt, false, 0.75);
+        addDecal([[-1.4, 24.1, 3.2], [1.4, 24.1, 3.2], [1.3, 24.6, 3.25], [-1.3, 24.6, 3.25]], '#1f1926', 0, 24.4, 0, talkTilt * 2.2, false, 0.75);
+      } else {
+        // Sculpted 8-sided Oval Low-Poly Human Head (chin -> cheek -> temple -> dome!)
+        addLathe(0, 23.6, 0, [
+          [0, 1.7, 1.9, 0.3],     // chin
+          [1.6, 3.1, 3.3, 0.25],  // jawline
+          [4.0, 3.7, 3.9, 0.1],   // cheekbones
+          [6.4, 3.65, 3.85, 0],   // forehead
+          [8.0, 2.7, 2.85, -0.1], // crown
+          [8.8, 1.0, 1.05, -0.1]  // top
+        ], 8, skin, 0, 24.0, 0, talkTilt);
+        // Sculpted Nose Pyramid
+        addDecal([[-0.5, 26.6, 4.0], [0.5, 26.6, 4.0], [0, 28.2, 4.05], [0, 26.9, 4.85]], skin, 0, 24.0, 0, talkTilt, false, 0.45);
+        // Expressive Eyes (blink periodically!)
+        const blinking = (Math.floor(now / 120) % 29 === 0);
+        const eyeCol = isGhost ? '#ef4444' : '#14111c';
+        if (!blinking) {
+          addDecal([[-2.3, 27.8, 3.95], [-0.9, 27.9, 4.1], [-0.9, 28.9, 4.05], [-2.3, 28.8, 3.9]], eyeCol, 0, 24.0, 0, talkTilt, isGhost, 0.65);
+          addDecal([[0.9, 27.9, 4.1], [2.3, 27.8, 3.95], [2.3, 28.8, 3.9], [0.9, 28.9, 4.05]], eyeCol, 0, 24.0, 0, talkTilt, isGhost, 0.65);
+        }
+        // Talking mouth
+        if (talking && Math.floor(now / 130) % 2 === 0) {
+          addDecal([[-1.1, 25.0, 3.65], [1.1, 25.0, 3.65], [0.9, 25.9, 3.75], [-0.9, 25.9, 3.75]], '#6b1d25', 0, 24.0, 0, talkTilt, false, 0.65);
+        }
+        // Sculpted 3D Hair Cap + Ponytail / Long Flowing Hair / Spikes
         if ((c.hairStyle || 'ponytail') !== 'bald') {
-          addBox(0, 31.2, -0.3, 8.0, 2.4, 7.8, hair, 0, 23.5, 0, talkTilt);
-          if (c.hairStyle === 'ponytail' || c.hairStyle === 'long') {
-            addBox(0, 25.6, -4.1, c.hairStyle === 'long' ? 7.6 : 2.6, c.hairStyle === 'long' ? 9.5 : 6.2, 2.2, hair, 0, 23.5, 0, talkTilt);
+          addLathe(0, 28.4, -0.25, [
+            [0, 3.95, 4.15], [1.8, 3.9, 4.05], [3.3, 3.0, 3.1], [4.1, 1.2, 1.2]
+          ], 8, hair, 0, 24.0, 0, talkTilt);
+          if (c.hairStyle === 'ponytail') {
+            addLathe(0, 21.8, -4.4, [[0, 0.6, 0.6, -1.2], [3.2, 1.5, 1.5, -0.4], [6.5, 1.2, 1.2, 0.4]], 6, hair, 0, 24.0, 0, talkTilt);
+          } else if (c.hairStyle === 'long') {
+            addLathe(0, 20.5, -2.1, [[0, 3.9, 2.2, -0.9], [4.5, 4.2, 2.6, -0.3], [8.5, 3.9, 3.6, 0.8]], 8, hair, 0, 24.0, 0, talkTilt);
+          } else if (c.hairStyle === 'mohawk') {
+            addBox(0, 32.8, -0.2, 1.6, 3.8, 7.6, hair, 0, 24.0, 0, talkTilt, 0.6);
           }
         }
       }
 
-      // 5. 3D FACE EXTRAS
+      // 5. SCULPTED 3D FACE EXTRAS
       if (faceExtra === 'beard_full' || faceExtra === 'beard_long') {
-        const bh = faceExtra === 'beard_long' ? 7.5 : 3.8;
-        addBox(0, 24.4 - bh * 0.25, 2.8, 7.6, bh, 3.2, hair, 0, 23.5, 0, talkTilt, 0.8);
+        const bh = faceExtra === 'beard_long' ? 7.2 : 3.4;
+        addLathe(0, 25.4 - bh, 1.7, [
+          [0, 0.9, 0.8, 0.5], [bh * 0.55, 2.8, 2.1, 0.4], [bh, 3.5, 2.4, 0.2]
+        ], 6, hair, 0, 24.0, 0, talkTilt);
       } else if (faceExtra === 'mustache') {
-        addBox(0, 25.4, 3.9, 4.8, 1.2, 0.9, hair, 0, 23.5, 0, talkTilt);
+        addBox(0, 26.2, 3.95, 4.6, 1.0, 0.9, hair, 0, 24.0, 0, talkTilt, 0.85, false, 0.5);
+      } else if (faceExtra === 'goatee') {
+        addLathe(0, 22.8, 2.6, [[0, 0.4, 0.4], [2.4, 1.5, 1.1]], 6, hair, 0, 24.0, 0, talkTilt);
       } else if (faceExtra === 'eyepatch') {
-        addBox(1.7, 28.0, 3.85, 2.2, 2.0, 0.5, '#111111', 0, 23.5, 0, talkTilt);
+        addDecal([[0.6, 27.6, 4.25], [2.6, 27.5, 4.05], [2.5, 29.2, 4.0], [0.6, 29.2, 4.2]], '#111111', 0, 24.0, 0, talkTilt, false, 0.75);
       } else if (faceExtra === 'glasses') {
-        addBox(-1.7, 28.0, 3.9, 2.2, 1.8, 0.5, '#7dd3fc', 0, 23.5, 0, talkTilt, 1, true);
-        addBox(1.7, 28.0, 3.9, 2.2, 1.8, 0.5, '#7dd3fc', 0, 23.5, 0, talkTilt, 1, true);
+        addDecal([[-2.6, 27.5, 4.15], [-0.5, 27.6, 4.28], [-0.5, 29.2, 4.22], [-2.6, 29.1, 4.1]], '#7dd3fc', 0, 24.0, 0, talkTilt, true, 0.75);
+        addDecal([[0.5, 27.6, 4.28], [2.6, 27.5, 4.15], [2.6, 29.1, 4.1], [0.5, 29.2, 4.22]], '#7dd3fc', 0, 24.0, 0, talkTilt, true, 0.75);
       }
 
-      // 6. 3D HATS
+      // 6. TRUE SCULPTED 3D HATS (3-Point Tricorn, Conical Voodoo, Cowl Hood, Spiked Crown!)
       if (hatStyle === 'tricorn' || hatStyle === 'captain_plume') {
-        addBox(0, 32.6, 0, 14.5, 1.6, 13.5, hatCol, 0, 23.5, 0, talkTilt);
-        addBox(0, 35.0, 0, 8.6, 3.6, 8.4, hatCol, 0, 23.5, 0, talkTilt, 0.82);
+        // Genuine 3-pointed Pirate Tricorn Brim (3 sides!) + rounded 8-sided crown
+        addLathe(0, 30.8, 0, [[0, 7.6, 7.6], [1.4, 8.2, 8.2]], 3, hatCol, 0, 24.0, 0, talkTilt);
+        addLathe(0, 31.4, 0, [[0, 4.3, 4.4], [2.6, 3.8, 3.9], [3.8, 1.6, 1.6]], 8, hatCol, 0, 24.0, 0, talkTilt);
         if (hatStyle === 'captain_plume') {
-          addBox(-4.5, 38.2, -1.5, 2.2, 5.2, 2.6, '#ef4444', 0, 23.5, 0, talkTilt, 0.5);
+          addLathe(-3.6, 33.4, -1.2, [[0, 0.6, 0.8], [2.8, 1.6, 2.0, -0.6, -1.2], [5.8, 0.5, 0.7, -1.4, -2.0]], 5, '#ef4444', 0, 24.0, 0, talkTilt);
         }
       } else if (hatStyle === 'voodoo') {
-        addBox(0, 32.4, 0, 13.2, 1.2, 13.2, hatCol, 0, 23.5, 0, talkTilt);
-        addBox(0, 36.2, 0, 7.6, 6.8, 7.6, hatCol, 0, 23.5, 0, talkTilt, 1.15);
-        addBox(0, 33.6, 0, 7.9, 1.3, 7.9, '#f5c542', 0, 23.5, 0, talkTilt, 1, true);
+        addLathe(0, 30.8, 0, [[0, 7.2, 7.2], [0.9, 7.0, 7.0]], 8, hatCol, 0, 24.0, 0, talkTilt);
+        addLathe(0, 31.5, 0, [[0, 3.8, 3.8], [1.6, 3.9, 3.9], [6.8, 4.7, 4.7]], 8, hatCol, 0, 24.0, 0, talkTilt);
+        addLathe(0, 31.8, 0, [[0, 4.05, 4.05], [1.3, 4.1, 4.1]], 8, '#f5c542', 0, 24.0, 0, talkTilt, 0, true);
       } else if (hatStyle === 'hood') {
-        addBox(0, 28.8, -1.2, 9.4, 9.2, 8.6, hatCol, 0, 23.5, 0, talkTilt, 0.9);
+        addLathe(0, 24.0, -0.8, [
+          [0, 5.2, 4.6], [4.5, 5.0, 4.9, -0.4], [8.5, 4.4, 4.6, -0.8], [10.4, 1.6, 2.0, -1.6]
+        ], 8, hatCol, 0, 24.0, 0, talkTilt);
       } else if (hatStyle === 'crown') {
-        addBox(0, 33.4, 0, 8.2, 3.2, 8.2, '#facc15', 0, 23.5, 0, talkTilt, 1.12, true);
+        addLathe(0, 31.2, 0, [[0, 4.0, 4.0], [2.4, 4.5, 4.5]], 8, '#facc15', 0, 24.0, 0, talkTilt, 0, true);
       } else if (hatStyle === 'helmet') {
-        addBox(0, 30.8, 0, 8.8, 5.6, 8.8, '#94a3b8', 0, 23.5, 0, talkTilt, 0.85);
+        addLathe(0, 28.0, 0, [[0, 4.4, 4.5], [3.0, 4.5, 4.6], [5.2, 3.2, 3.3], [6.2, 1.0, 1.0]], 8, '#94a3b8', 0, 24.0, 0, talkTilt);
+        addBox(0, 34.4, -0.2, 1.2, 2.4, 6.2, hatCol, 0, 24.0, 0, talkTilt, 0.5);
       } else if (hatStyle === 'straw') {
-        addBox(0, 32.2, 0, 15.2, 1.0, 15.2, '#eab308', 0, 23.5, 0, talkTilt);
-        addBox(0, 34.0, 0, 8.2, 2.8, 8.2, '#eab308', 0, 23.5, 0, talkTilt, 0.85);
+        addLathe(0, 30.8, 0, [[0, 8.2, 8.2], [0.8, 7.8, 7.8]], 8, '#eab308', 0, 24.0, 0, talkTilt);
+        addLathe(0, 31.4, 0, [[0, 4.2, 4.2], [2.4, 3.4, 3.4], [3.2, 1.4, 1.4]], 8, '#eab308', 0, 24.0, 0, talkTilt);
+        addLathe(0, 31.5, 0, [[0, 4.35, 4.35], [0.9, 4.25, 4.25]], 8, '#dc2626', 0, 24.0, 0, talkTilt);
       } else if (hatStyle === 'bandana') {
-        addBox(0, 31.0, 0, 8.2, 2.4, 8.2, hatCol, 0, 23.5, 0, talkTilt);
+        addLathe(0, 29.4, 0, [[0, 4.15, 4.3], [2.2, 4.0, 4.1]], 8, hatCol, 0, 24.0, 0, talkTilt);
       }
 
-      // 7. 3D PROPS
+      // 7. SCULPTED 3D PROPS
       if (prop === 'cutlass') {
-        addBox(6.8, 12.2, 5.4, 1.2, 1.4, 11.5, '#e2e8f0', 6.4, 21.2, 0, legAng * 0.8);
+        addBox(6.2, 11.4, 1.6, 1.2, 1.2, 2.6, '#d97706', 5.8, 21.4, 0, legAng * 0.85);
+        addBox(6.2, 11.4, 7.2, 0.7, 1.3, 10.6, '#e2e8f0', 5.8, 21.4, 0, legAng * 0.85, 0.35, true);
       } else if (prop === 'staff') {
-        addBox(8.4, 16.5, 1.8, 1.6, 33, 1.6, '#754626');
-        addBox(8.4, 34.2, 1.8, 3.6, 3.6, 3.6, '#ffe57f', 0, 0, 0, 0, 0.7, true);
+        addLathe(8.4, 0.2, 1.6, [[0, 0.75, 0.75], [32.5, 0.85, 0.85]], 6, '#754626');
+        addLathe(8.4, 32.2, 1.6, [[0, 0.6, 0.6], [1.8, 2.4, 2.4], [3.6, 0.4, 0.4]], 6, '#ffe57f', 0, 0, 0, 0, 0, true);
       } else if (prop === 'lantern') {
-        addBox(6.8, 9.2, 2.2, 3.2, 4.6, 3.2, '#fde047', 6.4, 21.2, 0, legAng * 0.8, 1, true);
+        addLathe(6.2, 7.2, 2.0, [[0, 1.4, 1.4], [0.9, 1.8, 1.8], [4.0, 1.8, 1.8], [5.0, 0.7, 0.7]], 6, '#fde047', 5.8, 21.4, 0, legAng * 0.85, 0, true);
       } else if (prop === 'mug') {
-        addBox(6.8, 12.6, 2.6, 3.2, 4.2, 3.2, '#92400e', 6.4, 21.2, 0, legAng * 0.8);
+        addLathe(6.2, 10.2, 2.4, [[0, 1.6, 1.6], [3.8, 1.9, 1.9]], 6, '#92400e', 5.8, 21.4, 0, legAng * 0.85);
+        addLathe(6.2, 14.0, 2.4, [[0, 1.95, 1.95], [0.9, 1.4, 1.4]], 6, '#fef08a', 5.8, 21.4, 0, legAng * 0.85, 0, true);
       } else if (prop === 'parrot') {
-        addBox(-6.6, 25.0, 0.4, 3.2, 5.2, 3.8, '#e63946');
-        addBox(-6.6, 26.2, 2.6, 1.4, 1.4, 1.6, '#facc15');
+        addLathe(-6.2, 22.8, 0.2, [[0, 1.1, 1.3], [2.4, 1.9, 2.1], [4.6, 1.5, 1.6], [5.6, 0.7, 0.8]], 6, '#e63946');
+        addBox(-6.2, 26.8, 2.3, 1.1, 1.1, 1.6, '#facc15', 0, 0, 0, 0, 0.45);
       }
 
-      // Sort back-to-front (Painter's Algorithm) & render flat-shaded Grim Fandango polygons!
+      // Sort back-to-front (Painter's Algorithm) & render sculpted Grim Fandango facets!
       faces.sort((a, b) => a.z - b.z);
       ctx.save();
       ctx.translate(x, y);
@@ -2706,19 +2841,17 @@
 
       // Dramatic Noir Ground Cast Shadow
       ctx.fillStyle = isGhost ? 'rgba(72,255,168,0.28)' : 'rgba(0,0,0,0.52)';
-      ctx.beginPath(); ctx.ellipse(2.5, 0.5, 9.5, 3.2, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(2.5, 0.4, 9.2, 3.0, 0.08, 0, Math.PI * 2); ctx.fill();
 
       if (isGhost) ctx.globalAlpha = 0.85;
-      ctx.lineWidth = 0.45;
-      ctx.strokeStyle = 'rgba(10,8,16,0.65)';
+      ctx.lineWidth = 0.35;
+      ctx.strokeStyle = 'rgba(8,6,14,0.34)';
       ctx.lineJoin = 'round';
       for (const f of faces) {
         ctx.fillStyle = f.fill;
         ctx.beginPath();
         ctx.moveTo(f.pts[0][0], f.pts[0][1]);
-        ctx.lineTo(f.pts[1][0], f.pts[1][1]);
-        ctx.lineTo(f.pts[2][0], f.pts[2][1]);
-        ctx.lineTo(f.pts[3][0], f.pts[3][1]);
+        for (let i = 1; i < f.pts.length; i++) ctx.lineTo(f.pts[i][0], f.pts[i][1]);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
