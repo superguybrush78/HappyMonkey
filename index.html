@@ -166,6 +166,9 @@
 
     <!-- SUITE HAPPY & PROJECT ACTIONS -->
     <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btn-new-project" type="button" onclick="openNewProjectModal()" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity" title="Repartir d'un projet vierge à 0 ou réinitialiser la démo">
+        📄 Nouveau
+      </button>
       <button id="btn-happy-bridge" type="button" onclick="openHappySuiteModal()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90 transition-opacity" title="Importer / Exporter avec HappyScenar &amp; HappyForge">
         🔗 Suite Happy
       </button>
@@ -953,6 +956,74 @@
   </main>
 
   <!-- SUITE HAPPY BRIDGE MODAL (HAPPYFORGE <-> HAPPYSCENAR <-> HAPPYMONKEY) -->
+  <!-- NEW PROJECT / START FROM SCRATCH MODAL -->
+  <div id="new-project-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeNewProjectModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-mono font-bold text-xs">📄</div>
+          <div>
+            <h2 class="text-sm font-bold">Reprendre un projet à zéro</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Créez une toile vierge ou restaurez la démo d'exemple</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeNewProjectModal()" class="px-2.5 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3 text-xs">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Nouveau projet vierge</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex flex-col gap-1">
+              <span class="text-[var(--muted-foreground)]">Titre du jeu</span>
+              <input id="np-title" type="text" value="Mon Nouveau Jeu" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[var(--muted-foreground)]">Nom du héros</span>
+              <input id="np-hero" type="text" value="Héros" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)]" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex flex-col gap-1">
+              <span class="text-[var(--muted-foreground)]">Décor de départ (Scène 1)</span>
+              <select id="np-backdrop" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+                <option value="dock">⚓ Port / Quai</option>
+                <option value="tavern">🍺 Bar / Club Art Déco</option>
+                <option value="beach">🌴 Plage / Crique</option>
+                <option value="cliff">🌋 Falaise côtière</option>
+                <option value="ship">⛵ Pont de navire</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[var(--muted-foreground)]">Moteur graphique</span>
+              <select id="np-art-style" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-medium">
+                <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
+                <option value="grim_25d">💀 2.5D 3D (Grim)</option>
+                <option value="mi3_hd">🎨 Peint HD (MI3)</option>
+                <option value="retro_pixel">🕹 Pixel VGA</option>
+              </select>
+            </label>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">
+            Démarre avec <strong>1 scène vierge</strong>, <strong>0 PNJ</strong>, <strong>0 objet</strong> et <strong>0 dialogue</strong> — prêt à créer votre aventure de A à Z.
+          </p>
+          <button id="btn-confirm-blank-project" type="button" onclick="confirmCreateBlankProject()" class="w-full px-3 py-2 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            ✨ Créer un projet vierge (repartir à 0)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
+          <button type="button" onclick="exportProjectJson()" class="px-2.5 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90" title="Télécharger une copie .json du projet actuel avant de réinitialiser">
+            💾 Sauvegarder l'actuel (.json)
+          </button>
+          <button id="btn-confirm-reset-demo" type="button" onclick="confirmResetDemoProject()" class="px-2.5 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90">
+            🏴‍☠️ Restaurer la démo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="happy-suite-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeHappySuiteModal()">
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
@@ -8198,19 +8269,37 @@
       renderSettingsTab();
     }
 
-    function createBlankProject() {
-      if (!confirm('Remplacer le projet actuel par un projet vierge ?')) return;
+    function openNewProjectModal() {
+      const m = document.getElementById('new-project-modal');
+      if (!m) return;
+      const artSel = document.getElementById('np-art-style');
+      if (artSel) artSel.value = getArtStyle();
+      m.classList.remove('hidden');
+      const titleInput = document.getElementById('np-title');
+      if (titleInput) { titleInput.focus(); titleInput.select(); }
+    }
+
+    function closeNewProjectModal() {
+      document.getElementById('new-project-modal')?.classList.add('hidden');
+    }
+
+    function confirmCreateBlankProject() {
+      const title = (document.getElementById('np-title')?.value || 'Mon Nouveau Jeu').trim() || 'Mon Nouveau Jeu';
+      const heroName = (document.getElementById('np-hero')?.value || 'Héros').trim() || 'Héros';
+      const bgPreset = document.getElementById('np-backdrop')?.value || 'dock';
+      const artStyle = document.getElementById('np-art-style')?.value || getArtStyle();
+      const bgNames = { dock: 'Scène 1 — Le Quai', tavern: 'Scène 1 — Le Club', beach: 'Scène 1 — La Plage', cliff: 'Scène 1 — La Falaise', ship: 'Scène 1 — Le Navire' };
       const sid = uid('scene');
       project = {
-        meta: { title: 'Mon Aventure Pirate', introLine: 'Une nouvelle aventure commence...', startSceneId: sid, uiStyle: 'mi3', artStyle: getArtStyle() },
-        hero: { name: 'Héros', speechColor: '#ffffff', hairColor: '#f2c94c', coatColor: '#2b5ea8', pantsColor: '#262038' },
+        meta: { title, introLine: '', startSceneId: sid, uiStyle: 'mi3', artStyle },
+        hero: { name: heroName, speechColor: '#ffffff', hairColor: '#f2c94c', coatColor: '#2b5ea8', pantsColor: '#262038' },
         verbs: createDemoProject().verbs,
-        flags: { enigme_1: false },
-        items: [{ id: 'item_coin', name: 'Pièce d\'or', icon: 'coin', description: 'Une pièce brillante.', startOwned: true }],
+        flags: {},
+        items: [],
         combinations: [],
         dialogues: [],
         scenes: [{
-          id: sid, name: 'Scène 1 — Le Quai', bgPreset: 'dock', bgDataUrl: '',
+          id: sid, name: bgNames[bgPreset] || 'Scène 1', bgPreset, bgDataUrl: '',
           spawn: { x: 160, y: 124 }, walkScale: { min: 0.7, max: 1.15 },
           walkbox: [{ x: 18, y: 104 }, { x: 302, y: 104 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
           hotspots: []
@@ -8220,19 +8309,34 @@
       selectedHotspotId = null;
       activeDialogueId = null;
       saveProject();
+      closeNewProjectModal();
+      setAppMode('editor');
+      setEditorTab('scenes');
+      syncArtStyleSelectors();
       refreshEditorUI();
-      showToast('Nouveau projet vierge créé !');
+      showToast(`Nouveau projet vierge « ${title} » prêt !`);
     }
 
-    function resetDemoProject() {
-      if (!confirm('Restaurer la démo « Le Secret du Singe d\'Or » ?')) return;
+    function confirmResetDemoProject() {
       project = createDemoProject();
       activeSceneId = project.scenes[0].id;
       selectedHotspotId = null;
       activeDialogueId = project.dialogues[0].id;
       saveProject();
+      closeNewProjectModal();
+      setAppMode('editor');
+      setEditorTab('scenes');
+      syncArtStyleSelectors();
       refreshEditorUI();
-      showToast('Démo Monkey Island restaurée !');
+      showToast('Démo « Le Secret du Singe d\'Or » restaurée !');
+    }
+
+    function createBlankProject() {
+      openNewProjectModal();
+    }
+
+    function resetDemoProject() {
+      openNewProjectModal();
     }
 
     // =========================================================================
