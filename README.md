@@ -40,6 +40,10 @@ Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json H
 
 ## ✨ Fonctionnalités principales
 
+- **Triple Moteur Graphique (commutable en direct dans l'éditeur et en jeu)** :
+  - **🎨 Peint HD — *Monkey Island 3*** (`960×444` anti-aliasé) : décors peints à la main (dégradés de ciel, lune halo, vagues animées, cheminée crépitante, braises, lucioles, palmiers courbés) et personnages cel-shaded aux courbes Bézier avec clignement d'yeux automatique.
+  - **💀 2.5D Low-Poly — *Grim Fandango*** (`960×444`) : décors **Film Noir / Art Déco / Día de los Muertos** (faisceaux lumineux volumétriques diagonaux, arches dorées, néons Club Calavera) + **moteur 3D low-poly temps réel** 100 % JS pur (zéro dépendance externe) avec rotation fluide sur **360°**, suivi du regard des PNJ et morphologie **💀 Calavera** (*Manny Calavera*).
+  - **🕹 Rétro VGA — *Monkey Island 1–2*** (`320×148`) : rendu pixel art classique authentique.
 - **Interface de jeu Monkey Island 3** (*activée par défaut*) :
   - **Pièce d'Or radiale (Doublon)** au clic sur un objet ou un PNJ : 👁 *Regarder*, 💀 *Parler / Mordre*, ✋ *Prendre / Utiliser / Ouvrir*.
   - **Coffre Pirate d'inventaire** (bouton `Coffre`, clic droit ou touche `I`) avec combinaison d'objets et curseur d'objet tenu en main.
@@ -47,11 +51,11 @@ Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json H
   - Mode **Classique MI1–2 (9 verbes SCUMM)** également disponible dans `⚙ Jeu & Verbes`.
 - **Éditeur complet en 6 onglets** :
   - `🗺 Scènes & Zones` (hotspots, walkbox, sorties, règles *Quand / Si / Alors*).
-  - `🧑 Personnages` (**Générateur de Personnages** modulaire 100 % sans IA : morphologie, coiffure, chapeau, barbe/visage, tenue, accessoire dont perroquet/sabre/lanterne, aperçu animé Repos/Marche/Parle, archétypes rapides, générateur aléatoire, application directe en Héros jouable ou PNJ avec arbre de dialogue auto-généré, et retouche pixel par pixel).
+  - `🧑 Personnages` (**Générateur de Personnages** modulaire 100 % sans IA : morphologie dont **💀 Calavera**, coiffure, chapeau, barbe/visage, tenue, accessoire dont perroquet/sabre/lanterne, aperçu animé Repos/Marche/Parle + **rotation 360° en 3D**, 8 archétypes rapides, générateur aléatoire, application directe en Héros ou PNJ avec dialogue auto-généré, et retouche pixel par pixel).
   - `🎒 Inventaire & Combos` (objets et combinaisons d'inventaire).
   - `💬 Dialogues` (arbres de choix conditionnels).
   - `🎨 Atelier Pixel Art` (éditeur pixel 16×16 / 24×32 / 160×74).
-  - `⚙ Jeu & Verbes` (titre, héros, style UI MI3 / MI1–2, verbes personnalisés).
+  - `⚙ Jeu & Verbes` (titre, héros, direction artistique MI3 HD / Grim 2.5D 3D / Pixel, style UI MI3 / MI1–2, verbes personnalisés).
 - **Palette Suite Happy** : mode Studio Sombre (`#151412`) et mode Papier Chaud (`#f6f3ec`) alignés sur HappyForge (bouton `🌓`).
 - **Démo jouable incluse** : *Le Secret du Singe d'Or* (3 scènes, énigmes, dialogues, SFX & musique chiptune Web Audio).
 - **Export Jeu Autonome (`.html`)** : génère un fichier HTML unique contenant le moteur, les sprites, la musique et votre jeu complet, prêt à être partagé.
