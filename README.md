@@ -1,0 +1,62 @@
+# 🐒 HappyMonkey — Studio Point & Click (Suite Happy)
+
+**HappyMonkey** est un studio tout-en-un de création de jeux d'aventure Point & Click inspiré de **Monkey Island 3** (*The Curse of Monkey Island*), conçu pour s'intégrer nativement à la **Suite Happy** aux côtés de **HappyForge** et **HappyScenar**.
+
+100 % autonome dans un seul fichier HTML (`index.html`), sans serveur requis et **100 % déterministe sans IA**.
+
+---
+
+## 🔗 Intégration Suite Happy
+
+```text
+⚒ HappyForge (PDF / EPUB / Fountain / Wikipédia → JSON)
+        │
+        ▼
+🎬 HappyScenar (Studio de scénario v145 — Voyage du Héros)
+        ▲
+        │  Import / Export JSON bidirectionnel (100 % sans IA)
+        ▼
+🐒 HappyMonkey (Studio & Moteur Point & Click — UI Monkey Island 3)
+        │
+        ▼
+🕹 Export Jeu Jouable Autonome (.html)
+```
+
+### Importer un scénario depuis HappyForge ou HappyScenar
+1. Dans **HappyForge**, cliquez sur **« Copier JSON »** ou **« Exporter .json HappyScenar »** (ou exportez votre projet depuis **HappyScenar**).
+2. Dans **HappyMonkey**, cliquez sur **« 🔗 Suite Happy »** (ou directement sur **« 📂 Importer .json »**).
+3. Collez le JSON dans la zone dédiée ou chargez le fichier `.json` : HappyMonkey détecte automatiquement le format HappyScenar v145 et génère un jeu Point & Click immédiatement jouable :
+   - **Lieux (`locations`)** → Scènes jouables avec sorties automatiques entre les lieux, décors VGA 320×148 adaptés à l'ambiance et zones interactives extraites des éléments clés (`elements`).
+   - **Protagoniste (`characters[0]`)** → Héros jouable (nom + couleur de dialogue).
+   - **Personnages (`characters`)** → PNJ placés dans leurs scènes correspondantes (selon les beats `scenes["0".."12"]`).
+   - **Dialogues de scénario (`dialogue` / `goal` / `arc`)** → Arbres de dialogues à embranchements directement jouables via la Pièce d'Or MI3.
+   - **Objets (`items`)** → Inventaire du Coffre Pirate (objets possédés par le héros) ou objets ramassables dans le décor.
+   - **Faits canoniques (`canonFacts`)** → Drapeaux d'état (`flags`) du moteur de jeu.
+
+### Exporter vers HappyScenar
+Dans la modale **🔗 Suite Happy**, cliquez sur **« 📤 Télécharger .json HappyScenar »** ou **« 📋 Copier JSON HappyScenar »** pour réouvrir votre jeu Point & Click dans **HappyScenar v145** (avec tous les champs attendus : `characters`, `locations`, `items`, `canonFacts`, `scenes` par étapes du Voyage du Héros, `stepAnswers`, `moodboard`).
+
+---
+
+## ✨ Fonctionnalités principales
+
+- **Interface de jeu Monkey Island 3** (*activée par défaut*) :
+  - **Pièce d'Or radiale (Doublon)** au clic sur un objet ou un PNJ : 👁 *Regarder*, 💀 *Parler / Mordre*, ✋ *Prendre / Utiliser / Ouvrir*.
+  - **Coffre Pirate d'inventaire** (bouton `Coffre`, clic droit ou touche `I`) avec combinaison d'objets et curseur d'objet tenu en main.
+  - **Dialogues en bandeau bas** style MI3.
+  - Mode **Classique MI1–2 (9 verbes SCUMM)** également disponible dans `⚙ Jeu & Verbes`.
+- **Éditeur complet en 5 onglets** :
+  - `🗺 Scènes & Zones` (hotspots, walkbox, sorties, règles *Quand / Si / Alors*).
+  - `🎒 Inventaire & Combos` (objets et combinaisons d'inventaire).
+  - `💬 Dialogues` (arbres de choix conditionnels).
+  - `🎨 Atelier Pixel Art` (éditeur pixel 16×16 / 24×24 / 32×32).
+  - `⚙ Jeu & Verbes` (titre, héros, style UI MI3 / MI1–2, verbes personnalisés).
+- **Palette Suite Happy** : mode Studio Sombre (`#151412`) et mode Papier Chaud (`#f6f3ec`) alignés sur HappyForge (bouton `🌓`).
+- **Démo jouable incluse** : *Le Secret du Singe d'Or* (3 scènes, énigmes, dialogues, SFX & musique chiptune Web Audio).
+- **Export Jeu Autonome (`.html`)** : génère un fichier HTML unique contenant le moteur, les sprites, la musique et votre jeu complet, prêt à être partagé.
+
+---
+
+## 🚀 Lancer HappyMonkey
+
+Ouvrez simplement `index.html` dans n'importe quel navigateur moderne (double-clic ou serveur statique local).
