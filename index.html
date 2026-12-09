@@ -137,6 +137,59 @@
       width: max-content;
       max-width: 280px;
     }
+    /* THIMBLEWEED PARK — NEO-SCUMM 9-VERB NOIR INTERFACE */
+    .twp-chrome #play-sentence-bar {
+      background: linear-gradient(180deg, #04080e 0%, #09131f 100%);
+      border-top: 2px solid #1c4a5e;
+      border-bottom: 1px solid #163242;
+      color: #67f0ff;
+      letter-spacing: 0.06em;
+      text-shadow: 0 0 8px rgba(103, 240, 255, 0.45);
+    }
+    .twp-chrome #play-scumm-panel,
+    .twp-chrome #play-dialogue-panel {
+      background: #060a10;
+    }
+    .twp-verb-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #0a121c;
+      color: #3be8b0;
+      border: 1px solid #193647;
+      box-shadow: inset 0 1px 0 rgba(103, 240, 255, 0.08);
+      transition: all 90ms ease;
+    }
+    .twp-verb-btn:hover {
+      background: #112433;
+      color: #ffe24a;
+      border-color: #38bdf8;
+    }
+    .twp-verb-btn.twp-smart {
+      border-color: #f59e0b;
+      color: #fde68a;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.35), inset 0 0 6px rgba(245, 158, 11, 0.16);
+    }
+    .twp-verb-btn.twp-active {
+      background: #163447;
+      color: #ffe24a;
+      border-color: #ffe24a;
+      box-shadow: 0 0 10px rgba(255, 226, 74, 0.38);
+    }
+    .twp-inv-slot {
+      background: #091019;
+      border: 1px solid #183445;
+      transition: all 90ms ease;
+    }
+    .twp-inv-slot:hover {
+      background: #102030;
+      border-color: #38bdf8;
+    }
+    .twp-inv-slot.twp-selected {
+      background: #18344a;
+      border-color: #ffe24a;
+      box-shadow: 0 0 8px rgba(255, 226, 74, 0.35);
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen flex flex-col">
@@ -236,6 +289,7 @@
                 <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
                 <option value="grim_25d">💀 2.5D 3D (Grim)</option>
                 <option value="mi3_hd">🎨 Peint HD (MI3)</option>
+                <option value="thimbleweed_neo">🕵️ Neo-Pixel (Thimbleweed)</option>
                 <option value="retro_pixel">🕹 Pixel VGA</option>
               </select>
               <span id="canvas-coords">X: 0 Y: 0</span>
@@ -493,6 +547,7 @@
                 <option value="webgl_pbr">🎬 3D PBR Temps Réel — WebGL (Textures PBR, Lumières, Reflets &amp; .glb)</option>
                 <option value="grim_25d">💀 2.5D Remastered — Grim Fandango (Personnages 3D + Noir Art Déco)</option>
                 <option value="mi3_hd">🎨 Peint HD — Monkey Island 3 (2D cel-shaded 960×444)</option>
+                <option value="thimbleweed_neo">🕵️ Neo-Pixel HD — Thimbleweed Park (Pixel Art 1987 + Éclairage Dynamique)</option>
                 <option value="retro_pixel">🕹 Rétro VGA — Monkey Island 1–2 (Pixel Art 320×148)</option>
               </select>
             </label>
@@ -500,6 +555,7 @@
               <span class="text-[var(--muted-foreground)]">Style d'interface du jeu</span>
               <select id="set-ui-style" onchange="updateGameMeta('uiStyle', this.value)" class="px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] font-semibold">
                 <option value="mi3">🪙 Monkey Island 3 — Pièce d'or radiale (🦜 / ✋ / 💀) + Coffre</option>
+                <option value="thimbleweed">🕵️ Thimbleweed Park — Grille 9 verbes Néon + Portrait + Clic droit intelligent</option>
                 <option value="classic">⌨ Monkey Island 1 &amp; 2 — Barre classique à 9 verbes</option>
               </select>
             </label>
@@ -560,6 +616,7 @@
                     <option value="webgl_pbr">🎬 3D WebGL</option>
                     <option value="grim_25d">💀 3D Grim</option>
                     <option value="mi3_hd">🎨 MI3 HD</option>
+                    <option value="thimbleweed_neo">🕵️ Thimbleweed</option>
                     <option value="retro_pixel">🕹 Pixel</option>
                   </select>
                   <select id="chargen-backdrop" onchange="charGenSetBackdrop(this.value)" class="px-1.5 py-1 rounded text-[11px] bg-[var(--background)] border border-[var(--border)]" title="Décor d'aperçu">
@@ -761,10 +818,12 @@
             <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
             <option value="grim_25d">💀 2.5D 3D (Grim)</option>
             <option value="mi3_hd">🎨 Peint HD (MI3)</option>
+            <option value="thimbleweed_neo">🕵️ Neo-Pixel (Thimbleweed)</option>
             <option value="retro_pixel">🕹 Pixel VGA</option>
           </select>
           <select id="play-ui-style-quick" onchange="switchPlayUiStyle(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer le style d'interface">
             <option value="mi3">🪙 UI Monkey Island 3</option>
+            <option value="thimbleweed">🕵️ UI Thimbleweed Park</option>
             <option value="classic">⌨ UI MI 1–2 (9 verbes)</option>
           </select>
           <button id="btn-sfx-toggle" type="button" onclick="togglePlaySfx()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">🔊 SFX: ON</button>
@@ -929,12 +988,16 @@
 
           <div id="play-scumm-panel" class="bg-[#0b0a14] p-2 grid grid-cols-1 md:grid-cols-12 gap-2 min-h-[112px]">
             <div id="play-verbs-grid" class="md:col-span-5 grid grid-cols-3 gap-1"></div>
-            <div class="md:col-span-7 flex flex-col gap-1">
+            <div id="play-inv-wrap" class="md:col-span-7 flex flex-col gap-1">
               <div class="flex items-center justify-between text-xs font-mono text-[#8e85b3] px-1">
-                <span>INVENTAIRE</span>
+                <span id="play-inv-title">INVENTAIRE</span>
                 <span id="play-inv-count">0 objet</span>
               </div>
               <div id="play-inventory-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5 flex-1"></div>
+            </div>
+            <div id="twp-hero-card" class="hidden md:col-span-2 flex flex-col items-center justify-center rounded border border-[#1a4054] bg-[#070e17] p-1.5 text-center gap-1">
+              <img id="twp-hero-portrait" src="" alt="Héros" class="w-12 h-14 pixelated object-contain rounded bg-[#04080e] border border-[#143040]" />
+              <span id="twp-hero-name" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#67f0ff] truncate w-full">AGENT</span>
             </div>
           </div>
 
@@ -1003,6 +1066,7 @@
                 <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
                 <option value="grim_25d">💀 2.5D 3D (Grim)</option>
                 <option value="mi3_hd">🎨 Peint HD (MI3)</option>
+                <option value="thimbleweed_neo">🕵️ Neo-Pixel (Thimbleweed)</option>
                 <option value="retro_pixel">🕹 Pixel VGA</option>
               </select>
             </label>
@@ -2433,6 +2497,353 @@
       ctx.restore();
     }
 
+    // =========================================================================
+    // THIMBLEWEED PARK NEO-PIXEL ENGINE (1987 CRISP PIXEL ART + 2017 DYNAMIC LIGHTING)
+    // =========================================================================
+    function drawThimbleweedBackground(ctx, bgPreset, timeMs) {
+      const t = (timeMs || Date.now()) / 1000;
+      const bg = bgPreset || 'dock';
+      const px = (x, y, w, h, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      };
+      const drawDitherBand = (y, h, cA, cB) => {
+        px(0, y, 320, h, cA);
+        ctx.fillStyle = cB;
+        for (let yy = y; yy < y + h; yy += 2) {
+          const off = (yy % 4 === 0) ? 0 : 2;
+          for (let xx = off; xx < 320; xx += 4) ctx.fillRect(xx, yy, 2, 1);
+        }
+      };
+      const drawPine = (cx, baseY, h, col) => {
+        ctx.fillStyle = col;
+        for (let i = 0; i < h; i += 2) {
+          const w = Math.max(2, Math.round((i / h) * (h * 0.58)) + ((i % 6 === 0) ? 2 : 0));
+          ctx.fillRect(Math.round(cx - w / 2), Math.round(baseY - h + i), w, 2);
+        }
+      };
+      const drawGlow = (x, y, r, rgba0, rgba1) => {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+        g.addColorStop(0, rgba0);
+        g.addColorStop(0.5, rgba1);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        ctx.restore();
+      };
+      const drawLightCone = (x0, y0, x1, y1, halfW, rgbaTop) => {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, rgbaTop);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 3, y0);
+        ctx.lineTo(x0 + 3, y0);
+        ctx.lineTo(x1 + halfW, y1);
+        ctx.lineTo(x1 - halfW, y1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      ctx.save();
+      const flick = (Math.sin(t * 24) * Math.sin(t * 7.3) > 0.72) ? 0.55 : 1.0;
+
+      if (bg === 'tavern') {
+        // EDMUND HOTEL LOUNGE / QUICKIE PAL NEON DINER (Thimbleweed Park signature!)
+        px(0, 0, 320, 96, '#0c1622');
+        // Retro Teal Striped Pixel Wallpaper
+        for (let x = 0; x < 320; x += 8) px(x, 0, 4, 88, '#101f2f');
+        // Dark Mahogany Wainscoting
+        px(0, 62, 320, 32, '#1d1420');
+        px(0, 61, 320, 2, '#3d2838');
+
+        // Back Diner Window looking out at midnight Pacific NW pines
+        px(16, 16, 66, 42, '#070d18');
+        px(15, 15, 68, 2, '#3b4a5e'); px(15, 58, 68, 2, '#3b4a5e');
+        px(15, 15, 2, 45, '#3b4a5e'); px(81, 15, 2, 45, '#3b4a5e');
+        px(48, 16, 2, 42, '#2a3748');
+        drawPine(28, 56, 24, '#0c1c26'); drawPine(64, 56, 28, '#0c1c26');
+        px(68, 22, 2, 2, '#d8f4ff'); px(26, 24, 1, 1, '#9fd6ff');
+
+        // Vintage Glowing Pixel Jukebox on right
+        px(252, 34, 34, 58, '#1b1128');
+        px(254, 32, 30, 6, '#e04f8a');
+        px(254, 38, 30, 22, '#102438');
+        for (let i = 0; i < 6; i++) {
+          const bh = 4 + Math.round((Math.sin(t * 6 + i * 1.4) * 0.5 + 0.5) * 12);
+          px(257 + i * 4, 58 - bh, 3, bh, i % 2 === 0 ? '#3ef0d0' : '#ff5ea8');
+        }
+        px(256, 66, 26, 18, '#2d1c3c');
+        for (let y = 68; y < 82; y += 3) px(258, y, 22, 1, '#f7c954');
+
+        // Back Bar Counter & Pixel Liquor Shelves
+        px(94, 42, 142, 4, '#2d1d2c');
+        px(94, 56, 142, 4, '#2d1d2c');
+        const bCols = ['#ff5a7a', '#3ae8b0', '#f7c948', '#4cb8ff', '#d66bff', '#ff8c42'];
+        for (let i = 0; i < 12; i++) {
+          const bx = 100 + i * 11;
+          px(bx, 34 + (i % 2), 4, 8 - (i % 2), bCols[i % bCols.length]);
+          px(bx + 1, 32 + (i % 2), 2, 2, '#e2e8f0');
+          px(bx + 2, 48, 4, 8, bCols[(i + 3) % bCols.length]);
+        }
+        // Flickering Pixel Neon Sign "DINER • OPEN"
+        px(114, 10, 100, 18, '#070912');
+        ctx.strokeStyle = flick > 0.7 ? '#ff4da6' : '#8a2356';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(114.5, 10.5, 99, 17);
+        ctx.font = 'bold 7.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = flick > 0.7 ? '#ff94cc' : '#963b69';
+        ctx.fillText('EDMUND DINER', 164, 21.5);
+
+        // Counter & Red Vinyl Diner Stools
+        px(88, 66, 154, 26, '#26182a');
+        px(86, 64, 158, 4, '#4fd1c5');
+        px(86, 68, 158, 2, '#1f5e66');
+        [106, 134, 162, 190, 218].forEach(sx => {
+          px(sx - 1, 80, 3, 14, '#94a3b8');
+          px(sx - 4, 92, 9, 2, '#64748b');
+          px(sx - 5, 76, 11, 5, '#d9264c');
+          px(sx - 4, 76, 9, 2, '#ff6b8b');
+        });
+
+        // Classic Black & Cream Pixel Checkered Diner Floor!
+        for (let row = 0; row < 11; row++) {
+          const y = 92 + row * 5;
+          const tileW = 10 + row * 1.4;
+          const shift = Math.round((row * 5) % tileW);
+          for (let col = -2; col < 34; col++) {
+            const x = Math.round(col * tileW - shift);
+            const isLight = (row + col) % 2 === 0;
+            px(x, y, Math.ceil(tileW), 5, isLight ? '#233142' : '#0f1621');
+          }
+        }
+        // Subtle neon reflection streaks on checkered floor
+        px(122, 98, 82, 4, 'rgba(255, 77, 166, 0.14)');
+        px(252, 96, 34, 16, 'rgba(62, 240, 208, 0.12)');
+
+        // Hanging Retro Pendant Lamps (pixel cords + domes)
+        [104, 216].forEach(lx => {
+          px(lx, 0, 1, 16, '#475569');
+          px(lx - 6, 16, 13, 4, '#1e3a4c');
+          px(lx - 4, 20, 9, 2, '#ffe896');
+          drawLightCone(lx, 21, lx, 126, 44, 'rgba(255, 216, 112, 0.22)');
+          drawGlow(lx, 21, 22, 'rgba(255, 232, 140, 0.45)', 'rgba(255, 176, 66, 0.14)');
+        });
+        drawGlow(164, 19, 44, `rgba(255, 77, 166, ${0.34 * flick})`, `rgba(255, 42, 132, ${0.12 * flick})`);
+        drawGlow(269, 50, 34, 'rgba(62, 240, 208, 0.28)', 'rgba(255, 94, 168, 0.10)');
+
+      } else if (bg === 'cliff') {
+        // THIMBLEWEED RIDGE / COUNTY OVERLOOK (Twin Peaks Pines + Radio Tower!)
+        px(0, 0, 320, 32, '#060a18');
+        drawDitherBand(32, 18, '#0a1428', '#11223d');
+        drawDitherBand(50, 18, '#142a46', '#1e3c5a');
+        px(0, 68, 320, 26, '#1a364e');
+        // Pixel Stars & Crescent Moon
+        [[22,12],[54,18],[92,9],[138,22],[184,11],[236,16],[288,10],[302,26],[164,28]].forEach(([sx, sy], i) => {
+          if (Math.sin(t * 2.5 + i * 1.9) > -0.4) px(sx, sy, 1, 1, '#e0f2fe');
+        });
+        px(248, 14, 10, 10, '#f8fafc'); px(251, 13, 8, 8, '#060a18');
+        // Distant Jagged Mountain Ridge + Blinking Radio Tower!
+        for (let x = 0; x < 320; x += 2) {
+          const mh = 18 + Math.round(Math.sin(x * 0.032) * 10 + Math.cos(x * 0.075) * 6);
+          px(x, 86 - mh, 2, mh, '#0b1826');
+        }
+        // Radio Tower Silhouette + Blinking Red Beacon
+        px(210, 26, 2, 48, '#1e293b');
+        px(206, 44, 10, 1, '#1e293b'); px(204, 58, 14, 1, '#1e293b');
+        const redBlink = Math.sin(t * 3.8) > 0;
+        px(210, 24, 2, 2, redBlink ? '#ff2a4a' : '#551220');
+        if (redBlink) drawGlow(211, 25, 16, 'rgba(255, 42, 74, 0.55)', 'rgba(255, 42, 74, 0.14)');
+        // Towering Pacific NW Pine Forest Silhouettes
+        [14, 34, 52, 74, 262, 282, 304].forEach((tx, i) => drawPine(tx, 96, 36 + (i % 3) * 14, '#07121b'));
+        // Weathered Pixel Stone Overlook Floor & Guardrail
+        px(0, 92, 320, 56, '#1b2634');
+        for (let y = 94; y < 148; y += 6) {
+          px(0, y, 320, 1, '#121a24');
+          for (let x = (y % 12) * 2; x < 320; x += 24) px(x, y, 1, 6, '#121a24');
+        }
+        for (let x = 20; x < 300; x += 26) px(x, 82, 3, 12, '#334155');
+        px(14, 84, 292, 2, '#475569');
+        // Warm Pixel Campfire / Brazier on left
+        px(48, 92, 12, 5, '#3b2416');
+        const fh = 5 + Math.round(Math.sin(t * 14) * 2);
+        px(51, 92 - fh, 6, fh, '#ff7b24'); px(52, 92 - fh + 2, 4, fh - 2, '#ffe066');
+        drawGlow(54, 88, 52, 'rgba(255, 142, 42, 0.45)', 'rgba(255, 86, 24, 0.14)');
+        drawLightCone(252, 18, 160, 138, 68, 'rgba(130, 210, 255, 0.10)');
+
+      } else if (bg === 'desert') {
+        // COUNTY HIGHWAY / DESERT OUTSKIRTS AT DUSK (Neon Roadside + Power Lines!)
+        px(0, 0, 320, 24, '#140b24');
+        drawDitherBand(24, 18, '#281338', '#451c47');
+        drawDitherBand(42, 20, '#6b2848', '#a3423e');
+        drawDitherBand(62, 16, '#c76138', '#df8c46');
+        // Pixel Mesas on Horizon
+        px(0, 68, 72, 22, '#3b1d2c'); px(14, 60, 44, 10, '#3b1d2c');
+        px(214, 66, 106, 24, '#361a29'); px(236, 56, 62, 12, '#361a29');
+        // Roadside Wooden Telegraph Poles & Sagging Pixel Wires
+        [46, 148, 256].forEach(pxX => {
+          px(pxX, 38, 3, 52, '#241420');
+          px(pxX - 7, 42, 17, 2, '#241420');
+        });
+        ctx.strokeStyle = 'rgba(30, 16, 28, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 46); ctx.quadraticCurveTo(23, 52, 46, 43);
+        ctx.quadraticCurveTo(97, 53, 148, 43);
+        ctx.quadraticCurveTo(202, 53, 256, 43);
+        ctx.quadraticCurveTo(288, 51, 320, 45);
+        ctx.stroke();
+        // Cracked Desert Sand & Dusk Highway Floor
+        px(0, 88, 320, 60, '#593228');
+        for (let y = 90; y < 148; y += 4) px(0, y, 320, 1, y % 8 === 0 ? '#6e3f30' : '#4a2921');
+        // Glowing Blue Roadside Motel / Beacon Arrow Sign
+        px(38, 60, 3, 36, '#334155');
+        px(20, 50, 42, 14, '#091422');
+        ctx.strokeStyle = '#38e8ff'; ctx.lineWidth = 1; ctx.strokeRect(20.5, 50.5, 41, 13);
+        ctx.font = 'bold 6px ui-monospace, monospace'; ctx.fillStyle = '#7af4ff'; ctx.textAlign = 'center';
+        ctx.fillText('NEXT 2 MI', 41, 59);
+        drawGlow(41, 57, 38, `rgba(56, 232, 255, ${0.42 * flick})`, 'rgba(56, 189, 248, 0.12)');
+        drawGlow(180, 68, 58, 'rgba(255, 162, 74, 0.28)', 'rgba(255, 96, 52, 0.08)');
+
+      } else if (bg === 'ship') {
+        // PILLOWTRONICS FACTORY / ARENA — Industrial Pixel Steel + 3 Overhead Spotlight Cones!
+        px(0, 0, 320, 92, '#080e16');
+        // Riveted Industrial Pixel Wall Panels
+        for (let x = 0; x < 320; x += 32) {
+          px(x, 0, 1, 92, '#132233');
+          px(x + 2, 16, 2, 2, '#1e364d'); px(x + 28, 16, 2, 2, '#1e364d');
+          px(x + 2, 74, 2, 2, '#1e364d'); px(x + 28, 74, 2, 2, '#1e364d');
+        }
+        // Overhead Steel Truss Girder
+        px(0, 12, 320, 5, '#19293b');
+        for (let x = 0; x < 320; x += 14) px(x, 12, 3, 5, '#253d57');
+        // Warning Hazard Stripe along Baseboard
+        px(0, 86, 320, 6, '#1a202c');
+        for (let x = 0; x < 320; x += 12) px(x, 87, 6, 4, '#d99b1e');
+        // Wet Polished Concrete / Arena Planks Floor
+        px(0, 92, 320, 56, '#111a26');
+        for (let y = 94; y < 148; y += 6) px(0, y, 320, 1, '#1a2838');
+        // 3 Hanging Industrial Floodlights + Dramatic Smooth Volumetric Cones!
+        [64, 160, 256].forEach((lx, i) => {
+          px(lx, 17, 2, 8, '#475569');
+          px(lx - 7, 25, 16, 4, '#334155');
+          px(lx - 5, 29, 12, 2, i === 1 ? '#e0f7ff' : '#ffe89c');
+          drawLightCone(lx, 30, lx, 144, 48, i === 1 ? 'rgba(130, 226, 255, 0.24)' : 'rgba(255, 214, 118, 0.20)');
+          drawGlow(lx, 30, 24, i === 1 ? 'rgba(160, 240, 255, 0.50)' : 'rgba(255, 224, 130, 0.45)', 'rgba(56, 189, 248, 0.12)');
+        });
+
+      } else if (bg === 'beach' || bg === 'jungle') {
+        // THIMBLEWEED COUNTY WOODS / MOONLIT COVE (Pixel Fireflies + Twilight Mist!)
+        px(0, 0, 320, 32, '#070f1c');
+        drawDitherBand(32, 24, '#0c1c2e', '#143044');
+        px(0, 56, 320, 36, '#0d222e');
+        px(250, 14, 12, 12, '#e2f4ff'); px(254, 13, 9, 9, '#070f1c');
+        [18, 42, 72, 112, 210, 248, 286, 308].forEach((tx, i) => drawPine(tx, 94, 42 + (i % 3) * 14, '#07141c'));
+        if (bg === 'beach') {
+          px(0, 78, 320, 20, '#0c2c3f');
+          for (let i = 0; i < 8; i++) px(230 + Math.round(Math.sin(t * 2 + i) * 6), 80 + i * 2, 18 - i, 1, '#58c4dd');
+          px(0, 96, 320, 52, '#3b332c');
+        } else {
+          px(0, 92, 320, 56, '#13241c');
+        }
+        for (let y = 96; y < 148; y += 5) px(0, y, 320, 1, 'rgba(0,0,0,0.16)');
+        // Glowing Floating Fireflies (crisp pixel + soft halo!)
+        for (let f = 0; f < 10; f++) {
+          const fx = 24 + ((f * 33 + Math.sin(t * 0.9 + f) * 14) % 280);
+          const fy = 58 + Math.sin(t * 1.7 + f * 2.1) * 26;
+          px(fx, fy, 1, 1, '#d9ff66');
+          drawGlow(fx, fy, 9, 'rgba(200, 255, 80, 0.45)', 'rgba(120, 255, 100, 0.12)');
+        }
+        drawLightCone(254, 18, 165, 142, 62, 'rgba(125, 220, 255, 0.14)');
+
+      } else {
+        // DEFAULT 'dock': THIMBLEWEED MAIN STREET & MIDNIGHT PIER (Signature Neon Motel + Streetlamps!)
+        px(0, 0, 320, 28, '#070b18');
+        drawDitherBand(28, 18, '#0c162b', '#142642');
+        drawDitherBand(46, 16, '#19314f', '#21405e');
+        // Twinkling Pixel Stars & Moon
+        [[18,10],[48,16],[88,8],[132,19],[176,12],[214,7],[292,14],[306,24]].forEach(([sx, sy], i) => {
+          if (Math.sin(t * 2.2 + i * 1.7) > -0.35) px(sx, sy, 1, 1, '#dff6ff');
+        });
+        px(252, 12, 11, 11, '#f4faff'); px(256, 11, 9, 9, '#070b18');
+
+        // Pine Skyline & Thimbleweed Main Street Buildings in Background!
+        [10, 26, 42, 286, 304].forEach((tx, i) => drawPine(tx, 76, 30 + (i % 2) * 12, '#08141f'));
+        // Building 1: Retro Brick Diner / Motel
+        px(108, 36, 68, 42, '#171d2c');
+        px(106, 34, 72, 3, '#2b3952');
+        for (let wx = 114; wx <= 164; wx += 14) {
+          px(wx, 44, 8, 10, wx === 128 ? '#ffe07d' : '#102436');
+          px(wx, 60, 8, 10, wx === 156 ? '#ff94c2' : '#0f2030');
+        }
+        // Flickering Pixel Neon "MOTEL" Sign!
+        px(116, 20, 44, 12, '#080c16');
+        ctx.strokeStyle = flick > 0.7 ? '#ff4da6' : '#7a204d'; ctx.lineWidth = 1;
+        ctx.strokeRect(116.5, 20.5, 43, 11);
+        ctx.font = 'bold 6.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = flick > 0.7 ? '#ff85c4' : '#80305a';
+        ctx.fillText('MOTEL', 138, 28.5);
+
+        // Building 2: Tube Factory / Warehouse
+        px(184, 44, 58, 34, '#141a26');
+        px(226, 26, 6, 20, '#1e2838'); // chimney
+        for (let wx = 190; wx <= 228; wx += 12) px(wx, 52, 7, 8, '#1b384a');
+
+        // Midnight Harbor Water with Shimmering Pixel Neon Reflections!
+        px(0, 74, 320, 24, '#081828');
+        for (let r = 0; r < 9; r++) {
+          const wy = 76 + r * 2;
+          const shift = Math.round(Math.sin(t * 2.4 + r) * 3);
+          px(122 + shift, wy, 28 - r * 2, 1, 'rgba(255, 77, 166, 0.45)');
+          px(244 - shift, wy, 18 - r, 1, 'rgba(130, 224, 255, 0.38)');
+        }
+
+        // Wet Midnight Wooden Pier Planks
+        px(0, 94, 320, 54, '#1a202c');
+        for (let y = 94; y < 148; y += 5) {
+          px(0, y, 320, 1, '#0e131c');
+          for (let x = ((y * 7) % 36); x < 320; x += 38) px(x, y, 1, 5, '#0e131c');
+        }
+        // Mooring Bollards along pier edge
+        [18, 92, 202, 294].forEach(bx => {
+          px(bx, 88, 6, 10, '#2c3545'); px(bx - 1, 87, 8, 2, '#475569');
+        });
+        // Iconic Thimbleweed Victorian Streetlamp on Left!
+        px(58, 42, 3, 56, '#263242');
+        px(55, 94, 9, 4, '#334155');
+        px(54, 36, 11, 7, '#1b2636');
+        px(56, 38, 7, 4, '#fff1a8');
+        // Real-Time HD Dynamic Lighting: Streetlamp Cone + Motel Neon Glow!
+        drawLightCone(59, 41, 59, 144, 58, 'rgba(255, 224, 128, 0.28)');
+        drawGlow(59, 40, 28, 'rgba(255, 240, 160, 0.62)', 'rgba(255, 182, 72, 0.18)');
+        drawGlow(138, 26, 40, `rgba(255, 77, 166, ${0.42 * flick})`, `rgba(255, 42, 132, ${0.14 * flick})`);
+        drawGlow(256, 18, 32, 'rgba(148, 226, 255, 0.25)', 'rgba(56, 189, 248, 0.08)');
+      }
+
+      // Subtle Drifting Midnight Pixel Mist / Rain Motes (authentic Thimbleweed Park atmosphere!)
+      ctx.fillStyle = bg === 'desert' ? 'rgba(255, 210, 150, 0.22)' : 'rgba(165, 230, 255, 0.20)';
+      for (let i = 0; i < 18; i++) {
+        const mx = Math.round(((i * 59 + t * (10 + (i % 4) * 5)) % 330) - 5);
+        const my = Math.round(((i * 37 + t * (18 + (i % 3) * 8)) % 146));
+        ctx.fillRect(mx, my, 1, bg === 'dock' || bg === 'cliff' ? 3 : 1);
+      }
+
+      // Crisp Neo-Noir Edge Vignette
+      const vig = ctx.createRadialGradient(160, 74, 72, 160, 74, 195);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(0.75, 'rgba(0,0,0,0.16)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, 320, 148);
+      ctx.restore();
+    }
+
     function drawSceneBackground(ctx, scene, timeMs, artStyle) {
       if (scene.bgPreset === 'custom' && scene.bgDataUrl) {
         const img = getCachedImage(scene.bgDataUrl);
@@ -2443,6 +2854,7 @@
       }
       const style = artStyle || 'mi3_hd';
       if (style === 'mi3_hd') drawMi3HdBackground(ctx, scene.bgPreset || 'dock', timeMs);
+      else if (style === 'thimbleweed_neo') drawThimbleweedBackground(ctx, scene.bgPreset || 'dock', timeMs);
       else if (style === 'grim_25d' || style === 'webgl_pbr') drawGrim25dBackground(ctx, scene.bgPreset || 'dock', timeMs);
       else drawBuiltInBackground(ctx, scene.bgPreset || 'dock', timeMs);
     }
@@ -5867,6 +6279,12 @@
         dot = '#a78bfa';
         border = 'rgba(167, 139, 250, 0.55)';
         txtCol = '#ede9fe';
+      } else if (artStyle === 'thimbleweed_neo') {
+        label = 'THIMBLEWEED NEO-PIXEL';
+        dot = '#f472b6';
+        bg = 'rgba(8, 14, 24, 0.82)';
+        border = 'rgba(56, 232, 255, 0.65)';
+        txtCol = '#a5f3fc';
       } else if (artStyle === 'retro_pixel') {
         label = 'VGA 320×148';
         dot = '#34d399';
@@ -6206,6 +6624,235 @@
       ctx.restore();
     }
 
+    // THIMBLEWEED PARK NEO-PIXEL "BIG-HEAD" CHARACTER RENDERER (Ron Gilbert / Gary Winnick style + Dynamic Rim Light!)
+    function drawThimbleweedCharacter(ctx, x, y, scale, facing, walkFrame, talking, cfg, timeMs, sceneBg) {
+      const c = cfg || {};
+      const now = timeMs || Date.now();
+      const bodyType = c.bodyType || 'normal';
+      const isGhost = bodyType === 'ghost';
+      const isCalavera = bodyType === 'calavera';
+      const sx = bodyType === 'stocky' ? 1.12 : (bodyType === 'small' ? 0.88 : 1.0);
+      const sy = bodyType === 'tall' ? 1.08 : (bodyType === 'small' ? 0.86 : 1.0);
+      const step = (walkFrame || 0) % 4;
+      const legL = step === 1 ? -2 : step === 3 ? 2 : 0;
+      const legR = -legL;
+      const bob = (step === 1 || step === 3) ? -1 : 0;
+      const ghostBob = isGhost ? Math.round(Math.sin(now / 260) * 2) - 2 : 0;
+      const by = bob + ghostBob;
+
+      const skin = isGhost ? '#7cf7b8' : (isCalavera ? '#f5efe0' : (c.skinColor || '#f2c6a0'));
+      const hair = c.hairColor || '#f2c94c';
+      const hatCol = c.hatColor || '#1c2432';
+      const prim = c.primaryColor || '#2b5ea8';
+      const sec = c.secondaryColor || '#f2efe9';
+      const pants = c.pantsColor || '#1e2436';
+      const outfit = c.outfitStyle || 'pirate';
+      const hairStyle = c.hairStyle || 'ponytail';
+      const hatStyle = c.hatStyle || 'none';
+      const faceExtra = c.faceExtra || 'none';
+      const prop = c.prop || 'none';
+      const outCol = '#090b12';
+
+      const px = (rx, ry, rw, rh, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
+      };
+
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale((facing >= 0 ? 1 : -1) * scale * sx, scale * sy);
+
+      // Soft HD Ground Contact Shadow (2017 lighting over crisp 1987 pixels!)
+      const shG = ctx.createRadialGradient(1, 0, 1, 1, 0, 9.5);
+      shG.addColorStop(0, isGhost ? 'rgba(80,255,175,0.34)' : 'rgba(0,0,0,0.55)');
+      shG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shG;
+      ctx.fillRect(-9, -3, 20, 6);
+
+      if (isGhost) ctx.globalAlpha = 0.86;
+
+      // 1. LEGS & BOOTS (1px outline + crisp pixel stride)
+      px(-5 + legL, -10, 5, 10, outCol);
+      px(0 + legR, -10, 5, 10, outCol);
+      px(-4 + legL, -10, 3, 6, pants);
+      px(1 + legR, -10, 3, 6, pants);
+      px(-4 + legL, -4, 4, 3, '#1e161c'); // left shoe
+      px(1 + legR, -4, 4, 3, '#1e161c');  // right shoe
+      px(-3 + legL, -4, 2, 1, '#475569'); // shoe glint
+      px(2 + legR, -4, 2, 1, '#475569');
+
+      // 2. SLENDER NEO-PIXEL TORSO / TRENCHCOAT / OUTFIT
+      const armL = step === 1 ? 1 : step === 3 ? -1 : 0;
+      const armR = -armL;
+      // Back arm
+      px(-7, -20 + by + armL, 3, 9, outCol);
+      px(-6, -19 + by + armL, 2, 6, outfit === 'vest' ? sec : prim);
+      px(-6, -13 + by + armL, 2, 2, skin);
+
+      // Torso outline + fill
+      px(-5, -21 + by, 10, 12, outCol);
+      if (outfit === 'robe') {
+        px(-4, -20 + by, 8, 13, prim);
+        px(-1, -20 + by, 2, 12, sec);
+      } else if (outfit === 'armor') {
+        px(-4, -20 + by, 8, 10, '#8a99ad');
+        px(-3, -19 + by, 6, 3, '#cbd5e1');
+        px(-4, -14 + by, 8, 2, prim);
+      } else if (outfit === 'suit_checkered') {
+        px(-4, -20 + by, 8, 10, prim);
+        for (let cy = -20; cy < -10; cy += 2) px(-4 + ((cy & 2) ? 2 : 0), cy + by, 2, 2, sec);
+        px(0, -19 + by, 2, 7, '#e11d48'); // bright tie
+      } else {
+        // Classic Thimbleweed Detective Coat / Pirate Coat
+        px(-4, -20 + by, 8, 10, prim);
+        px(-1, -20 + by, 3, 9, sec); // shirt/lapel front
+        px(0, -19 + by, 1, 6, outfit === 'coat' ? '#f59e0b' : prim); // tie/buttons
+        px(-4, -13 + by, 8, 2, '#2d1c16'); // belt
+        px(0, -13 + by, 2, 2, '#facc15');  // brass buckle
+      }
+      // Front arm
+      px(4, -20 + by + armR, 3, 9, outCol);
+      px(4, -19 + by + armR, 2, 6, prim);
+      px(4, -13 + by + armR, 2, 2, skin);
+
+      // 3. SIGNATURE THIMBLEWEED PARK "BIG-HEAD" (12×12 expressive pixel head!)
+      px(-6, -34 + by, 12, 13, outCol);
+      px(-5, -33 + by, 10, 11, skin);
+      // Chunky protruding pixel nose
+      px(5, -28 + by, 2, 3, outCol);
+      px(4, -28 + by, 2, 2, skin);
+      // Ear on back of head
+      px(-6, -28 + by, 2, 3, skin);
+
+      // Expressive Blinking Big-Head Pixel Eyes!
+      const blinking = (Math.floor(now / 170) % 24) === 0;
+      if (isCalavera) {
+        px(-1, -30 + by, 3, 3, '#120d16');
+        px(3, -30 + by, 2, 3, '#120d16');
+        px(0, -29 + by, 1, 1, '#facc15');
+        px(3, -29 + by, 1, 1, '#facc15');
+      } else if (!blinking) {
+        px(-1, -30 + by, 3, 3, '#ffffff');
+        px(3, -30 + by, 2, 3, '#ffffff');
+        px(1, -29 + by, 1, 2, '#0d111a');
+        px(4, -29 + by, 1, 2, '#0d111a');
+      } else {
+        px(-1, -29 + by, 3, 1, '#1e1824');
+        px(3, -29 + by, 2, 1, '#1e1824');
+      }
+
+      // Expressive Talking Pixel Mouth
+      if (talking && Math.floor(now / 115) % 2 === 0) {
+        px(0, -25 + by, 4, 2, '#4a121b');
+        px(1, -25 + by, 2, 1, '#fca5a5');
+      } else if (isCalavera) {
+        px(-1, -25 + by, 5, 2, '#1c1524');
+        px(0, -25 + by, 1, 2, '#f5efe0'); px(2, -25 + by, 1, 2, '#f5efe0');
+      } else {
+        px(1, -25 + by, 3, 1, '#7c3f35');
+      }
+
+      // 4. CHUNKY NEO-PIXEL HAIR
+      if (hairStyle !== 'bald') {
+        px(-6, -35 + by, 12, 4, outCol);
+        px(-5, -34 + by, 10, 3, hair);
+        if (hairStyle === 'ponytail') {
+          px(-7, -32 + by, 2, 6, hair);
+        } else if (hairStyle === 'long') {
+          px(-6, -32 + by, 3, 11, hair);
+        } else if (hairStyle === 'spiky') {
+          px(-4, -37 + by, 2, 3, hair); px(0, -38 + by, 2, 4, hair); px(3, -36 + by, 2, 2, hair);
+        } else if (hairStyle === 'mohawk') {
+          px(-1, -38 + by, 4, 5, hair);
+        } else if (hairStyle === 'bob') {
+          px(-6, -32 + by, 3, 8, hair); px(4, -32 + by, 2, 4, hair);
+        } else if (hairStyle === 'curly') {
+          px(-6, -35 + by, 12, 5, hair);
+        }
+      }
+
+      // 5. FACE EXTRAS (Beard / Mustache / Glasses / Eyepatch)
+      if (faceExtra === 'beard_full' || faceExtra === 'beard_long') {
+        px(-3, -26 + by, 8, faceExtra === 'beard_long' ? 9 : 5, hair);
+      } else if (faceExtra === 'mustache') {
+        px(0, -26 + by, 5, 2, hair);
+      } else if (faceExtra === 'goatee') {
+        px(1, -24 + by, 3, 3, hair);
+      } else if (faceExtra === 'eyepatch') {
+        px(-5, -30 + by, 10, 1, '#090b12');
+        px(2, -31 + by, 3, 4, '#090b12');
+      } else if (faceExtra === 'glasses') {
+        px(-2, -31 + by, 4, 4, '#0f172a'); px(2, -31 + by, 4, 4, '#0f172a');
+        px(-1, -30 + by, 2, 2, '#67e8f9'); px(3, -30 + by, 2, 2, '#67e8f9');
+      }
+
+      // 6. HATS (Detective Fedora / Tricorn / Voodoo / Hood / Helmet / Bandana)
+      if (hatStyle === 'tricorn' || hatStyle === 'captain_plume') {
+        px(-8, -35 + by, 16, 3, outCol);
+        px(-7, -34 + by, 14, 2, hatCol);
+        px(-5, -38 + by, 10, 4, hatCol);
+        px(-5, -35 + by, 10, 1, '#facc15');
+        if (hatStyle === 'captain_plume') px(-7, -41 + by, 3, 5, '#e11d48');
+      } else if (hatStyle === 'voodoo') {
+        px(-7, -35 + by, 14, 2, hatCol);
+        px(-4, -42 + by, 8, 7, hatCol);
+        px(-4, -37 + by, 8, 2, '#facc15');
+      } else if (hatStyle === 'hood') {
+        px(-7, -35 + by, 13, 13, hatCol);
+        px(-4, -32 + by, 9, 9, skin);
+      } else if (hatStyle === 'crown') {
+        px(-5, -38 + by, 10, 4, '#facc15');
+        px(-4, -39 + by, 2, 2, '#fef08a'); px(0, -40 + by, 2, 3, '#fef08a'); px(3, -39 + by, 2, 2, '#fef08a');
+      } else if (hatStyle === 'helmet') {
+        px(-6, -36 + by, 12, 6, '#94a3b8');
+        px(-5, -35 + by, 10, 2, '#e2e8f0');
+      } else if (hatStyle === 'straw') {
+        px(-8, -34 + by, 16, 2, '#eab308');
+        px(-5, -37 + by, 10, 3, '#eab308');
+        px(-5, -35 + by, 10, 1, '#dc2626');
+      } else if (hatStyle === 'bandana') {
+        px(-6, -34 + by, 12, 3, hatCol);
+        px(-8, -32 + by, 3, 3, hatCol);
+      }
+
+      // 7. PROPS
+      if (prop === 'cutlass') {
+        px(6, -15 + by + armR, 2, 3, '#f59e0b');
+        px(7, -18 + by + armR, 7, 2, '#e2e8f0');
+      } else if (prop === 'staff') {
+        px(6, -32 + by, 2, 30, '#6b3e26');
+        px(5, -35 + by, 4, 4, '#fde047');
+      } else if (prop === 'lantern') {
+        px(6, -13 + by + armR, 4, 5, '#fde047');
+        px(6, -14 + by + armR, 4, 1, '#334155');
+      } else if (prop === 'mug') {
+        px(6, -15 + by + armR, 4, 4, '#92400e');
+        px(6, -16 + by + armR, 4, 1, '#fef3c7');
+      } else if (prop === 'parrot') {
+        px(-8, -26 + by, 4, 5, '#ef4444');
+        px(-5, -25 + by, 2, 2, '#facc15');
+      }
+
+      // 8. THIMBLEWEED PARK REAL-TIME DYNAMIC LIGHTING RIM OVER PIXEL CHARACTER!
+      const bg = sceneBg || 'dock';
+      const rimCol = bg === 'tavern' ? 'rgba(255, 110, 185, 0.38)'
+        : (bg === 'desert' ? 'rgba(72, 226, 255, 0.36)'
+        : (bg === 'ship' ? 'rgba(130, 224, 255, 0.36)' : 'rgba(255, 218, 120, 0.36)'));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = rimCol;
+      ctx.fillRect(-5, -33 + by, 1.4, 11);
+      ctx.fillRect(-4, -20 + by, 1.4, 10);
+      if (prop === 'lantern' || prop === 'staff') {
+        const lg = ctx.createRadialGradient(7, -12 + by, 1, 7, -12 + by, 14);
+        lg.addColorStop(0, 'rgba(255, 224, 110, 0.48)');
+        lg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(-7, -26 + by, 28, 28);
+      }
+
+      ctx.restore();
+    }
+
     function renderCharacterToDataUrl(cfg, artStyle) {
       const style = artStyle || (typeof project !== 'undefined' && project?.meta?.artStyle) || 'webgl_pbr';
       const c = document.createElement('canvas');
@@ -6215,6 +6862,12 @@
         ctx.imageSmoothingEnabled = false;
         ctx.clearRect(0, 0, 24, 36);
         drawCustomCharacterSprite(ctx, 12, 34, 0.84, 1, 0, false, cfg, 0);
+      } else if (style === 'thimbleweed_neo') {
+        c.width = 48; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, 48, 64);
+        drawThimbleweedCharacter(ctx, 24, 58, 1.42, 1, 0, false, cfg, 0, 'dock');
       } else if (style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok) {
         c.width = 64; c.height = 96;
         const ctx = c.getContext('2d');
@@ -6239,6 +6892,10 @@
       const style = artStyle || 'retro_pixel';
       if (style === 'mi3_hd') {
         drawMi3HdCharacter(ctx, x, y, scale, facing, walkFrame, talking, resolveHeroCharCfg(heroCfg), Date.now());
+        return;
+      }
+      if (style === 'thimbleweed_neo') {
+        drawThimbleweedCharacter(ctx, x, y, scale, facing, walkFrame, talking, resolveHeroCharCfg(heroCfg), Date.now(), sceneBg);
         return;
       }
       if (style === 'grim_25d' || style === 'webgl_pbr') {
@@ -6325,6 +6982,10 @@
       const style = artStyle || 'retro_pixel';
       if (style === 'mi3_hd') {
         drawMi3HdCharacter(ctx, x, y, scale, facing, 0, talking, resolveNpcCharCfg(preset, charConfig), timeMs);
+        return;
+      }
+      if (style === 'thimbleweed_neo') {
+        drawThimbleweedCharacter(ctx, x, y, scale, facing, 0, talking, resolveNpcCharCfg(preset, charConfig), timeMs, sceneBg);
         return;
       }
       if (style === 'grim_25d' || style === 'webgl_pbr') {
@@ -6990,7 +7651,7 @@
     }
 
     function setArtStyle(style) {
-      if (!['webgl_pbr', 'mi3_hd', 'grim_25d', 'retro_pixel'].includes(style)) style = 'webgl_pbr';
+      if (!['webgl_pbr', 'mi3_hd', 'grim_25d', 'thimbleweed_neo', 'retro_pixel'].includes(style)) style = 'webgl_pbr';
       if (!project.meta) project.meta = {};
       project.meta.artStyle = style;
       saveProject();
@@ -6998,6 +7659,8 @@
       if (appMode === 'editor') {
         if (editorTab === 'scenes') renderEditorCanvas();
         if (editorTab === 'characters') { renderCharGenCastList(); renderCharGenPreview(); }
+      } else if (playState) {
+        updateTwpHeroCard();
       }
       if (style === 'webgl_pbr') {
         const ok = typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
@@ -7013,6 +7676,7 @@
       const labels = {
         grim_25d: '💀 2.5D Remastered — Grim Fandango (Canvas 2D)',
         mi3_hd: '🎨 Peint HD — Monkey Island 3',
+        thimbleweed_neo: '🕵️ Neo-Pixel HD — Thimbleweed Park (Pixel Art + Lumières)',
         retro_pixel: '🕹 Rétro VGA — Pixel Art'
       };
       showToast(`Moteur graphique : ${labels[style]}`);
@@ -9656,6 +10320,8 @@
 
         if (style === 'mi3_hd') {
           drawMi3HdCharacter(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
+        } else if (style === 'thimbleweed_neo') {
+          drawThimbleweedCharacter(ctx, 80, 96, 1.85, charGen.facing, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');
         } else if (style === 'grim_25d' || style === 'webgl_pbr') {
           drawGrim3dCharacter(ctx, 80, 96, 1.85, yaw, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');
         } else {
@@ -9953,12 +10619,37 @@
     let mi3ExitHoldTimer = null;
 
     function getUiStyle() {
-      return project?.meta?.uiStyle === 'classic' ? 'classic' : 'mi3';
+      const s = project?.meta?.uiStyle;
+      if (s === 'classic' || s === 'thimbleweed') return s;
+      return 'mi3';
+    }
+
+    function resolveTwpSmartVerb(hs) {
+      if (!hs) return null;
+      if (hs.type === 'npc') return 'talk';
+      if (hs.type === 'exit') return 'open';
+      const rules = hs.interactions || [];
+      for (const vid of ['pick', 'open', 'use', 'push', 'pull', 'look']) {
+        if (rules.some(r => r.verb === vid && !r.itemId && checkFlagCond(r.condFlag))) return vid;
+      }
+      return 'look';
+    }
+
+    function updateTwpHeroCard() {
+      const img = document.getElementById('twp-hero-portrait');
+      const nameEl = document.getElementById('twp-hero-name');
+      if (!img || !nameEl) return;
+      const cfg = resolveHeroCharCfg(project.hero);
+      const artStyle = getArtStyle();
+      img.src = renderCharacterToDataUrl(cfg, artStyle === 'webgl_pbr' ? 'thimbleweed_neo' : artStyle);
+      nameEl.textContent = (project.hero?.name || 'AGENT').slice(0, 14);
     }
 
     function switchPlayUiStyle(style) {
-      project.meta.uiStyle = style === 'classic' ? 'classic' : 'mi3';
+      project.meta.uiStyle = (style === 'classic' || style === 'thimbleweed') ? style : 'mi3';
       saveProject();
+      const setSel = document.getElementById('set-ui-style');
+      if (setSel) setSel.value = project.meta.uiStyle;
       if (playState) {
         closeMi3Coin();
         closeMi3Chest();
@@ -9973,23 +10664,45 @@
     }
 
     function applyPlayUiStyleChrome() {
-      const isMi3 = getUiStyle() === 'mi3';
+      const uiStyle = getUiStyle();
+      const isMi3 = uiStyle === 'mi3';
+      const isTwp = uiStyle === 'thimbleweed';
       const quickSel = document.getElementById('play-ui-style-quick');
-      if (quickSel) quickSel.value = isMi3 ? 'mi3' : 'classic';
+      if (quickSel) quickSel.value = uiStyle;
       syncArtStyleSelectors();
       const hud = document.getElementById('mi3-hud');
       const classic = document.getElementById('classic-scumm-chrome');
+      const invWrap = document.getElementById('play-inv-wrap');
+      const invTitle = document.getElementById('play-inv-title');
+      const twpCard = document.getElementById('twp-hero-card');
       const hint = document.getElementById('play-controls-hint');
       const cab = document.getElementById('play-cabinet');
       if (hud) hud.classList.toggle('hidden', !isMi3);
-      if (classic) classic.classList.toggle('hidden', isMi3);
+      if (classic) {
+        classic.classList.toggle('hidden', isMi3);
+        classic.classList.toggle('twp-chrome', isTwp);
+      }
+      if (invWrap) {
+        invWrap.classList.toggle('md:col-span-7', !isTwp);
+        invWrap.classList.toggle('md:col-span-5', isTwp);
+      }
+      if (invTitle) {
+        invTitle.textContent = isTwp ? 'PIÈCES À CONVICTION / INVENTAIRE' : 'INVENTAIRE';
+        invTitle.style.color = isTwp ? '#4fd1c5' : '';
+      }
+      if (twpCard) {
+        twpCard.classList.toggle('hidden', !isTwp);
+        if (isTwp) updateTwpHeroCard();
+      }
       if (cab) {
-        cab.style.borderColor = isMi3 ? '#6b4c24' : '#3b2f52';
+        cab.style.borderColor = isMi3 ? '#6b4c24' : (isTwp ? '#1f4e63' : '#3b2f52');
       }
       if (hint) {
         hint.textContent = isMi3
           ? "Clic sur objet = Pièce d'or (👁 / ✋ / 💀) · Clic droit ou I = Coffre"
-          : "Clic droit = action rapide · Clic gauche = marcher / agir";
+          : (isTwp
+            ? "Grille 9 verbes Thimbleweed · Clic droit = verbe intelligent surligné"
+            : "Clic droit = action rapide · Clic gauche = marcher / agir");
       }
     }
 
@@ -10360,12 +11073,24 @@
       updatePlaySentence();
     }
 
-    // --- CLASSIC SCUMM RENDERERS (FOR CLASSIC MODE + SHARED INVENTORY SYNC) ---
+    // --- CLASSIC & THIMBLEWEED PARK SCUMM RENDERERS ---
     function renderPlayVerbs() {
       const grid = document.getElementById('play-verbs-grid');
       if (!grid) return;
+      const isTwp = getUiStyle() === 'thimbleweed';
+      const smartId = (isTwp && !playState.selectedVerb && playState.hoveredTarget)
+        ? resolveTwpSmartVerb(playState.hoveredTarget)
+        : null;
       grid.innerHTML = project.verbs.map(v => {
         const active = playState.selectedVerb === v.id;
+        const isSmart = !active && smartId === v.id;
+        if (isTwp) {
+          return `
+            <button type="button" onclick="selectPlayVerb('${v.id}')"
+              class="twp-verb-btn px-2 py-1.5 rounded text-xs font-bold ${active ? 'twp-active' : (isSmart ? 'twp-smart' : '')}">
+              ${escHtml(v.label)}
+            </button>`;
+        }
         return `
           <button type="button" onclick="selectPlayVerb('${v.id}')"
             class="scumm-verb-btn px-2 py-1.5 rounded text-xs sm:text-sm font-bold border ${active ? 'bg-[#3b2966] text-[#ffe27a] border-[#ffe27a]' : 'bg-[#171329] text-[#5ce1a0] border-[#2c2447] hover:bg-[#231d3d] hover:text-[#a8ffcf]'}">
@@ -10379,9 +11104,12 @@
       const grid = document.getElementById('play-inventory-grid');
       const countEl = document.getElementById('play-inv-count');
       if (!grid || !countEl) return;
+      const isTwp = getUiStyle() === 'thimbleweed';
       countEl.textContent = `${playState.inventory.length} objet${playState.inventory.length > 1 ? 's' : ''}`;
       if (playState.inventory.length === 0) {
-        grid.innerHTML = '<div class="col-span-full flex items-center justify-center text-xs font-mono text-[#5e5682] border border-dashed border-[#272142] rounded min-h-[72px]">Poches vides</div>';
+        grid.innerHTML = isTwp
+          ? '<div class="col-span-full flex items-center justify-center text-xs font-mono text-[#3e6b80] border border-dashed border-[#173242] rounded min-h-[72px]">Aucun indice</div>'
+          : '<div class="col-span-full flex items-center justify-center text-xs font-mono text-[#5e5682] border border-dashed border-[#272142] rounded min-h-[72px]">Poches vides</div>';
         return;
       }
       grid.innerHTML = playState.inventory.map(itemId => {
@@ -10389,15 +11117,19 @@
         if (!it) return '';
         const sel = playState.selectedItem === itemId;
         const url = renderItemIconDataUrl(it.icon, it.customIcon);
+        const cls = isTwp
+          ? `twp-inv-slot flex flex-col items-center justify-center p-1.5 rounded text-center ${sel ? 'twp-selected' : ''}`
+          : `flex flex-col items-center justify-center p-1.5 rounded border text-center transition-colors ${sel ? 'bg-[#3b2966] border-[#ffe27a]' : 'bg-[#151226] border-[#2b2345] hover:bg-[#221c3b]'}`;
         return `
           <button type="button"
             onclick="clickPlayInventoryItem('${itemId}')"
+            oncontextmenu="event.preventDefault(); playState.selectedVerb='look'; clickPlayInventoryItem('${itemId}');"
             onmouseenter="hoverPlayInventoryItem('${itemId}')"
             onmouseleave="hoverPlayInventoryItem(null)"
-            class="flex flex-col items-center justify-center p-1.5 rounded border text-center transition-colors ${sel ? 'bg-[#3b2966] border-[#ffe27a]' : 'bg-[#151226] border-[#2b2345] hover:bg-[#221c3b]'}"
-            title="${escHtml(it.name)}">
+            class="${cls}"
+            title="${escHtml(it.name)}${isTwp ? ' (Clic droit = Examiner)' : ''}">
             <img src="${url}" alt="${escHtml(it.name)}" class="w-7 h-7 pixelated mb-1" />
-            <span class="text-[11px] font-mono leading-tight text-[#e5e0ff] truncate w-full">${escHtml(it.name)}</span>
+            <span class="text-[11px] font-mono leading-tight ${isTwp ? 'text-[#c2f5ff]' : 'text-[#e5e0ff]'} truncate w-full">${escHtml(it.name)}</span>
           </button>`;
       }).join('');
     }
@@ -10478,6 +11210,7 @@
       if (!playState) return;
       const selIt = project.items.find(i => i.id === playState.selectedItem);
       const hovHs = playState.hoveredTarget;
+      const isTwp = getUiStyle() === 'thimbleweed';
 
       // MI3 floating caption
       const cap = document.getElementById('mi3-hover-caption');
@@ -10499,7 +11232,10 @@
         }
       }
 
-      // Classic MI1-2 sentence bar
+      // Refresh Thimbleweed Park contextual smart verb highlight in 3x3 grid!
+      if (isTwp) renderPlayVerbs();
+
+      // Classic & Thimbleweed sentence bar
       const bar = document.getElementById('play-sentence-bar');
       if (!bar) return;
       const vObj = project.verbs.find(v => v.id === playState.selectedVerb);
@@ -10507,9 +11243,18 @@
 
       let text = '';
       if (!vObj) {
-        if (hovHs) text = `Aller vers ${hovHs.name}`;
-        else if (hovIt) text = `Examiner / Utiliser ${hovIt.name}`;
-        else text = 'Aller vers...';
+        if (hovHs) {
+          if (isTwp) {
+            const smartV = resolveTwpSmartVerb(hovHs);
+            text = `Aller vers ${hovHs.name}  ·  [Clic droit : ${getVerbLabel(smartV)}]`;
+          } else {
+            text = `Aller vers ${hovHs.name}`;
+          }
+        } else if (hovIt) {
+          text = isTwp ? `Utiliser ${hovIt.name}  ·  [Clic droit : Examiner]` : `Examiner / Utiliser ${hovIt.name}`;
+        } else {
+          text = isTwp ? 'Aller vers...' : 'Aller vers...';
+        }
       } else {
         text = vObj.label;
         if (selIt) {
@@ -10792,7 +11537,9 @@
         if (playState.busy) return;
         const hs = playState.hoveredTarget;
         if (!hs) return;
-        const smartVerb = hs.type === 'npc' ? 'talk' : hs.type === 'exit' ? 'open' : 'look';
+        const smartVerb = getUiStyle() === 'thimbleweed'
+          ? resolveTwpSmartVerb(hs)
+          : (hs.type === 'npc' ? 'talk' : hs.type === 'exit' ? 'open' : 'look');
         executeInteraction(hs, smartVerb, '');
       });
 
@@ -10850,7 +11597,7 @@
           return;
         }
 
-        // CLASSIC MI1-2 INTERACTION FLOW
+        // CLASSIC MI1-2 & THIMBLEWEED PARK 9-VERB INTERACTION FLOW
         if (hs && (playState.selectedVerb || hs.type === 'exit')) {
           const verb = playState.selectedVerb || (hs.type === 'exit' ? 'open' : 'look');
           executeInteraction(hs, verb, playState.selectedItem || '');
@@ -10886,7 +11633,7 @@
 
     function drawSpeechText(ctx, sp, artStyle) {
       ctx.save();
-      const isPixel = artStyle === 'retro_pixel';
+      const isPixel = artStyle === 'retro_pixel' || artStyle === 'thimbleweed_neo';
       ctx.font = isPixel ? 'bold 7px monospace' : 'bold 7.4px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'center';
       const words = sp.text.split(' ');
@@ -11898,7 +12645,9 @@
 <script>
 const GAME_W=320,GAME_H=148;
 const project=${safeJson};
-const IS_MI3=(project.meta?.uiStyle||'mi3')!=='classic';
+const UI_STYLE=project.meta?.uiStyle||'mi3';
+const IS_MI3=UI_STYLE==='mi3';
+const IS_TWP=UI_STYLE==='thimbleweed';
 const ART_STYLE=project.meta?.artStyle||'webgl_pbr';
 const imgCache=new Map();
 ${syncCanvasResolution.toString()}
@@ -11911,11 +12660,13 @@ ${calcScaleForY.toString()}
 ${drawBuiltInBackground.toString()}
 ${drawMi3HdBackground.toString()}
 ${drawGrim25dBackground.toString()}
+${drawThimbleweedBackground.toString()}
 ${drawSceneBackground.toString()}
 ${resolveHeroCharCfg.toString()}
 ${resolveNpcCharCfg.toString()}
 ${drawMi3HdCharacter.toString()}
 ${drawGrim3dCharacter.toString()}
+${drawThimbleweedCharacter.toString()}
 ${createHappyMonkeyWebGLEngine.toString()}
 const HM_WEBGL=createHappyMonkeyWebGLEngine();
 ${drawCustomCharacterSprite.toString()}
@@ -11939,6 +12690,7 @@ function initGame(){
   project.scenes.forEach(s=>s.hotspots.forEach(h=>S.vis[h.id]=h.visible!==false));
   document.getElementById('hud').style.display=IS_MI3?'flex':'none';
   document.getElementById('classic').style.display=IS_MI3?'none':'block';
+  if(IS_TWP){const st=document.getElementById('sent'),ui=document.getElementById('ui');if(st){st.style.background='#04080e';st.style.color='#67f0ff';st.style.borderColor='#1c4a5e';}if(ui)ui.style.background='#060a10';}
   document.getElementById('vic').style.display='none';
   document.getElementById('mdlg').style.display='none';
   clsCoin();clsChest();drawUI();
