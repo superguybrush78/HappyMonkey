@@ -283,6 +283,7 @@
                 <select id="sel-scene-bg" onchange="updateSceneBgPreset(this.value)" class="px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
                   <option value="dock">Le Quai de Mêlée (Nuit)</option>
                   <option value="tavern">Le Scumm Bar (Taverne)</option>
+                  <option value="desert">Dunes d'Arrakis (Désert SF)</option>
                   <option value="cliff">La Falaise du Guet</option>
                   <option value="beach">Plage des Naufragés</option>
                   <option value="jungle">Jungle Vaudou</option>
@@ -564,6 +565,7 @@
                   <select id="chargen-backdrop" onchange="charGenSetBackdrop(this.value)" class="px-1.5 py-1 rounded text-[11px] bg-[var(--background)] border border-[var(--border)]" title="Décor d'aperçu">
                     <option value="tavern">🍺 Scumm Bar</option>
                     <option value="dock">⚓ Quai</option>
+                    <option value="desert">🏜 Désert SF</option>
                     <option value="beach">🌴 Plage</option>
                     <option value="cliff">🌋 Falaise</option>
                     <option value="ship">⛵ Navire</option>
@@ -989,6 +991,7 @@
               <select id="np-backdrop" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
                 <option value="dock">⚓ Port / Quai</option>
                 <option value="tavern">🍺 Bar / Club Art Déco</option>
+                <option value="desert">🏜 Désert / Dunes (SF)</option>
                 <option value="beach">🌴 Plage / Crique</option>
                 <option value="cliff">🌋 Falaise côtière</option>
                 <option value="ship">⛵ Pont de navire</option>
@@ -2367,9 +2370,10 @@
       } else {
         // === CLIFF / BEACH / SHIP — ATMOSPHERIC CINEMATIC 2.5D ===
         const palMap = {
-          cliff: { s0: '#070918', s1: '#1b1636', f0: '#211c33', f1: '#0c0a14', glow: 'rgba(45,212,191,0.22)', acc: '#f59e0b' },
-          beach: { s0: '#160d1c', s1: '#4a2626', f0: '#5e3d28', f1: '#21130e', glow: 'rgba(251,191,36,0.26)', acc: '#fb923c' },
-          ship:  { s0: '#040814', s1: '#10243d', f0: '#302018', f1: '#120b08', glow: 'rgba(251,191,36,0.20)', acc: '#d97706' }
+          cliff:  { s0: '#070918', s1: '#1b1636', f0: '#211c33', f1: '#0c0a14', glow: 'rgba(45,212,191,0.22)', acc: '#f59e0b' },
+          desert: { s0: '#241008', s1: '#7c3818', f0: '#9a5a2a', f1: '#3b1f10', glow: 'rgba(255,186,78,0.38)', acc: '#f59e0b' },
+          beach:  { s0: '#160d1c', s1: '#4a2626', f0: '#5e3d28', f1: '#21130e', glow: 'rgba(251,191,36,0.26)', acc: '#fb923c' },
+          ship:   { s0: '#040814', s1: '#10243d', f0: '#302018', f1: '#120b08', glow: 'rgba(251,191,36,0.20)', acc: '#d97706' }
         };
         const p = palMap[bgId] || palMap.cliff;
         const sky = ctx.createLinearGradient(0, 0, 0, 104);
@@ -3800,6 +3804,12 @@
                 floorShadow = min(floorShadow, mix(0.24, 1.0, min(ao, mix(0.45, 1.0, csh))));
               }
             }
+            if (uTexParams.w > 1.5) {
+              float sa = clamp((1.0 - floorShadow) * 0.78, 0.0, 0.72);
+              if (sa < 0.01) discard;
+              gl_FragColor = vec4(0.02, 0.01, 0.03, sa);
+              return;
+            }
           }
 
           // Directional Key Light
@@ -4465,7 +4475,7 @@
         try {
           const cv = document.createElement('canvas');
           cv.width = 960; cv.height = 444;
-          const opts = { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true };
+          const opts = { antialias: true, alpha: true, premultipliedAlpha: false, depth: true, preserveDrawingBuffer: true };
           const gl = cv.getContext('webgl', opts) || cv.getContext('experimental-webgl', opts);
           if (!gl) return false;
           state.canvas = cv;
@@ -4544,7 +4554,7 @@
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, texObj || state.textures.white);
         gl.uniform1i(L.uTex, 0);
-        gl.uniform4f(L.uTexParams, texObj ? 1 : 0, opts.uvX || 1, opts.uvY || 1, opts.receiveShadows ? 1 : 0);
+        gl.uniform4f(L.uTexParams, texObj ? 1 : 0, opts.uvX || 1, opts.uvY || 1, opts.shadowOnly ? 2 : (opts.receiveShadows ? 1 : 0));
 
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
         gl.enableVertexAttribArray(L.aPos);
@@ -5198,6 +5208,20 @@
             ],
             reflective: false, floorAlpha: 1.0
           };
+        } else if (bgId === 'desert') {
+          cfg = {
+            clear: [0.34, 0.17, 0.08],
+            fog: [0.46, 0.24, 0.12, 0.036],
+            ambTop: [0.42, 0.26, 0.16], ambBot: [0.24, 0.15, 0.08],
+            sunDir: [-0.52, 0.56, 0.64], sunCol: [2.35, 1.62, 0.92],
+            pts: [
+              { pos: [-5.6, 2.2, -2.2], col: [0.45 * flick1, 1.45 * flick1, 2.4 * flick1], rad: 7.5 }, // Fremen Blue Moisture Beacon
+              { pos: [5.4, 2.2, -2.0], col: [2.4 * flick2, 1.42 * flick2, 0.58 * flick2], rad: 8.5 },  // Warm Desert Bounce
+              { pos: [0, 3.0, 4.2], col: [1.15, 0.72, 0.36], rad: 10.0 },                              // Golden Rim Fill
+              { pos: [0, 0, 0], col: [0, 0, 0], rad: 0 }
+            ],
+            reflective: false, floorAlpha: 1.0
+          };
         } else if (bgId === 'beach') {
           cfg = {
             clear: [0.03, 0.06, 0.12],
@@ -5372,6 +5396,27 @@
           drawMesh(M.cyl, m4TRS(-4.5, 0, -1.2, 0, 0, 0, 0.22, 1.55, 0.22), { color: [0.24, 0.22, 0.26], metallic: 0.72, roughness: 0.45 });
           drawMesh(M.sphere, m4TRS(-4.5, 1.72, -1.2, 0, 0, 0, 0.24, 0.32, 0.24), { color: [1.0, 0.74, 0.26], emissive: [2.2, 1.25, 0.35], roughness: 0.2 });
 
+        } else if (bgId === 'desert') {
+          // Endless Golden Arrakis Dunes rolling across the horizon
+          drawMesh(M.sphere, m4TRS(-6.5, -1.6, -11.5, 0, 0.2, 0, 12.5, 4.4, 6.5), { color: [0.84, 0.56, 0.28], tex: 'sand', roughness: 0.90, bump: 0.45, uvX: 6, uvY: 3 });
+          drawMesh(M.sphere, m4TRS(6.8, -1.4, -12.5, 0, -0.25, 0, 14.0, 4.9, 6.8), { color: [0.78, 0.49, 0.24], tex: 'sand', roughness: 0.90, bump: 0.45, uvX: 6, uvY: 3 });
+          drawMesh(M.sphere, m4TRS(0.5, -1.8, -15.5, 0, 0, 0, 18.0, 5.6, 7.5), { color: [0.68, 0.41, 0.20], tex: 'sand', roughness: 0.92, bump: 0.4, uvX: 8, uvY: 4 });
+          // Blazing Twin Arrakis Suns / Moons in golden spice sky
+          drawMesh(M.sphere, m4TRS(-3.8, 5.4, -17.5, 0, 0, 0, 1.55, 1.55, 0.3), { color: [1.0, 0.88, 0.62], emissive: [2.4, 1.65, 0.72], roughness: 0.2 });
+          drawMesh(M.sphere, m4TRS(5.2, 4.6, -16.5, 0, 0, 0, 0.72, 0.72, 0.2), { color: [0.95, 0.84, 0.72], emissive: [1.1, 0.82, 0.56], roughness: 0.4 });
+          // Monumental Brutalist Sietch Sandstone Monoliths & Archway flanking the dunes
+          drawMesh(M.box, m4TRS(-7.6, 2.4, -4.6, 0, 0.22, -0.14, 3.2, 6.2, 2.8), { color: [0.58, 0.39, 0.23], tex: 'stone', roughness: 0.86, bump: 0.55, uvX: 2, uvY: 3 });
+          drawMesh(M.box, m4TRS(7.8, 2.2, -4.8, 0, -0.28, 0.16, 3.6, 5.8, 2.6), { color: [0.54, 0.36, 0.21], tex: 'stone', roughness: 0.86, bump: 0.55, uvX: 2, uvY: 3 });
+          drawMesh(M.box, m4TRS(0, 3.1, -6.2, 0, 0, 0, 5.8, 1.1, 1.8), { color: [0.46, 0.31, 0.19], tex: 'stone', roughness: 0.88, bump: 0.5, uvX: 3, uvY: 1 });
+          [-2.6, 2.6].forEach(px => {
+            drawMesh(M.box, m4TRS(px, 1.5, -6.2, 0, 0, 0, 1.0, 3.4, 1.6), { color: [0.48, 0.32, 0.20], tex: 'stone', roughness: 0.86, bump: 0.5 });
+          });
+          // Glowing Blue Fremen Windtrap / Moisture Collector Pylon
+          drawMesh(M.cyl, m4TRS(-5.6, 0, -2.2, 0, 0, 0, 0.16, 2.2, 0.16), { color: [0.28, 0.30, 0.34], metallic: 0.82, roughness: 0.32 });
+          drawMesh(M.sphere, m4TRS(-5.6, 2.32, -2.2, 0, 0, 0, 0.22, 0.28, 0.22), { color: [0.35, 0.82, 1.0], emissive: [0.45, 1.45, 2.2], roughness: 0.12 });
+          // Weathered Spice Cargo Crates on right
+          drawMesh(M.box, m4TRS(5.4, 0.42, -2.0, 0, -0.35, 0, 1.15, 0.84, 0.95), { color: [0.38, 0.29, 0.22], metallic: 0.42, roughness: 0.55, tex: 'leather', bump: 0.35 });
+
         } else if (bgId === 'beach') {
           drawMesh(M.plane, m4TRS(0, -0.12, -13, 0, 0, 0, 48, 1, 22), { color: [0.14, 0.48, 0.58], tex: 'water', metallic: 0.35, roughness: 0.16, bump: 0.4, uvX: 10, uvY: 6 });
           // Sculpted 3D Palm Trees flanking the cove
@@ -5410,6 +5455,8 @@
           drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 10.6), { color: [0.76, 0.72, 0.68], tex: 'wetwood', metallic: 0.14, roughness: 0.22, bump: 0.38, uvX: 6, uvY: 3, alpha: floorAlpha, receiveShadows: true });
         } else if (bgId === 'cliff') {
           drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 24, 1, 11), { color: [0.78, 0.82, 0.90], tex: 'stone', roughness: 0.82, bump: 0.52, uvX: 6, uvY: 3, receiveShadows: true });
+        } else if (bgId === 'desert') {
+          drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 28, 1, 13), { color: [0.96, 0.72, 0.44], tex: 'sand', roughness: 0.88, bump: 0.48, uvX: 7, uvY: 4, receiveShadows: true });
         } else if (bgId === 'beach') {
           drawMesh(M.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 26, 1, 11.5), { color: [0.95, 0.88, 0.74], tex: 'sand', roughness: 0.88, bump: 0.42, uvX: 7, uvY: 4, receiveShadows: true });
         } else {
@@ -5518,6 +5565,9 @@
           drawGlowBillboard(-3.2, 5.4, -10.8, 3.6, 12.5, [0.95, 0.94, 0.75, 0.24], 1, -1.25 + sweep, camPos);
         } else if (bgId === 'cliff') {
           drawGlowBillboard(-4.5, 1.85, -1.1, 2.6, 2.6, [1.0, 0.56, 0.18, 0.52], 0, 0, camPos);
+        } else if (bgId === 'desert') {
+          drawGlowBillboard(-5.6, 2.35, -2.1, 2.2, 2.2, [0.32, 0.78, 1.0, 0.44], 0, 0, camPos);
+          drawGlowBillboard(-3.8, 5.4, -16.8, 6.2, 6.2, [1.0, 0.72, 0.32, 0.36], 0, 0, camPos);
         } else if (bgId === 'beach') {
           drawGlowBillboard(4.6, 0.55, -1.3, 2.8, 2.8, [1.0, 0.55, 0.16, 0.54], 0, 0, camPos);
         }
@@ -5530,6 +5580,58 @@
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.enable(gl.CULL_FACE);
 
+        return cv;
+      }
+
+      // ---- TRANSPARENT 3D PBR CHARACTER + SHADOW-CATCHER OVERLAY (FOR CUSTOM BACKGROUNDS LIKE DUNE / AI ART!) ----
+      function renderCharactersOverlay(charEntries, timeMs, pxW = 960, pxH = 444, logW = 320, logH = 148, lightMood = 'desert') {
+        if (!init()) return null;
+        const gl = state.gl, cv = state.canvas;
+        if (cv.width !== pxW || cv.height !== pxH) { cv.width = pxW; cv.height = pxH; }
+        gl.viewport(0, 0, pxW, pxH);
+
+        const t = (timeMs || Date.now()) / 1000;
+        const camPos = [0, 2.75, 11.8];
+        const camTarget = [0, 2.05, 0];
+        const proj = m4Perspective(35 * Math.PI / 180, pxW / pxH, 0.2, 65);
+        const view = m4LookAt(camPos, camTarget, [0, 1, 0]);
+        curVP = m4Mul(proj, view);
+        const invVP = m4Invert(curVP);
+
+        const entities = (charEntries || []).map(ch => {
+          const [wx, wz] = screenToGroundXZ(ch.x, ch.y, invVP, logW, logH);
+          return Object.assign({}, ch, { wx, wz });
+        });
+        const shadows = entities.slice(0, 4).map(e => [e.wx, e.wz, 0.58]);
+        const lightCfg = getSceneLighting(lightMood || 'desert', t, entities);
+        // Disable distance fog on transparent overlay so characters stay crisp over custom 2D art
+        lightCfg.fog = [0, 0, 0, 0];
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+        gl.frontFace(gl.CCW);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.useProgram(state.prog);
+        gl.uniform3f(state.loc.uCamPos, camPos[0], camPos[1], camPos[2]);
+        gl.uniform1f(state.loc.uClipY, 0.0);
+        gl.uniform1f(state.loc.uReflFade, 0.0);
+        uploadLights(lightCfg, false, shadows);
+
+        // 1. Transparent Shadow-Catcher Ground Plane (renders ONLY soft analytical shadows!)
+        gl.depthMask(false);
+        drawMesh(state.meshes.plane, m4TRS(0, 0, 1.4, 0, 0, 0, 28, 1, 14), { shadowOnly: true });
+        gl.depthMask(true);
+
+        // 2. Smooth 24-Segment PBR 3D Characters (or imported .glb models!)
+        for (const e of entities) {
+          drawCharacter3D(e.wx, e.wz, e.yaw, e.walkFrame, e.talking, e.cfg, timeMs, 1.0);
+        }
         return cv;
       }
 
@@ -5591,6 +5693,7 @@
       return {
         get ok() { return init(); },
         renderScene,
+        renderCharactersOverlay,
         renderPortrait,
         getOrLoadGlb,
         exportCharacterToGlb
@@ -7005,7 +7108,7 @@
       ctx.save();
       ctx.scale(mult, mult);
 
-      const useWebgl = artStyle === 'webgl_pbr' && scene.bgPreset !== 'custom' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+      const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
       if (useWebgl) {
         const chars = [];
         scene.hotspots.forEach(h => {
@@ -7025,8 +7128,14 @@
             cfg: resolveHeroCharCfg(project.hero)
           });
         }
-        const glCv = HM_WEBGL.renderScene(scene.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
-        if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+        if (scene.bgPreset === 'custom' && scene.bgDataUrl) {
+          drawSceneBackground(ctx, scene, now, 'grim_25d');
+          const glCv = HM_WEBGL.renderCharactersOverlay(chars, now, canvas.width, canvas.height, GAME_W, GAME_H, scene.happyLightMood || 'desert');
+          if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+        } else {
+          const glCv = HM_WEBGL.renderScene(scene.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
+          if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+        }
         // Layer any 2D item icons or custom sprite overlays cleanly on top
         scene.hotspots.forEach(h => {
           if (h.type === 'npc' && h.spriteDataUrl) {
@@ -10650,7 +10759,7 @@
       ctx.scale(mult, mult);
 
       if (sc) {
-        const useWebgl = artStyle === 'webgl_pbr' && sc.bgPreset !== 'custom' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+        const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
         if (useWebgl) {
           const chars = [];
           sc.hotspots.forEach(h => {
@@ -10673,8 +10782,14 @@
             talking: playState.speech && playState.speech.isHero,
             cfg: resolveHeroCharCfg(project.hero)
           });
-          const glCv = HM_WEBGL.renderScene(sc.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
-          if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+          if (sc.bgPreset === 'custom' && sc.bgDataUrl) {
+            drawSceneBackground(ctx, sc, now, 'grim_25d');
+            const glCv = HM_WEBGL.renderCharactersOverlay(chars, now, canvas.width, canvas.height, GAME_W, GAME_H, sc.happyLightMood || 'desert');
+            if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+          } else {
+            const glCv = HM_WEBGL.renderScene(sc.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
+            if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
+          }
           // Layer 2D item hotspots & custom sprite overlays on top
           sc.hotspots.forEach(h => {
             if (playState.visibility[h.id] === false) return;
@@ -10807,17 +10922,27 @@
     }
 
     function pickBgForHappyLocation(loc, genre) {
+      const s3d = (loc.s3dPreset && typeof loc.s3dPreset === 'object') ? loc.s3dPreset : {};
+      const env = String(s3d.env || (typeof loc.s3dPreset === 'string' ? loc.s3dPreset : '')).toLowerCase();
+      const txt = `${loc.prefix || ''} ${loc.name || ''} ${loc.description || ''} ${loc.atmosphere || ''} ${env}`.toLowerCase();
+      const mood = env === 'desert' || /désert|desert|dune|sable|arrakis|arrakeen|sietch/.test(txt)
+        ? 'desert'
+        : (env === 'interior' || /trône|palais|bar|taverne|salle/.test(txt) ? 'tavern'
+        : (env === 'cave' || /caverne|sanctuaire|falaise|roche/.test(txt) ? 'cliff' : 'dock'));
+
       if (loc.image && (loc.image.startsWith('data:') || loc.image.startsWith('http'))) {
-        return { bgPreset: 'custom', bgDataUrl: loc.image };
+        return { bgPreset: 'custom', bgDataUrl: loc.image, lightMood: mood };
       }
-      const txt = `${loc.prefix || ''} ${loc.name || ''} ${loc.description || ''} ${loc.atmosphere || ''} ${loc.s3dPreset || ''}`.toLowerCase();
-      if (/désert|desert|dune|sable|plage|mer|côte|océan|île|arrakis|oasis/.test(txt)) return { bgPreset: 'beach', bgDataUrl: '' };
-      if (/falaise|crête|roche|montagne|guet|sommet|colline|canyon|tour/.test(txt)) return { bgPreset: 'cliff', bgDataUrl: '' };
-      if (/jungle|forêt|foret|bois|marais|vaudou|jardin|clairière/.test(txt)) return { bgPreset: 'jungle', bgDataUrl: '' };
-      if (/navire|vaisseau|bateau|pont|cabine|galion|spatial|orbit|frégate/.test(txt)) return { bgPreset: 'ship', bgDataUrl: '' };
-      if (/bar|taverne|sietch|salle|palais|chambre|temple|bureau|int\.|caverne|bunker|trône/.test(txt)) return { bgPreset: 'tavern', bgDataUrl: '' };
-      if (genre === 'sf') return { bgPreset: 'ship', bgDataUrl: '' };
-      return { bgPreset: 'dock', bgDataUrl: '' };
+      if (env === 'interior') return { bgPreset: 'tavern', bgDataUrl: '', lightMood: 'tavern' };
+      if (env === 'cave') return { bgPreset: 'cliff', bgDataUrl: '', lightMood: 'cliff' };
+      if (env === 'desert' || /désert|desert|dune|arrakis|arrakeen|oasis/.test(txt)) return { bgPreset: 'desert', bgDataUrl: '', lightMood: 'desert' };
+      if (/caverne|sanctuaire|falaise|crête|roche|montagne|guet|sommet|colline|canyon|tour/.test(txt)) return { bgPreset: 'cliff', bgDataUrl: '', lightMood: 'cliff' };
+      if (/bar|taverne|sietch|salle|palais|chambre|temple|bureau|int\.|bunker|trône/.test(txt)) return { bgPreset: 'tavern', bgDataUrl: '', lightMood: 'tavern' };
+      if (/plage|mer|côte|océan|île/.test(txt)) return { bgPreset: 'beach', bgDataUrl: '', lightMood: 'beach' };
+      if (/jungle|forêt|foret|bois|marais|vaudou|jardin|clairière/.test(txt)) return { bgPreset: 'jungle', bgDataUrl: '', lightMood: 'beach' };
+      if (env === 'industrial' || /arène|navire|vaisseau|bateau|pont|cabine|galion|spatial|orbit|frégate|giedi/.test(txt)) return { bgPreset: 'ship', bgDataUrl: '', lightMood: 'ship' };
+      if (genre === 'sf') return { bgPreset: 'desert', bgDataUrl: '', lightMood: 'desert' };
+      return { bgPreset: 'dock', bgDataUrl: '', lightMood: 'dock' };
     }
 
     function pickNpcPresetForHappyChar(ch, idx) {
@@ -10919,6 +11044,7 @@
           name: loc.name || `Lieu ${idx + 1}`,
           bgPreset: bg.bgPreset,
           bgDataUrl: bg.bgDataUrl,
+          happyLightMood: bg.lightMood || 'desert',
           happyLocId: loc.id,
           happyDescription: loc.description || '',
           spawn: { x: 86, y: 126 },
@@ -11138,7 +11264,8 @@
           charConfig: generateCharConfigFromHappyChar(ch, hs.genre, idx + 1),
           facing: nx > 160 ? -1 : 1,
           speechColor: color,
-          spriteDataUrl: (ch.image && ch.image.startsWith('data:')) ? ch.image : '',
+          spriteDataUrl: (!ch.spStudioConfig && ch.image && ch.image.startsWith('data:')) ? ch.image : '',
+          happyPortraitUrl: (ch.image && ch.image.startsWith('data:')) ? ch.image : '',
           dialogueId: dlgId,
           happyCharId: ch.id,
           happyArchetype: ch.archetype || '',
@@ -11359,6 +11486,7 @@
         selectedHotspotId = null;
         activeDialogueId = project.dialogues?.[0]?.id || null;
         saveProject();
+        syncArtStyleSelectors();
         refreshEditorUI();
         showToast(`HappyScenar importé : ${project.scenes.length} scènes, ${project.dialogues.length} PNJ/dialogues, ${project.items.length} objets !`);
         return true;
@@ -11366,11 +11494,13 @@
       if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
         if (!parsed.meta) parsed.meta = {};
         if (!parsed.meta.uiStyle) parsed.meta.uiStyle = 'mi3';
+        if (!parsed.meta.artStyle) parsed.meta.artStyle = getArtStyle();
         project = parsed;
         activeSceneId = project.scenes[0]?.id || null;
         selectedHotspotId = null;
         activeDialogueId = project.dialogues?.[0]?.id || null;
         saveProject();
+        syncArtStyleSelectors();
         refreshEditorUI();
         showToast('Projet HappyMonkey importé avec succès !');
         return true;
@@ -11677,12 +11807,12 @@ function loop(){
   if(S.hero.w){const dx=S.hero.tx-S.hero.x,dy=S.hero.ty-S.hero.y,d=Math.hypot(dx,dy);if(d<=1.65){S.hero.x=S.hero.tx;S.hero.y=S.hero.ty;S.hero.w=false;S.hero.wf=0;const cb=S.hero.cb;S.hero.cb=null;if(cb)cb();}else{S.hero.x+=dx/d*1.65;S.hero.y+=dy/d*1.65;if(Math.abs(dx)>.2)S.hero.f=dx>=0?1:-1;let df=Math.atan2(dx,dy)-(S.hero.yaw||0);while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;S.hero.yaw=(S.hero.yaw||0)+df*0.22;if(++S.hero.wt%6===0)S.hero.wf++;}}
   if(S.sp&&now>=S.sp.exp)skipSp();
   cx.save();cx.scale(mult,mult);
-  if(ART_STYLE==='webgl_pbr'&&sc.bgPreset!=='custom'&&HM_WEBGL.ok){
+  if(ART_STYLE==='webgl_pbr'&&HM_WEBGL.ok){
     const ch=[];
     sc.hotspots.forEach(h=>{if(S.vis[h.id]===false)return;if(h.type==='npc'&&!h.spriteDataUrl)ch.push({x:h.x+h.w/2,y:h.y+h.h,yaw:Math.atan2(S.hero.x-(h.x+h.w/2),Math.max(12,S.hero.y-(h.y+h.h)+26)),walkFrame:0,talking:S.sp&&!S.sp.isHero,cfg:resolveNpcCharCfg(h.npcPreset||'captain',h.charConfig)});});
     ch.push({x:S.hero.x,y:S.hero.y,yaw:S.hero.yaw,walkFrame:S.hero.wf,talking:S.sp&&S.sp.isHero,cfg:resolveHeroCharCfg(project.hero)});
-    const glCv=HM_WEBGL.renderScene(sc.bgPreset||'dock',ch,now,cv.width,cv.height,GAME_W,GAME_H);
-    if(glCv)cx.drawImage(glCv,0,0,GAME_W,GAME_H);
+    if(sc.bgPreset==='custom'&&sc.bgDataUrl){drawSceneBackground(cx,sc,now,'grim_25d');const glCv=HM_WEBGL.renderCharactersOverlay(ch,now,cv.width,cv.height,GAME_W,GAME_H,sc.happyLightMood||'desert');if(glCv)cx.drawImage(glCv,0,0,GAME_W,GAME_H);}
+    else{const glCv=HM_WEBGL.renderScene(sc.bgPreset||'dock',ch,now,cv.width,cv.height,GAME_W,GAME_H);if(glCv)cx.drawImage(glCv,0,0,GAME_W,GAME_H);}
     sc.hotspots.forEach(h=>{if(S.vis[h.id]===false)return;if(h.spriteDataUrl){const im=getCachedImage(h.spriteDataUrl);if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}else if(h.type!=='npc'&&h.iconSprite){const im=getCachedImage(renderItemIconDataUrl(h.iconSprite));if(im&&im.complete)cx.drawImage(im,h.x,h.y,h.w,h.h);}});
   }else{
     drawSceneBackground(cx,sc,now,ART_STYLE);
