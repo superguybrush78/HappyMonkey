@@ -190,6 +190,18 @@
       border-color: #ffe24a;
       box-shadow: 0 0 8px rgba(255, 226, 74, 0.35);
     }
+    /* CUT-SCENE KEN BURNS & VIDEO CONVERSATION INSET */
+    @keyframes hmKenBurns {
+      0% { transform: scale(1.0) translate(0, 0); }
+      100% { transform: scale(1.14) translate(-2%, -1.5%); }
+    }
+    .hm-kenburns { animation: hmKenBurns 7s ease-out forwards; }
+    @keyframes hmVoiceBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1.0); }
+    }
+    .hm-vbar { transform-origin: bottom; animation: hmVoiceBar 0.42s ease-in-out infinite; }
+    .hm-inset-speaking { box-shadow: 0 0 18px rgba(56, 189, 248, 0.48), 0 8px 24px rgba(0,0,0,0.85); border-color: #38bdf8 !important; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen flex flex-col">
@@ -364,6 +376,39 @@
                 <button type="button" onclick="openPixelArtForScene()" class="px-2 py-1.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90" title="Peindre le décor en Pixel Art">🎨 Peindre</button>
               </div>
             </div>
+
+            <!-- HAPPYSCENAR PROMPTS & SCENE INTRO CUT-SCENE -->
+            <details class="border-t border-[var(--border)] pt-2.5 text-xs group">
+              <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
+                <span>✨ Prompts HappyScenar &amp; Cut-scene Vidéo de la scène</span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] group-open:hidden">Afficher ▾</span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] hidden group-open:inline">Masquer ▴</span>
+              </summary>
+              <div class="mt-2.5 space-y-2.5">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--muted-foreground)]">Prompt Image Décor (HappyScenar)</span>
+                    <button type="button" onclick="copyAdaptedScenePrompt('image')" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]" title="Copie le prompt adapté au moteur graphique actif (plan large, sol dégagé, sans personnage)">✨ Copier Prompt Point &amp; Click</button>
+                  </div>
+                  <textarea id="inp-scene-img-prompt" rows="2" placeholder="Prompt image du décor (récupéré automatiquement de HappyScenar)..." oninput="updateSceneField('imagePrompt', this.value)" class="w-full px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px]"></textarea>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--muted-foreground)]">Prompt Vidéo / Cut-scene d'intro</span>
+                    <button type="button" onclick="copyAdaptedScenePrompt('video')" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🎬 Copier Prompt Cut-scene</button>
+                  </div>
+                  <textarea id="inp-scene-vid-prompt" rows="2" placeholder="Prompt vidéo (Veo / Google Vids / Sora) pour la cut-scene d'entrée..." oninput="updateSceneField('videoPrompt', this.value)" class="w-full px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px]"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+                  <input id="inp-scene-cutscene-url" type="text" placeholder="URL vidéo Cut-scene (.mp4/.webm) ou fichier importé..." oninput="updateSceneField('introCutsceneUrl', this.value)" class="sm:col-span-7 px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px]" />
+                  <label class="sm:col-span-3 text-center px-2 py-1.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:opacity-90 font-medium">
+                    🎬 .mp4/.webm
+                    <input type="file" accept="video/mp4,video/webm,video/*" class="hidden" onchange="uploadSceneIntroCutscene(event)" />
+                  </label>
+                  <button type="button" onclick="previewActiveSceneCutscene()" class="sm:col-span-2 px-2 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90" title="Tester la cut-scene d'intro (vidéo ou storyboard animé)">▶ Test</button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -828,6 +873,7 @@
           </select>
           <button id="btn-sfx-toggle" type="button" onclick="togglePlaySfx()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">🔊 SFX: ON</button>
           <button id="btn-music-toggle" type="button" onclick="togglePlayMusic()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">♪ Musique: OFF</button>
+          <button id="btn-video-inset-toggle" type="button" onclick="togglePlayVideoInset()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]" title="Afficher un encart vidéo / portrait animé pendant les dialogues">📹 Encart: ON</button>
         </div>
         <div class="flex items-center gap-2">
           <span id="play-controls-hint" class="text-[var(--muted-foreground)] hidden md:inline">Clic sur objet = Pièce d'or · Clic droit / I = Coffre d'inventaire</span>
@@ -965,6 +1011,52 @@
             <div class="max-w-2xl mx-auto bg-[#1b100a]/95 border-2 border-[#b8842c] rounded-lg p-3 shadow-2xl space-y-2">
               <div id="mi3-dialogue-speaker" class="text-xs font-mono uppercase tracking-wider text-[#ffd978] font-bold">Conversation</div>
               <div id="mi3-dialogue-choices" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- VIDEO / PORTRAIT CONVERSATION INSET (PiP ENCART DIALOGUE) -->
+          <div id="play-video-inset" class="hidden pointer-events-none absolute top-2.5 left-2.5 z-25 w-28 sm:w-36 rounded-lg overflow-hidden border-2 border-[#334155] bg-[#070b14]/95 shadow-2xl transition-all duration-200">
+            <div class="relative w-full bg-black overflow-hidden" style="aspect-ratio: 4 / 3;">
+              <video id="play-inset-video" class="hidden w-full h-full object-cover" playsinline muted loop></video>
+              <img id="play-inset-img" src="" alt="" class="hidden w-full h-full object-contain bg-[#0a101d]" />
+              <div class="absolute top-1 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-sky-300">
+                <span id="play-inset-dot" class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                <span id="play-inset-mode">LIVE</span>
+              </div>
+              <div id="play-inset-wave" class="hidden absolute bottom-1 right-1.5 flex items-end gap-0.5 h-3">
+                <span class="hm-vbar w-0.5 h-full bg-sky-400 rounded-full" style="animation-delay:0s"></span>
+                <span class="hm-vbar w-0.5 h-full bg-sky-300 rounded-full" style="animation-delay:0.12s"></span>
+                <span class="hm-vbar w-0.5 h-full bg-amber-300 rounded-full" style="animation-delay:0.24s"></span>
+                <span class="hm-vbar w-0.5 h-full bg-sky-400 rounded-full" style="animation-delay:0.08s"></span>
+              </div>
+            </div>
+            <div class="px-2 py-1 bg-[#0a111f] border-t border-[#1e293b] flex items-center justify-between gap-1">
+              <span id="play-inset-speaker" class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#fde68a] truncate">Interlocuteur</span>
+            </div>
+          </div>
+
+          <!-- FULL-SCREEN CINEMATIC CUT-SCENE OVERLAY (VIDEO .MP4/.WEBM OR ANIMATED STORYBOARD) -->
+          <div id="play-cutscene-overlay" class="hidden absolute inset-0 z-35 bg-black flex flex-col justify-between overflow-hidden">
+            <div class="relative flex-1 overflow-hidden bg-black flex items-center justify-center">
+              <video id="play-cutscene-video" class="hidden w-full h-full object-cover" playsinline></video>
+              <div id="play-cutscene-storyboard" class="hidden absolute inset-0 overflow-hidden bg-gradient-to-b from-[#0b1020] via-[#131b30] to-[#050810] flex items-center justify-center">
+                <img id="play-cutscene-still" src="" alt="" class="hidden w-full h-full object-cover opacity-80 hm-kenburns" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/60"></div>
+                <div class="relative z-10 max-w-lg px-5 text-center space-y-2">
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-mono uppercase tracking-widest">🎬 Cut-scene · Aperçu Storyboard</div>
+                  <h3 id="play-cutscene-title" class="text-base sm:text-xl font-bold text-amber-200 font-serif tracking-wide drop-shadow"></h3>
+                  <p id="play-cutscene-prompt-preview" class="text-[11px] font-mono text-slate-300/90 italic line-clamp-3"></p>
+                </div>
+              </div>
+              <!-- Letterbox Top Bar + Skip -->
+              <div class="absolute top-0 inset-x-0 z-20 px-3 py-1.5 bg-gradient-to-b from-black/90 to-transparent flex items-center justify-between text-xs">
+                <span id="play-cutscene-badge" class="font-mono text-[10px] uppercase tracking-widest text-amber-300/90">🎬 CUT-SCENE</span>
+                <button type="button" onclick="skipActiveCutscene()" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 border border-white/30 text-white font-mono text-[11px] font-semibold">⏭ Passer (Échap)</button>
+              </div>
+              <!-- Letterbox Bottom Subtitle Bar -->
+              <div class="absolute bottom-0 inset-x-0 z-20 px-4 py-2.5 bg-gradient-to-t from-black/95 via-black/80 to-transparent text-center">
+                <p id="play-cutscene-subtitle" class="text-xs sm:text-sm font-serif text-amber-100 drop-shadow max-w-xl mx-auto"></p>
+              </div>
             </div>
           </div>
 
@@ -1116,24 +1208,33 @@
 
         <div id="happy-source-status" class="hidden bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 text-[var(--muted-foreground)]"></div>
 
-        <!-- IMPORT FROM HAPPYSCENAR / HAPPYFORGE -->
+        <!-- IMPORT & NON-DESTRUCTIVE SYNC FROM HAPPYSCENAR / HAPPYFORGE -->
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">1. Importer un scénario HappyScenar / HappyForge</h3>
-              <p class="text-[var(--muted-foreground)]">Convertit automatiquement les lieux en scènes, les personnages en PNJ avec dialogues extraits du script, les objets dans le coffre MI3 et les faits canon en variables d'énigmes.</p>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">1. Importer ou Synchroniser depuis HappyScenar / HappyForge</h3>
+              <p class="text-[var(--muted-foreground)]">Récupère lieux, <code>imagePrompt</code>, <code>videoPrompt</code>, images de décor, portraits cinéma, <code>spStudioConfig</code>, objets et dialogues.</p>
             </div>
-            <label class="shrink-0 px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
-              📂 Choisir un .json
-              <input type="file" accept=".json" class="hidden" onchange="importProjectJson(event); closeHappySuiteModal();" />
-            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="px-2.5 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] cursor-pointer hover:opacity-90" title="Met à jour prompts, décors et personnages SANS écraser vos walkboxes, hotspots ni énigmes !">
+                🔄 Synchroniser .json
+                <input type="file" accept=".json" class="hidden" onchange="syncHappyScenarFile(event); closeHappySuiteModal();" />
+              </label>
+              <label class="px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90" title="Crée un nouveau jeu complet à partir du .json HappyScenar">
+                📂 Nouveau depuis .json
+                <input type="file" accept=".json" class="hidden" onchange="importProjectJson(event); closeHappySuiteModal();" />
+              </label>
+            </div>
           </div>
           <div class="space-y-1.5">
             <label class="text-[var(--muted-foreground)] block">Ou collez directement le JSON copié depuis <strong>HappyForge (« Copier JSON »)</strong> ou <strong>HappyScenar</strong> :</label>
             <textarea id="happy-paste-json" rows="4" placeholder='{"title": "...", "characters": [...], "locations": [...], "items": [...], "scenes": {...}}' class="w-full p-2 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-xs text-[var(--foreground)]"></textarea>
             <div class="flex flex-wrap justify-between items-center gap-2">
-              <button type="button" onclick="closeHappySuiteModal(); openHsCharImportModal();" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">🧑 Importer uniquement des personnages...</button>
-              <button type="button" onclick="importPastedHappyJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">⚡ Convertir le JSON collé en jeu Point &amp; Click</button>
+              <button type="button" onclick="closeHappySuiteModal(); openHsCharImportModal();" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">🧑 Importer des personnages...</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="syncPastedHappyJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90" title="Met à jour prompts, décors et persos sans toucher vos énigmes">🔄 Synchroniser (sans écraser)</button>
+                <button type="button" onclick="importPastedHappyJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">⚡ Convertir en nouveau jeu</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1266,6 +1367,7 @@
       { id: 'change_scene', label: '🚪 Changer de scène' },
       { id: 'set_visible',  label: '👁 Afficher / Cacher un hotspot' },
       { id: 'sfx',          label: '🔊 Jouer un effet sonore' },
+      { id: 'play_cutscene', label: '🎬 Lancer Cut-scene Vidéo' },
       { id: 'victory',      label: '🏆 Déclencher la victoire' }
     ];
 
@@ -8273,9 +8375,95 @@ precision mediump float;
         document.getElementById('inp-scale-max').value = sMax;
         document.getElementById('lbl-scale-min').textContent = sMin.toFixed(2);
         document.getElementById('lbl-scale-max').textContent = sMax.toFixed(2);
+        const pImg = document.getElementById('inp-scene-img-prompt');
+        const pVid = document.getElementById('inp-scene-vid-prompt');
+        const pCut = document.getElementById('inp-scene-cutscene-url');
+        if (pImg) pImg.value = scene.imagePrompt || '';
+        if (pVid) pVid.value = scene.videoPrompt || '';
+        if (pCut) pCut.value = scene.introCutsceneUrl || '';
       }
       renderInspector();
       renderEditorCanvas();
+    }
+
+    function buildAdaptedPointClickPrompt(kind, rawPrompt, name) {
+      const art = getArtStyle();
+      const styleMap = {
+        webgl_pbr: 'cinematic 3D PBR diorama lighting, film noir volumetric shadows, realistic textures',
+        grim_25d: 'Grim Fandango Remastered Art Deco film noir style, dramatic high-contrast lighting',
+        mi3_hd: 'The Curse of Monkey Island (MI3) hand-painted 2D cel-shaded cartoon illustration, vibrant painterly brushwork',
+        thimbleweed_neo: 'Thimbleweed Park neo-pixel art 320x148 style, crisp retro 1987 pixel edges with modern dynamic twilight lighting and neon bloom',
+        retro_pixel: 'classic 1991 LucasArts VGA 320x148 pixel art, crisp dithering, 256-color palette'
+      };
+      const styleTag = styleMap[art] || styleMap.webgl_pbr;
+      const base = (rawPrompt || name || 'Adventure scene').trim();
+      if (kind === 'scene_image') {
+        return `${base}. Point-and-click adventure game background, ${styleTag}, wide fixed horizontal establishing camera (21:9 aspect ratio), clear open foreground floor space for character walking (walkbox), atmospheric depth, NO characters, NO people, NO text, NO UI.`;
+      }
+      if (kind === 'scene_video') {
+        return `${base}. Smooth 5-second cinematic point-and-click game intro cut-scene, ${styleTag}, slow atmospheric camera push-in, subtle ambient motion, widescreen letterbox framing, no text overlay.`;
+      }
+      if (kind === 'char_fullbody') {
+        return `${base}. Full-body standing character sprite for a point-and-click adventure game, ${styleTag}, 3/4 side view, head-to-toe visible with boots, isolated on clean solid neutral background for easy cutout, crisp silhouette, no text.`;
+      }
+      if (kind === 'char_video_inset') {
+        return `${base}. Talking head portrait loop (4-6 seconds) for a point-and-click dialogue video inset box (4:3 framing), ${styleTag}, subtle expressive eye blinks, lip movement and head gestures, moody backlit studio rim light, no text.`;
+      }
+      return `${base}. Isolated point-and-click inventory item icon, ${styleTag}, centered, clean transparent background, bold readable silhouette.`;
+    }
+
+    function copyAdaptedScenePrompt(mode) {
+      const sc = getActiveScene();
+      if (!sc) return;
+      const txt = mode === 'video'
+        ? buildAdaptedPointClickPrompt('scene_video', sc.videoPrompt || sc.imagePrompt || sc.happyDescription, sc.name)
+        : buildAdaptedPointClickPrompt('scene_image', sc.imagePrompt || sc.happyDescription, sc.name);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`✨ Prompt ${mode === 'video' ? 'Cut-scene Vidéo' : 'Décor Point & Click'} copié !`));
+      } else {
+        prompt('Copiez ce prompt adapté :', txt);
+      }
+    }
+
+    function uploadSceneIntroCutscene(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const sc = getActiveScene();
+      if (!sc) return;
+      if (file.size > 12 * 1024 * 1024) {
+        // Large local video: use session ObjectURL so localStorage quota isn't blown
+        sc.introCutsceneUrl = URL.createObjectURL(file);
+        refreshSceneEditor();
+        showToast(`🎬 Vidéo « ${file.name} » chargée pour la session (>12 Mo : utilisez une URL pour la sauvegarde JSON).`);
+        evt.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        sc.introCutsceneUrl = reader.result;
+        saveProject();
+        refreshSceneEditor();
+        showToast(`🎬 Cut-scene d'intro « ${file.name} » attachée à « ${sc.name} » !`);
+      };
+      reader.readAsDataURL(file);
+      evt.target.value = '';
+    }
+
+    function previewActiveSceneCutscene() {
+      const sc = getActiveScene();
+      if (!sc) return;
+      setAppMode('play');
+      setTimeout(() => {
+        if (playState) {
+          playCutscene({
+            url: sc.introCutsceneUrl || '',
+            title: sc.name,
+            text: sc.happyDescription || project.meta.introLine || `Entrée dans ${sc.name}...`,
+            prompt: sc.videoPrompt || sc.imagePrompt || '',
+            stillUrl: sc.bgDataUrl || ''
+          });
+        }
+      }, 120);
     }
 
     function renderSceneList() {
@@ -9002,6 +9190,19 @@ precision mediump float;
       } else if (act.type === 'sfx') {
         const opts = SFX_TYPES.map(s => `<option value="${s.id}" ${act.value === s.id ? 'selected' : ''}>${s.label}</option>`).join('');
         detail = `<select onchange="updateActionField(${rIdx},${aIdx},'value',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${opts}</select>`;
+      } else if (act.type === 'play_cutscene') {
+        detail = `
+          <div class="space-y-1">
+            <input type="text" value="${escHtml(act.title || '')}" placeholder="Titre de la cut-scene..." oninput="updateActionField(${rIdx},${aIdx},'title',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" />
+            <input type="text" value="${escHtml(act.text || '')}" placeholder="Sous-titre / narration..." oninput="updateActionField(${rIdx},${aIdx},'text',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+            <div class="flex gap-1">
+              <input type="text" value="${escHtml(act.url || '')}" placeholder="URL .mp4/.webm (ou laisser vide pour aperçu storyboard)" oninput="updateActionField(${rIdx},${aIdx},'url',this.value)" class="flex-1 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-[11px]" />
+              <label class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:opacity-90 shrink-0">
+                🎬 Vidéo
+                <input type="file" accept="video/mp4,video/webm,video/*" class="hidden" onchange="uploadActionCutsceneVideo(${rIdx},${aIdx},event)" />
+              </label>
+            </div>
+          </div>`;
       } else if (act.type === 'victory') {
         detail = `
           <div class="space-y-1">
@@ -9019,6 +9220,26 @@ precision mediump float;
           ${detail}
         </div>
       `;
+    }
+
+    function uploadActionCutsceneVideo(rIdx, aIdx, evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      if (file.size > 12 * 1024 * 1024) {
+        updateActionField(rIdx, aIdx, 'url', URL.createObjectURL(file));
+        renderInspector();
+        showToast(`🎬 Vidéo cut-scene « ${file.name} » chargée pour la session.`);
+        evt.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        updateActionField(rIdx, aIdx, 'url', reader.result);
+        renderInspector();
+        showToast(`🎬 Vidéo cut-scene « ${file.name} » intégrée !`);
+      };
+      reader.readAsDataURL(file);
+      evt.target.value = '';
     }
 
     function updateHotspotField(field, val) {
@@ -9326,6 +9547,29 @@ precision mediump float;
             </div>
           </div>
 
+          <!-- ENCART VIDÉO / PORTRAIT DE CONVERSATION (PiP) & PROMPTS HAPPYSCENAR -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold">📹 Encart Vidéo / Portrait de Conversation (PiP)</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="copyAdaptedDialoguePrompt('inset')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🎬 Copier Prompt Encart Vidéo</button>
+                <button type="button" onclick="copyAdaptedDialoguePrompt('fullbody')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🧑 Copier Prompt Sprite En Pied</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" value="${escHtml(dlg.videoUrl || '')}" placeholder="URL vidéo encart conversation (.mp4 / .webm — boucle pendant le dialogue)..." oninput="updateDialogueMeta('videoUrl', this.value)" class="sm:col-span-6 px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px]" />
+              <label class="sm:col-span-3 text-center px-2 py-1.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:opacity-90 font-medium">
+                📹 Importer .mp4/.webm
+                <input type="file" accept="video/mp4,video/webm,video/*" class="hidden" onchange="uploadDialogueMedia('videoUrl', event)" />
+              </label>
+              <label class="sm:col-span-3 text-center px-2 py-1.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:opacity-90 font-medium">
+                🖼 Portrait cinéma
+                <input type="file" accept="image/*" class="hidden" onchange="uploadDialogueMedia('portraitUrl', event)" />
+              </label>
+            </div>
+            <textarea rows="2" placeholder="Prompt vidéo / image HappyScenar de cet interlocuteur..." oninput="updateDialogueMeta('videoPrompt', this.value)" class="w-full px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px]">${escHtml(dlg.videoPrompt || dlg.imagePrompt || '')}</textarea>
+          </div>
+
           <div class="space-y-3">
             ${dlg.nodes.map((node, nIdx) => `
               <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3 text-xs">
@@ -9394,6 +9638,39 @@ precision mediump float;
     }
 
     function selectDialogue(id) { activeDialogueId = id; renderDialoguesTab(); }
+    function uploadDialogueMedia(field, evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const d = project.dialogues.find(x => x.id === activeDialogueId);
+      if (!d) return;
+      if (field === 'videoUrl' && file.size > 12 * 1024 * 1024) {
+        d[field] = URL.createObjectURL(file);
+        renderDialoguesTab();
+        showToast(`📹 Vidéo d'encart « ${file.name} » chargée pour la session.`);
+        evt.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        d[field] = reader.result;
+        saveProject();
+        renderDialoguesTab();
+        showToast(field === 'videoUrl' ? `📹 Vidéo d'encart « ${file.name} » attachée !` : `🖼 Portrait cinéma « ${file.name} » attaché !`);
+      };
+      reader.readAsDataURL(file);
+      evt.target.value = '';
+    }
+    function copyAdaptedDialoguePrompt(mode) {
+      const d = project.dialogues.find(x => x.id === activeDialogueId);
+      if (!d) return;
+      const raw = d.videoPrompt || d.imagePrompt || d.speakerName || d.name;
+      const txt = buildAdaptedPointClickPrompt(mode === 'fullbody' ? 'char_fullbody' : 'char_video_inset', raw, d.speakerName || d.name);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`✨ Prompt ${mode === 'fullbody' ? 'Sprite En Pied' : 'Encart Vidéo'} copié !`));
+      } else {
+        prompt('Copiez ce prompt adapté :', txt);
+      }
+    }
     function addNewDialogue() {
       const nid = uid('n');
       const d = {
@@ -11226,13 +11503,17 @@ precision mediump float;
         fadeDir: -1,
         dialogue: null,
         coin: null, // { kind: 'hotspot'|'item', target, openedAt, hoverAction }
-        chestOpen: false
+        chestOpen: false,
+        cutsceneActive: false,
+        seenCutscenes: {}
       };
 
       project.scenes.forEach(sc => sc.hotspots.forEach(h => {
         playState.visibility[h.id] = h.visible !== false;
       }));
 
+      skipActiveCutscene();
+      hideVideoInset();
       document.getElementById('play-victory-overlay').classList.add('hidden');
       closeMi3Coin();
       closeMi3Chest();
@@ -11248,20 +11529,38 @@ precision mediump float;
       updateMi3HeldItemUI();
       updatePlaySentence();
 
-      if (project.meta.introLine) {
-        setTimeout(() => {
-          if (appMode === 'play' && playState) {
-            sayLine(project.meta.introLine, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#ffffff', true);
-          }
-        }, 350);
-      }
-
       stopPlayLoop();
       playLoop();
+
+      const speakIntro = () => {
+        if (project.meta.introLine && appMode === 'play' && playState) {
+          sayLine(project.meta.introLine, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#ffffff', true);
+        }
+      };
+
+      if (startScene.introCutsceneUrl) {
+        playState.seenCutscenes[startScene.id] = true;
+        playState.busy = true;
+        playCutscene({
+          url: startScene.introCutsceneUrl,
+          title: startScene.name,
+          text: project.meta.introLine || startScene.happyDescription || '',
+          prompt: startScene.videoPrompt || startScene.imagePrompt || '',
+          stillUrl: startScene.bgDataUrl || ''
+        }).then(() => {
+          if (playState) playState.busy = false;
+        });
+      } else if (project.meta.introLine) {
+        setTimeout(speakIntro, 350);
+      }
     }
 
     function restartPlaytest() { startPlaytest(); }
-    function stopPlayLoop() { if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; } }
+    function stopPlayLoop() {
+      if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; }
+      skipActiveCutscene();
+      hideVideoInset();
+    }
 
     function populatePlaySceneJump() {
       const sel = document.getElementById('play-scene-jump');
@@ -11805,6 +12104,135 @@ precision mediump float;
       });
     }
 
+    // =========================================================================
+    // CUT-SCENES VIDÉO PLEIN ÉCRAN & ENCART VIDÉO / PORTRAIT EN CONVERSATION (PiP)
+    // =========================================================================
+    let activeCutsceneResolve = null;
+    let activeCutsceneTimer = null;
+    let videoInsetEnabled = true;
+
+    function togglePlayVideoInset() {
+      videoInsetEnabled = !videoInsetEnabled;
+      const btn = document.getElementById('btn-video-inset-toggle');
+      if (btn) btn.textContent = videoInsetEnabled ? '📹 Encart: ON' : '📹 Encart: OFF';
+      if (!videoInsetEnabled) hideVideoInset();
+    }
+
+    function showVideoInset({ speakerName, videoUrl, portraitUrl, charCfg, speaking }) {
+      if (!videoInsetEnabled) return;
+      const box = document.getElementById('play-video-inset');
+      const vid = document.getElementById('play-inset-video');
+      const img = document.getElementById('play-inset-img');
+      const spk = document.getElementById('play-inset-speaker');
+      const mode = document.getElementById('play-inset-mode');
+      const wave = document.getElementById('play-inset-wave');
+      if (!box || !vid || !img) return;
+
+      box.classList.remove('hidden');
+      box.classList.toggle('hm-inset-speaking', !!speaking);
+      if (spk) spk.textContent = (speakerName || 'Interlocuteur').slice(0, 18);
+      if (wave) wave.classList.toggle('hidden', !speaking);
+
+      if (videoUrl) {
+        img.classList.add('hidden');
+        vid.classList.remove('hidden');
+        if (vid.dataset.src !== videoUrl) {
+          vid.dataset.src = videoUrl;
+          vid.src = videoUrl;
+        }
+        if (mode) mode.textContent = speaking ? 'VIDÉO' : 'PAUSE';
+        if (speaking) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      } else {
+        vid.pause();
+        vid.classList.add('hidden');
+        img.classList.remove('hidden');
+        const resolvedUrl = portraitUrl || (charCfg ? renderCharacterToDataUrl(charCfg, getArtStyle()) : '');
+        if (resolvedUrl) img.src = resolvedUrl;
+        if (mode) mode.textContent = portraitUrl ? 'PORTRAIT' : 'LIVE';
+      }
+    }
+
+    function hideVideoInset() {
+      const box = document.getElementById('play-video-inset');
+      const vid = document.getElementById('play-inset-video');
+      if (vid) { try { vid.pause(); } catch (e) {} }
+      if (box) {
+        box.classList.add('hidden');
+        box.classList.remove('hm-inset-speaking');
+      }
+    }
+
+    function skipActiveCutscene() {
+      const ov = document.getElementById('play-cutscene-overlay');
+      const vid = document.getElementById('play-cutscene-video');
+      if (activeCutsceneTimer) { clearTimeout(activeCutsceneTimer); activeCutsceneTimer = null; }
+      if (vid) { try { vid.pause(); vid.onended = null; vid.onerror = null; } catch (e) {} }
+      if (ov) ov.classList.add('hidden');
+      if (playState) playState.cutsceneActive = false;
+      const res = activeCutsceneResolve;
+      activeCutsceneResolve = null;
+      if (res) res();
+    }
+
+    function playCutscene({ url, title, text, prompt, stillUrl }) {
+      return new Promise(resolve => {
+        skipActiveCutscene();
+        const ov = document.getElementById('play-cutscene-overlay');
+        const vid = document.getElementById('play-cutscene-video');
+        const sb = document.getElementById('play-cutscene-storyboard');
+        const still = document.getElementById('play-cutscene-still');
+        const titleEl = document.getElementById('play-cutscene-title');
+        const promptEl = document.getElementById('play-cutscene-prompt-preview');
+        const subEl = document.getElementById('play-cutscene-subtitle');
+        const badgeEl = document.getElementById('play-cutscene-badge');
+        if (!ov) { resolve(); return; }
+
+        activeCutsceneResolve = resolve;
+        if (playState) playState.cutsceneActive = true;
+        closeMi3Coin();
+        closeMi3Chest();
+        hideVideoInset();
+        ov.classList.remove('hidden');
+        if (subEl) subEl.textContent = text || '';
+
+        const showStoryboard = () => {
+          vid.classList.add('hidden');
+          sb.classList.remove('hidden');
+          if (badgeEl) badgeEl.textContent = '🎬 CUT-SCENE (STORYBOARD)';
+          if (titleEl) titleEl.textContent = title || 'Cut-scene';
+          if (promptEl) promptEl.textContent = prompt ? `Prompt vidéo : « ${prompt.slice(0, 175)} »` : '';
+          if (stillUrl) {
+            still.src = stillUrl;
+            still.classList.remove('hidden');
+            still.classList.remove('hm-kenburns');
+            void still.offsetWidth;
+            still.classList.add('hm-kenburns');
+          } else {
+            still.classList.add('hidden');
+          }
+          const dur = Math.max(3200, Math.min(6500, ((text || '').length + 40) * 52));
+          activeCutsceneTimer = setTimeout(() => skipActiveCutscene(), dur);
+        };
+
+        if (url) {
+          sb.classList.add('hidden');
+          vid.classList.remove('hidden');
+          if (badgeEl) badgeEl.textContent = `🎬 CUT-SCENE VIDÉO${title ? ' · ' + title.toUpperCase() : ''}`;
+          vid.src = url;
+          vid.currentTime = 0;
+          vid.onended = () => skipActiveCutscene();
+          vid.onerror = () => showStoryboard();
+          vid.play().catch(() => showStoryboard());
+        } else {
+          showStoryboard();
+        }
+      });
+    }
+
     async function executeInteraction(hs, verbId, itemId) {
       playState.busy = true;
       playState.selectedVerb = null;
@@ -11849,7 +12277,16 @@ precision mediump float;
         } else if (act.type === 'say_npc' && act.text) {
           const nx = hs.x + hs.w / 2;
           const ny = Math.max(24, hs.y - 6);
+          const npcDlg = project.dialogues.find(d => d.id === hs.dialogueId);
+          showVideoInset({
+            speakerName: hs.name,
+            videoUrl: npcDlg?.videoUrl || hs.videoUrl || '',
+            portraitUrl: npcDlg?.portraitUrl || hs.happyPortraitUrl || '',
+            charCfg: resolveNpcCharCfg(hs.npcPreset || 'captain', hs.charConfig),
+            speaking: true
+          });
           await sayLine(act.text, nx, ny, hs.speechColor || '#ffcf6b', false);
+          hideVideoInset();
         } else if (act.type === 'give_item' && act.target) {
           if (!playState.inventory.includes(act.target)) {
             playState.inventory.push(act.target);
@@ -11865,6 +12302,15 @@ precision mediump float;
           playState.visibility[act.target] = act.value !== false;
         } else if (act.type === 'sfx') {
           SoundEngine.playSfx(act.value || 'click');
+        } else if (act.type === 'play_cutscene') {
+          const curSc = project.scenes.find(s => s.id === playState.sceneId);
+          await playCutscene({
+            url: act.url || '',
+            title: act.title || curSc?.name || 'Cut-scene',
+            text: act.text || '',
+            prompt: act.prompt || curSc?.videoPrompt || '',
+            stillUrl: curSc?.bgDataUrl || ''
+          });
         } else if (act.type === 'change_scene' && act.target) {
           const nextSc = project.scenes.find(s => s.id === act.target);
           if (nextSc) {
@@ -11879,6 +12325,17 @@ precision mediump float;
             populatePlaySceneJump();
             updatePlaySentence();
             renderPlayDebug();
+            if (nextSc.introCutsceneUrl && !playState.seenCutscenes?.[nextSc.id]) {
+              if (!playState.seenCutscenes) playState.seenCutscenes = {};
+              playState.seenCutscenes[nextSc.id] = true;
+              await playCutscene({
+                url: nextSc.introCutsceneUrl,
+                title: nextSc.name,
+                text: nextSc.happyDescription || '',
+                prompt: nextSc.videoPrompt || '',
+                stillUrl: nextSc.bgDataUrl || ''
+              });
+            }
           }
         } else if (act.type === 'dialogue' && act.target) {
           const dlg = project.dialogues.find(d => d.id === act.target);
@@ -11900,6 +12357,22 @@ precision mediump float;
       const npcX = hs ? hs.x + hs.w / 2 : 160;
       const npcY = hs ? Math.max(24, hs.y - 6) : 50;
       const npcColor = dlg.speakerColor || hs?.speechColor || '#ffcf6b';
+      const npcCfg = hs ? resolveNpcCharCfg(hs.npcPreset || 'captain', hs.charConfig) : null;
+      const heroCfg = resolveHeroCharCfg(project.hero);
+      const showNpcInset = (speaking) => showVideoInset({
+        speakerName: dlg.speakerName || dlg.name,
+        videoUrl: dlg.videoUrl || hs?.videoUrl || '',
+        portraitUrl: dlg.portraitUrl || hs?.happyPortraitUrl || '',
+        charCfg: npcCfg,
+        speaking
+      });
+      const showHeroInset = (speaking) => showVideoInset({
+        speakerName: project.hero?.name || 'Héros',
+        videoUrl: project.hero?.videoUrl || '',
+        portraitUrl: project.hero?.portraitUrl || '',
+        charCfg: heroCfg,
+        speaking
+      });
 
       let currentNodeId = dlg.startNodeId || dlg.nodes[0]?.id;
       playState.dialogue = { dlg, nodeId: currentNodeId };
@@ -11917,11 +12390,15 @@ precision mediump float;
         document.getElementById('play-sentence-bar').textContent = `En conversation avec ${dlg.speakerName || dlg.name}`;
       }
 
+      showNpcInset(false);
+
       while (currentNodeId && currentNodeId !== 'END' && appMode === 'play' && playState) {
         const node = dlg.nodes.find(n => n.id === currentNodeId);
         if (!node) break;
         if (node.npcText) {
+          showNpcInset(true);
           await sayLine(node.npcText, npcX, npcY, npcColor, false);
+          showNpcInset(false);
         }
         const avail = (node.choices || []).filter(ch => {
           if (ch.condFlag && !checkFlagCond(ch.condFlag)) return false;
@@ -11951,6 +12428,7 @@ precision mediump float;
           });
         });
 
+        showHeroInset(true);
         await sayLine(chosen.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true);
         if (chosen.setFlag) {
           playState.flags[chosen.setFlag] = true;
@@ -11966,11 +12444,14 @@ precision mediump float;
           renderPlayInventory();
         }
         if (chosen.npcReply) {
+          showNpcInset(true);
           await sayLine(chosen.npcReply, npcX, npcY, npcColor, false);
+          showNpcInset(false);
         }
         currentNodeId = chosen.nextNodeId || 'END';
       }
 
+      hideVideoInset();
       if (playState) playState.dialogue = null;
       document.getElementById('mi3-dialogue-overlay').classList.add('hidden');
       document.getElementById('play-dialogue-panel').classList.add('hidden');
@@ -12110,7 +12591,8 @@ precision mediump float;
       window.addEventListener('keydown', e => {
         if (appMode !== 'play' || !playState) return;
         if (e.key === 'Escape') {
-          if (playState.coin) closeMi3Coin();
+          if (playState.cutsceneActive) skipActiveCutscene();
+          else if (playState.coin) closeMi3Coin();
           else if (playState.chestOpen) closeMi3Chest();
           else if (playState.selectedItem) clearHeldItem();
         } else if ((e.key === 'i' || e.key === 'I' || e.key === 'Tab') && getUiStyle() === 'mi3') {
@@ -12511,6 +12993,9 @@ precision mediump float;
           happyLightMood: bg.lightMood || 'desert',
           happyLocId: loc.id,
           happyDescription: loc.description || '',
+          imagePrompt: loc.imagePrompt || '',
+          videoPrompt: loc.videoPrompt || '',
+          introCutsceneUrl: (loc.videoUrl || loc.cutsceneUrl || ''),
           spawn: { x: 86, y: 126 },
           walkScale: { min: 0.72, max: 1.15 },
           walkbox: [{ x: 18, y: 102 }, { x: 302, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
@@ -12592,7 +13077,9 @@ precision mediump float;
           description: desc.slice(0, 180),
           startOwned,
           happyItemId: it.id,
-          happyCategory: it.category || ''
+          happyCategory: it.category || '',
+          imagePrompt: it.imagePrompt || '',
+          videoPrompt: it.videoPrompt || ''
         };
       });
 
@@ -12693,11 +13180,16 @@ precision mediump float;
           condFlag: '', condItem: '', setFlag: '', giveItem: ''
         });
 
+        const charImgUrl = (ch.image && (ch.image.startsWith('data:') || ch.image.startsWith('http'))) ? ch.image : '';
         dialogues.push({
           id: dlgId,
           name: ch.name || `PNJ ${idx + 1}`,
           speakerName: ch.name || `PNJ ${idx + 1}`,
           speakerColor: color,
+          portraitUrl: charImgUrl,
+          videoUrl: ch.videoUrl || '',
+          imagePrompt: ch.imagePrompt || '',
+          videoPrompt: ch.videoPrompt || '',
           startNodeId: 'n_root',
           nodes: [{ id: 'n_root', npcText: greeting, choices }]
         });
@@ -12728,8 +13220,11 @@ precision mediump float;
           charConfig: generateCharConfigFromHappyChar(ch, hs.genre, idx + 1),
           facing: nx > 160 ? -1 : 1,
           speechColor: color,
-          spriteDataUrl: (!ch.spStudioConfig && ch.image && ch.image.startsWith('data:')) ? ch.image : '',
-          happyPortraitUrl: (ch.image && ch.image.startsWith('data:')) ? ch.image : '',
+          spriteDataUrl: (!ch.spStudioConfig && charImgUrl) ? charImgUrl : '',
+          happyPortraitUrl: charImgUrl,
+          videoUrl: ch.videoUrl || '',
+          imagePrompt: ch.imagePrompt || '',
+          videoPrompt: ch.videoPrompt || '',
           dialogueId: dlgId,
           happyCharId: ch.id,
           happyArchetype: ch.archetype || '',
@@ -12742,6 +13237,7 @@ precision mediump float;
       });
 
       const heroGenCfg = generateCharConfigFromHappyChar(heroChar, hs.genre, 0);
+      const heroImgUrl = (heroChar.image && (heroChar.image.startsWith('data:') || heroChar.image.startsWith('http'))) ? heroChar.image : '';
       return {
         meta: {
           title: hs.title || 'Scénario HappyScenar',
@@ -12756,6 +13252,11 @@ precision mediump float;
           hairColor: heroGenCfg.hairColor || pal.hair,
           coatColor: heroGenCfg.primaryColor || pal.coat,
           pantsColor: heroGenCfg.pantsColor || pal.pants,
+          portraitUrl: heroImgUrl,
+          videoUrl: heroChar.videoUrl || '',
+          imagePrompt: heroChar.imagePrompt || '',
+          videoPrompt: heroChar.videoPrompt || '',
+          happyCharId: heroChar.id || null,
           charConfig: heroGenCfg
         },
         verbs: createDemoProject().verbs,
@@ -12786,7 +13287,7 @@ precision mediump float;
       };
       const heroResolved = resolveHeroCharCfg(proj.hero);
       const characters = [{
-        id: 201,
+        id: proj.hero?.happyCharId || 201,
         name: proj.hero?.name || 'Héros',
         archetype: 'Héros',
         avatarSource: 'custom_sp',
@@ -12795,7 +13296,10 @@ precision mediump float;
         need: '', wound: '', lie: '', fear: '', secret: '',
         psychProfile: 'Protagoniste jouable exporté depuis HappyMonkey.',
         spStudioConfig: charConfigToSpStudio(heroResolved),
-        image: safeAvatar(heroResolved, '')
+        image: safeAvatar(heroResolved, proj.hero?.portraitUrl || ''),
+        imagePrompt: proj.hero?.imagePrompt || '',
+        videoPrompt: proj.hero?.videoPrompt || '',
+        videoUrl: proj.hero?.videoUrl || ''
       }];
 
       const npcMap = new Map();
@@ -12803,7 +13307,7 @@ precision mediump float;
       proj.scenes.forEach(sc => {
         (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
           if (!npcMap.has(npc.name)) {
-            const cid = nextCharId++;
+            const cid = npc.happyCharId || (nextCharId++);
             const dlg = (proj.dialogues || []).find(d => d.id === npc.dialogueId);
             const sampleReply = dlg?.nodes?.[0]?.npcText || '';
             const npcResolved = resolveNpcCharCfg(npc.npcPreset, npc.charConfig);
@@ -12819,7 +13323,10 @@ precision mediump float;
               wound: '', lie: '', need: '', fear: '',
               psychProfile: 'Personnage interactif HappyMonkey.',
               spStudioConfig: charConfigToSpStudio(npcResolved),
-              image: safeAvatar(npcResolved, npc.spriteDataUrl)
+              image: safeAvatar(npcResolved, dlg?.portraitUrl || npc.happyPortraitUrl || npc.spriteDataUrl || ''),
+              imagePrompt: dlg?.imagePrompt || npc.imagePrompt || '',
+              videoPrompt: dlg?.videoPrompt || npc.videoPrompt || '',
+              videoUrl: dlg?.videoUrl || npc.videoUrl || ''
             });
           }
         });
@@ -12827,7 +13334,7 @@ precision mediump float;
 
       const sceneIdToLocId = {};
       const locations = proj.scenes.map((sc, idx) => {
-        const lid = 301 + idx;
+        const lid = sc.happyLocId || (301 + idx);
         sceneIdToLocId[sc.id] = lid;
         const propNames = (sc.hotspots || []).filter(h => h.type === 'object').map(h => h.name);
         return {
@@ -12840,20 +13347,26 @@ precision mediump float;
           soundAmbience: 'Synthétiseur rétro Caraïbes',
           props: propNames.join(', '),
           image: sc.bgDataUrl || '',
+          imagePrompt: sc.imagePrompt || '',
+          videoPrompt: sc.videoPrompt || '',
+          videoUrl: sc.introCutsceneUrl || '',
+          cutsceneUrl: sc.introCutsceneUrl || '',
           s3dPreset: sc.bgPreset || 'dock'
         };
       });
 
       const items = (proj.items || []).map((it, idx) => ({
-        id: 401 + idx,
+        id: it.happyItemId || (401 + idx),
         name: it.name,
         category: it.happyCategory || 'Objet d\'énigme',
         status: 'Intact',
-        ownerCharId: it.startOwned ? 201 : null,
+        ownerCharId: it.startOwned ? (proj.hero?.happyCharId || 201) : null,
         originLocId: locations[0]?.id || 301,
         significance: it.description || '',
         description: it.description || '',
-        image: it.customIcon || ''
+        image: it.customIcon || '',
+        imagePrompt: it.imagePrompt || '',
+        videoPrompt: it.videoPrompt || ''
       }));
 
       const canonFacts = Object.entries(proj.flags || {}).map(([k, v], idx) => ({
@@ -13006,6 +13519,246 @@ precision mediump float;
       }
     }
 
+    function syncHappyScenarIntoProject(hs) {
+      if (!isHappyScenarJson(hs)) return null;
+      const stats = { updatedScenes: 0, addedScenes: 0, updatedChars: 0, addedChars: 0, updatedItems: 0, addedItems: 0, promptsSynced: 0 };
+      const norm = s => String(s || '').trim().toLowerCase();
+      const validImg = u => (typeof u === 'string' && (u.startsWith('data:') || u.startsWith('http'))) ? u : '';
+
+      project.happySource = Object.assign({}, project.happySource || {}, {
+        genre: hs.genre || project.happySource?.genre || 'fantasy',
+        logline: hs.logline || project.happySource?.logline || '',
+        theme: hs.theme || project.happySource?.theme || '',
+        aiStyle: hs.aiStyle || project.happySource?.aiStyle || '',
+        stepAnswers: hs.stepAnswers || project.happySource?.stepAnswers || {},
+        freeDraft: hs.freeDraft || project.happySource?.freeDraft || '',
+        moodboard: hs.moodboard || project.happySource?.moodboard || [],
+        canonFacts: hs.canonFacts || project.happySource?.canonFacts || []
+      });
+
+      // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions)
+      const locIdToSceneId = {};
+      (hs.locations || []).forEach((loc, idx) => {
+        const bg = pickBgForHappyLocation(loc, hs.genre);
+        const existing = (project.scenes || []).find(s =>
+          (loc.id != null && s.happyLocId === loc.id) || (norm(s.name) && norm(s.name) === norm(loc.name))
+        );
+        if (existing) {
+          locIdToSceneId[loc.id] = existing.id;
+          if (loc.id != null) existing.happyLocId = loc.id;
+          if (loc.description) existing.happyDescription = loc.description;
+          if (loc.imagePrompt) { existing.imagePrompt = loc.imagePrompt; stats.promptsSynced++; }
+          if (loc.videoPrompt) { existing.videoPrompt = loc.videoPrompt; stats.promptsSynced++; }
+          if (loc.videoUrl || loc.cutsceneUrl) existing.introCutsceneUrl = loc.videoUrl || loc.cutsceneUrl;
+          const img = validImg(loc.image);
+          if (img) {
+            existing.bgDataUrl = img;
+            existing.bgPreset = 'custom';
+          }
+          if (bg.lightMood) existing.happyLightMood = bg.lightMood;
+          stats.updatedScenes++;
+        } else {
+          const sid = 'scene_hs_' + (loc.id || uid('loc'));
+          locIdToSceneId[loc.id] = sid;
+          project.scenes.push({
+            id: sid,
+            name: loc.name || `Lieu ${project.scenes.length + 1}`,
+            bgPreset: bg.bgPreset,
+            bgDataUrl: bg.bgDataUrl,
+            happyLightMood: bg.lightMood || 'desert',
+            happyLocId: loc.id,
+            happyDescription: loc.description || '',
+            imagePrompt: loc.imagePrompt || '',
+            videoPrompt: loc.videoPrompt || '',
+            introCutsceneUrl: loc.videoUrl || loc.cutsceneUrl || '',
+            spawn: { x: 86, y: 126 },
+            walkScale: { min: 0.72, max: 1.15 },
+            walkbox: [{ x: 18, y: 102 }, { x: 302, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
+            hotspots: []
+          });
+          if (loc.imagePrompt || loc.videoPrompt) stats.promptsSynced++;
+          stats.addedScenes++;
+        }
+      });
+
+      // 2. Sync Hero & NPCs (preserve hotspot coordinates, walkTo, rules & custom dialogue trees)
+      const chars = Array.isArray(hs.characters) ? hs.characters : [];
+      const heroChar = chars.find(c => /h[eé]ros|protagoniste|hero|lead/i.test(c.archetype || '')) || chars[0];
+      if (heroChar && project.hero) {
+        if (heroChar.id != null) project.hero.happyCharId = heroChar.id;
+        if (heroChar.imagePrompt) { project.hero.imagePrompt = heroChar.imagePrompt; stats.promptsSynced++; }
+        if (heroChar.videoPrompt) { project.hero.videoPrompt = heroChar.videoPrompt; stats.promptsSynced++; }
+        if (heroChar.videoUrl) project.hero.videoUrl = heroChar.videoUrl;
+        const hImg = validImg(heroChar.image);
+        if (hImg) project.hero.portraitUrl = hImg;
+        if (heroChar.spStudioConfig) {
+          project.hero.charConfig = generateCharConfigFromHappyChar(heroChar, hs.genre, 0);
+        }
+        stats.updatedChars++;
+      }
+
+      const npcs = chars.filter(c => c !== heroChar);
+      const speechColors = ['#ffcf6b', '#8ef5c8', '#7dd3fc', '#f0a6ff', '#fca5a5', '#fde047'];
+      npcs.forEach((ch, idx) => {
+        const chImg = validImg(ch.image);
+        let matchedNpc = null;
+        (project.scenes || []).forEach(sc => {
+          (sc.hotspots || []).forEach(h => {
+            if (h.type === 'npc' && ((ch.id != null && h.happyCharId === ch.id) || (norm(h.name) && norm(h.name) === norm(ch.name)))) {
+              matchedNpc = h;
+            }
+          });
+        });
+        let matchedDlg = (project.dialogues || []).find(d =>
+          (matchedNpc && d.id === matchedNpc.dialogueId) || (norm(d.speakerName) && norm(d.speakerName) === norm(ch.name))
+        );
+
+        if (matchedNpc || matchedDlg) {
+          if (matchedNpc) {
+            if (ch.id != null) matchedNpc.happyCharId = ch.id;
+            if (ch.archetype) matchedNpc.happyArchetype = ch.archetype;
+            if (ch.want || ch.goal) matchedNpc.happyGoal = ch.want || ch.goal;
+            if (ch.imagePrompt) { matchedNpc.imagePrompt = ch.imagePrompt; stats.promptsSynced++; }
+            if (ch.videoPrompt) { matchedNpc.videoPrompt = ch.videoPrompt; stats.promptsSynced++; }
+            if (ch.videoUrl) matchedNpc.videoUrl = ch.videoUrl;
+            if (chImg) matchedNpc.happyPortraitUrl = chImg;
+            if (ch.spStudioConfig) {
+              matchedNpc.charConfig = generateCharConfigFromHappyChar(ch, hs.genre, idx + 1);
+            }
+          }
+          if (matchedDlg) {
+            if (chImg) matchedDlg.portraitUrl = chImg;
+            if (ch.videoUrl) matchedDlg.videoUrl = ch.videoUrl;
+            if (ch.imagePrompt) matchedDlg.imagePrompt = ch.imagePrompt;
+            if (ch.videoPrompt) matchedDlg.videoPrompt = ch.videoPrompt;
+          }
+          stats.updatedChars++;
+        } else if (project.scenes.length > 0) {
+          const targetSc = project.scenes[idx % project.scenes.length];
+          const color = speechColors[idx % speechColors.length];
+          const dlgId = 'dlg_hs_' + (ch.id || uid('dlg'));
+          project.dialogues.push({
+            id: dlgId,
+            name: ch.name || `PNJ ${idx + 1}`,
+            speakerName: ch.name || `PNJ ${idx + 1}`,
+            speakerColor: color,
+            portraitUrl: chImg,
+            videoUrl: ch.videoUrl || '',
+            imagePrompt: ch.imagePrompt || '',
+            videoPrompt: ch.videoPrompt || '',
+            startNodeId: 'n_root',
+            nodes: [{
+              id: 'n_root',
+              npcText: `${ch.name} vous observe. (${ch.archetype || 'Personnage'})`,
+              choices: [
+                { id: uid('c'), text: `Que faites-vous ici ?`, npcReply: (ch.want || "J'attends la suite du scénario.").slice(0, 160), nextNodeId: 'n_root', condFlag: '', condItem: '', setFlag: '', giveItem: '' },
+                { id: uid('c'), text: `À plus tard.`, npcReply: `À bientôt.`, nextNodeId: 'END', condFlag: '', condItem: '', setFlag: '', giveItem: '' }
+              ]
+            }]
+          });
+          const nx = 110 + ((idx * 48) % 140);
+          targetSc.hotspots.push({
+            id: uid('hs_npc'),
+            name: ch.name || `PNJ ${idx + 1}`,
+            type: 'npc',
+            npcPreset: pickNpcPresetForHappyChar(ch, idx),
+            charConfig: generateCharConfigFromHappyChar(ch, hs.genre, idx + 1),
+            facing: nx > 160 ? -1 : 1,
+            speechColor: color,
+            spriteDataUrl: (!ch.spStudioConfig && chImg) ? chImg : '',
+            happyPortraitUrl: chImg,
+            videoUrl: ch.videoUrl || '',
+            imagePrompt: ch.imagePrompt || '',
+            videoPrompt: ch.videoPrompt || '',
+            dialogueId: dlgId,
+            happyCharId: ch.id,
+            happyArchetype: ch.archetype || '',
+            happyGoal: ch.want || ch.goal || '',
+            x: nx, y: 80, w: 22, h: 38,
+            walkTo: { x: Math.max(24, nx - 24), y: 120 },
+            visible: true,
+            interactions: [
+              { id: uid('r'), verb: 'talk', itemId: '', condFlag: '', actions: [{ type: 'dialogue', target: dlgId }] },
+              { id: uid('r'), verb: 'look', itemId: '', condFlag: '', actions: [{ type: 'say_hero', text: `${ch.name} (${ch.archetype || 'PNJ'}).` }] }
+            ]
+          });
+          if (ch.imagePrompt || ch.videoPrompt) stats.promptsSynced++;
+          stats.addedChars++;
+        }
+      });
+
+      // 3. Sync Items (preserve IDs, combinations, ownership)
+      (hs.items || []).forEach((it, idx) => {
+        const existing = (project.items || []).find(x =>
+          (it.id != null && x.happyItemId === it.id) || (norm(x.name) && norm(x.name) === norm(it.name))
+        );
+        const itImg = validImg(it.image);
+        if (existing) {
+          if (it.id != null) existing.happyItemId = it.id;
+          if (it.category) existing.happyCategory = it.category;
+          if (itImg) existing.customIcon = itImg;
+          if (it.imagePrompt) { existing.imagePrompt = it.imagePrompt; stats.promptsSynced++; }
+          if (it.videoPrompt) { existing.videoPrompt = it.videoPrompt; stats.promptsSynced++; }
+          if (it.description && !existing.description) existing.description = it.description.slice(0, 180);
+          stats.updatedItems++;
+        } else {
+          project.items.push({
+            id: 'item_hs_' + (it.id || uid('item')),
+            name: it.name || `Objet ${idx + 1}`,
+            icon: pickIconForHappyItem(it),
+            customIcon: itImg,
+            description: (it.description || it.significance || `Objet clé : ${it.name}.`).slice(0, 180),
+            startOwned: heroChar && it.ownerCharId === heroChar.id,
+            happyItemId: it.id,
+            happyCategory: it.category || '',
+            imagePrompt: it.imagePrompt || '',
+            videoPrompt: it.videoPrompt || ''
+          });
+          if (it.imagePrompt || it.videoPrompt) stats.promptsSynced++;
+          stats.addedItems++;
+        }
+      });
+
+      saveProject();
+      refreshEditorUI();
+      return stats;
+    }
+
+    function syncPastedHappyJson() {
+      const ta = document.getElementById('happy-paste-json');
+      const raw = ta?.value?.trim();
+      if (!raw) { showToast('Collez d\'abord un JSON HappyScenar à synchroniser.'); return; }
+      try {
+        const parsed = JSON.parse(raw);
+        const st = syncHappyScenarIntoProject(parsed);
+        if (!st) throw new Error('Format HappyScenar non reconnu');
+        ta.value = '';
+        closeHappySuiteModal();
+        showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
+      } catch (err) {
+        showToast('Erreur : JSON HappyScenar invalide pour la synchronisation.');
+      }
+    }
+
+    function syncHappyScenarFile(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const st = syncHappyScenarIntoProject(parsed);
+          if (!st) throw new Error('Format HappyScenar non reconnu');
+          closeHappySuiteModal();
+          showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
+        } catch (err) {
+          showToast('Erreur : sélectionnez un fichier .json exporté depuis HappyScenar.');
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
+    }
+
     function importPastedHappyJson() {
       const ta = document.getElementById('happy-paste-json');
       const raw = ta?.value?.trim();
@@ -13094,6 +13847,25 @@ precision mediump float;
   .ibtn{background:#151226;border:1px solid #2b2345;border-radius:6px;padding:5px;color:#e5e0ff;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font-family:inherit;font-size:11px}
   .ibtn.on{background:#3b2966;border-color:#ffe27a}
   .ibtn img{width:26px;height:26px;image-rendering:pixelated}
+  @keyframes kb{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.14) translate(-2%,-1.5%)}}
+  @keyframes vb{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+  .pinset{position:absolute;top:10px;left:10px;z-index:28;width:142px;border-radius:10px;overflow:hidden;border:2px solid #d49d38;background:#09080f;box-shadow:0 10px 26px rgba(0,0,0,.82);display:none;pointer-events:none}
+  .pinset.spk{box-shadow:0 0 0 2px #ffe078,0 10px 26px rgba(0,0,0,.85)}
+  .pinset-hd{display:flex;justify-content:space-between;align-items:center;padding:3px 7px;background:rgba(20,12,7,.95);border-bottom:1px solid #593916;font-size:10px;font-weight:700;color:#ffe699}
+  .pinset-m{position:relative;width:100%;aspect-ratio:4/3;background:#04040a;overflow:hidden}
+  .pinset-m video,.pinset-m img{width:100%;height:100%;object-fit:cover;display:block}
+  .pwave{position:absolute;right:5px;bottom:5px;display:flex;align-items:flex-end;gap:2px;padding:3px 5px;border-radius:5px;background:rgba(0,0,0,.68)}
+  .pwave i{display:block;width:3px;height:11px;border-radius:2px;background:#ffd866;transform-origin:bottom;animation:vb .55s ease-in-out infinite}
+  .pwave i:nth-child(2){animation-delay:.12s}.pwave i:nth-child(3){animation-delay:.25s}.pwave i:nth-child(4){animation-delay:.38s}
+  .cutov{position:absolute;inset:0;z-index:34;background:#000;display:none;flex-direction:column;justify-content:space-between}
+  .cutbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,.85);border-bottom:1px solid #30261a;font-size:11px;color:#ffd978;z-index:2}
+  .cutbar button{background:#2d1c0e;color:#ffe69e;border:1px solid #8a5b24;border-radius:6px;padding:3px 10px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .cutbody{position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#05040a}
+  .cutbody video{width:100%;height:100%;object-fit:contain;display:none}
+  .cutsb{position:relative;width:100%;height:100%;display:none;align-items:center;justify-content:center;overflow:hidden}
+  .cutsb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75;animation:kb 6s ease-out forwards}
+  .cutcard{position:relative;z-index:2;max-width:84%;padding:14px 18px;border-radius:10px;background:rgba(10,8,14,.8);border:1px solid rgba(217,162,59,.6);text-align:center}
+  .cutsub{padding:10px 14px;background:rgba(0,0,0,.88);border-top:1px solid #30261a;text-align:center;color:#fff6d6;font-size:13px;font-weight:700;min-height:38px;z-index:2}
 </style>
 </head>
 <body>
@@ -13101,12 +13873,21 @@ precision mediump float;
   <div class="top">
     <strong>${escHtml(project.meta.title || 'Jeu Point & Click')}</strong>
     <div style="display:flex;gap:6px">
+      <button onclick="togInset()" id="ibtn">📹 Encart: ON</button>
       <button onclick="toggleMusic()" id="mbtn">♪ Musique: OFF</button>
       <button onclick="initGame()">↺ Rejouer</button>
     </div>
   </div>
   <div id="stage" class="stage">
     <canvas id="c" width="320" height="148"></canvas>
+    <div id="pinset" class="pinset">
+      <div class="pinset-hd"><span id="pispk">Interlocuteur</span><span id="pimod" style="font-size:9px;opacity:.75">LIVE</span></div>
+      <div class="pinset-m">
+        <video id="pivid" autoplay loop muted playsinline style="display:none"></video>
+        <img id="piimg" src="" alt="" style="display:none"/>
+        <div id="piwav" class="pwave"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
     <div id="hud" class="hud">
       <div id="held" class="held"><img id="himg" src=""/><span id="htxt"></span><button onclick="clrHeld()">✕</button></div>
       <div class="hrow">
@@ -13135,6 +13916,14 @@ precision mediump float;
       </div>
     </div>
     <div id="mdlg" class="mdlg"><div class="mdlg-in"><div id="mspk" style="color:#ffd978;font-size:12px;font-weight:700"></div><div id="mch" style="display:flex;flex-direction:column;gap:5px"></div></div></div>
+    <div id="cutov" class="cutov">
+      <div class="cutbar"><span id="cutb">🎬 CUT-SCENE</span><button onclick="skipCut()">⏭ Passer (Échap)</button></div>
+      <div class="cutbody">
+        <video id="cutv" playsinline></video>
+        <div id="cutsb" class="cutsb"><img id="cutst" src="" alt=""/><div class="cutcard"><div id="cutt" style="color:#ffd978;font-weight:700;font-size:16px"></div><div id="cutp" style="color:#d6d0e8;font-size:11px;margin-top:6px"></div></div></div>
+      </div>
+      <div id="cuts" class="cutsub"></div>
+    </div>
     <div id="vic" class="vic"><h2 id="vt"></h2><p id="vp"></p><button onclick="initGame()">Rejouer</button></div>
   </div>
   <div id="classic" class="classic">
@@ -13174,6 +13963,7 @@ const HM_SOFT3D=createHappyMonkeySoft3DEngine();
 ${drawCustomCharacterSprite.toString()}
 ${drawHeroSprite.toString()}
 ${drawNpcSprite.toString()}
+${renderCharacterToDataUrl.toString()}
 ${renderItemIconDataUrl.toString()}
 ${drawSpeechText.toString()}
 const Sfx=(()=>{let ctx,mOn=false,tmr,st=0;const M=[330,0,392,440,392,0,330,294,262,0,294,330,294,0,247,0];const B=[110,0,165,0,110,0,165,0,131,0,196,0,147,0,196,0];
@@ -13181,14 +13971,64 @@ function t(f,d,ty='square',v=0.05,dl=0){if(!ctx){const A=window.AudioContext||wi
 return{play:(k)=>{if(k==='blip')t(240+Math.random()*130,.03,'triangle',.03);else if(k==='coin'){t(987,.05,'triangle',.045,0);t(1318,.08,'triangle',.04,.045);}else if(k==='pickup'){t(392,.08,'square',.05,0);t(523,.08,'square',.05,.07);t(659,.14,'square',.05,.14);}else if(k==='unlock'){t(587,.07,'triangle',.06,0);t(880,.09,'triangle',.06,.08);t(1174,.18,'triangle',.05,.16);}else if(k==='door'){t(140,.12,'sawtooth',.04,0);t(110,.15,'sawtooth',.04,.1);}else if(k==='error'){t(160,.12,'sawtooth',.04,0);t(120,.14,'sawtooth',.04,.1);}else if(k==='fanfare'){[392,523,659,784,1046].forEach((n,i)=>t(n,.14,'square',.05,i*.11));}else t(500,.03,'square',.025);},
 toggleM:()=>{mOn=!mOn;if(tmr){clearInterval(tmr);tmr=null;}if(mOn)tmr=setInterval(()=>{const m=M[st%M.length],b=B[st%B.length];if(m)t(m,.16,'triangle',.035);if(b)t(b,.19,'square',.02);st++;},220);return mOn;}};})();
 function toggleMusic(){const on=Sfx.toggleM();document.getElementById('mbtn').textContent=on?'♪ Musique: ON':'♪ Musique: OFF';}
-let S=null,extTmr=null;
+let S=null,extTmr=null,insetOn=true,cutRes=null,cutTmr=null;
+function togInset(){insetOn=!insetOn;document.getElementById('ibtn').textContent=insetOn?'📹 Encart: ON':'📹 Encart: OFF';if(!insetOn)hideInset();}
+function showInset(o){
+  if(!insetOn)return;
+  const b=document.getElementById('pinset'),v=document.getElementById('pivid'),im=document.getElementById('piimg'),w=document.getElementById('piwav');
+  if(!b)return;
+  b.style.display='block';b.classList.toggle('spk',!!o.speaking);
+  document.getElementById('pispk').textContent=(o.speakerName||'Interlocuteur').slice(0,18);
+  w.style.display=o.speaking?'flex':'none';
+  if(o.videoUrl){
+    im.style.display='none';v.style.display='block';
+    if(v.dataset.src!==o.videoUrl){v.dataset.src=o.videoUrl;v.src=o.videoUrl;}
+    document.getElementById('pimod').textContent=o.speaking?'VIDÉO':'PAUSE';
+    if(o.speaking)v.play().catch(()=>{});else v.pause();
+  }else{
+    v.pause();v.style.display='none';im.style.display='block';
+    const u=o.portraitUrl||(o.charCfg?renderCharacterToDataUrl(o.charCfg,ART_STYLE):'');
+    if(u)im.src=u;
+    document.getElementById('pimod').textContent=o.portraitUrl?'PORTRAIT':'LIVE';
+  }
+}
+function hideInset(){const b=document.getElementById('pinset'),v=document.getElementById('pivid');if(v)try{v.pause();}catch(e){}if(b){b.style.display='none';b.classList.remove('spk');}}
+function skipCut(){
+  if(cutTmr){clearTimeout(cutTmr);cutTmr=null;}
+  const ov=document.getElementById('cutov'),v=document.getElementById('cutv');
+  if(v)try{v.pause();v.onended=null;v.onerror=null;}catch(e){}
+  if(ov)ov.style.display='none';
+  if(S)S.cut=false;
+  const r=cutRes;cutRes=null;if(r)r();
+}
+function playCut(o){
+  return new Promise(res=>{
+    skipCut();cutRes=res;if(S)S.cut=true;clsCoin();clsChest();hideInset();
+    const ov=document.getElementById('cutov'),v=document.getElementById('cutv'),sb=document.getElementById('cutsb'),st=document.getElementById('cutst');
+    ov.style.display='flex';document.getElementById('cuts').textContent=o.text||'';
+    const showSb=()=>{
+      v.style.display='none';sb.style.display='flex';
+      document.getElementById('cutb').textContent='🎬 CUT-SCENE (STORYBOARD)';
+      document.getElementById('cutt').textContent=o.title||'Cut-scene';
+      document.getElementById('cutp').textContent=o.prompt?'Prompt : « '+o.prompt.slice(0,165)+' »':'';
+      if(o.stillUrl){st.src=o.stillUrl;st.style.display='block';}else st.style.display='none';
+      cutTmr=setTimeout(skipCut,Math.max(3200,Math.min(6200,((o.text||'').length+40)*52)));
+    };
+    if(o.url){
+      sb.style.display='none';v.style.display='block';
+      document.getElementById('cutb').textContent='🎬 CUT-SCENE VIDÉO'+(o.title?' · '+o.title.toUpperCase():'');
+      v.src=o.url;v.currentTime=0;v.onended=skipCut;v.onerror=showSb;v.play().catch(showSb);
+    }else showSb();
+  });
+}
 function vLbl(id){return project.verbs.find(v=>v.id===id)?.label||id;}
 function chk(cf){if(!cf)return true;return cf.startsWith('!')?!S.flags[cf.slice(1)]:!!S.flags[cf];}
 function resHand(hs){for(const v of['open','pick','use','push','pull','close']){if((hs.interactions||[]).some(r=>r.verb===v&&!r.itemId&&chk(r.condFlag)))return v;}return hs.type==='exit'?'open':'use';}
 function resItemV(hs,iid){const rs=hs.interactions||[];if(rs.some(r=>r.verb==='give'&&r.itemId===iid&&chk(r.condFlag)))return'give';if(rs.some(r=>r.verb==='use'&&r.itemId===iid&&chk(r.condFlag)))return'use';return hs.type==='npc'?'give':'use';}
 function initGame(){
+  skipCut();hideInset();
   const sc=project.scenes.find(s=>s.id===project.meta.startSceneId)||project.scenes[0];
-  S={sceneId:sc.id,flags:JSON.parse(JSON.stringify(project.flags||{})),inv:project.items.filter(i=>i.startOwned).map(i=>i.id),vis:{},hero:{x:sc.spawn?.x??160,y:sc.spawn?.y??124,tx:sc.spawn?.x??160,ty:sc.spawn?.y??124,f:1,yaw:0.45,w:false,wf:0,wt:0,cb:null},verb:null,item:null,hov:null,hovI:null,sp:null,busy:false,fade:1,dlg:false,coin:null,chest:false};
+  S={sceneId:sc.id,flags:JSON.parse(JSON.stringify(project.flags||{})),inv:project.items.filter(i=>i.startOwned).map(i=>i.id),vis:{},hero:{x:sc.spawn?.x??160,y:sc.spawn?.y??124,tx:sc.spawn?.x??160,ty:sc.spawn?.y??124,f:1,yaw:0.45,w:false,wf:0,wt:0,cb:null},verb:null,item:null,hov:null,hovI:null,sp:null,busy:false,fade:1,dlg:false,coin:null,chest:false,cut:false,seenCuts:{}};
   project.scenes.forEach(s=>s.hotspots.forEach(h=>S.vis[h.id]=h.visible!==false));
   document.getElementById('hud').style.display=IS_MI3?'flex':'none';
   document.getElementById('classic').style.display=IS_MI3?'none':'block';
@@ -13196,7 +14036,8 @@ function initGame(){
   document.getElementById('vic').style.display='none';
   document.getElementById('mdlg').style.display='none';
   clsCoin();clsChest();drawUI();
-  if(project.meta.introLine)say(project.meta.introLine,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);
+  if(sc.introCutsceneUrl){S.seenCuts[sc.id]=true;S.busy=true;playCut({url:sc.introCutsceneUrl,title:sc.name,text:project.meta.introLine||sc.happyDescription||'',prompt:sc.videoPrompt||sc.imagePrompt||'',stillUrl:sc.bgDataUrl||''}).then(()=>{if(S)S.busy=false;});}
+  else if(project.meta.introLine)say(project.meta.introLine,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);
 }
 function say(txt,x,y,col,isH){return new Promise(r=>{Sfx.play('blip');S.sp={text:txt,x:Math.max(46,Math.min(GAME_W-46,x)),y:Math.max(24,Math.min(GAME_H-22,y)),color:col,isHero:isH,exp:Date.now()+Math.max(1800,Math.min(5200,txt.length*58)),r};});}
 function skipSp(){if(S?.sp){const r=S.sp.r;S.sp=null;r();}}
@@ -13206,7 +14047,7 @@ function openCoin(kind,t,cx,cy){Sfx.play('coin');const r=document.getElementById
 function hovCoin(a){if(!S.coin)return;const{kind,target}=S.coin;let tx=target.name;if(kind==='item'){tx=a==='look'?'Examiner '+target.name:a==='talk'?'Goûter '+target.name:a==='hand'?'Prendre '+target.name:target.name;}else if(a==='look')tx=vLbl('look')+' '+target.name;else if(a==='talk')tx=(target.type==='npc'?vLbl('talk'):'Goûter / Parler à')+' '+target.name;else if(a==='hand')tx=vLbl(resHand(target))+' '+target.name;document.getElementById('clbl').textContent=tx;}
 function clsCoin(){if(S)S.coin=null;document.getElementById('coin').style.display='none';document.getElementById('cback').style.display='none';}
 function pickCoin(a,e){if(e)e.stopPropagation();if(!S?.coin)return;const{kind,target}=S.coin;clsCoin();if(kind==='item'){clsChest();if(a==='look')say(target.description||target.name,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);else if(a==='talk')say('Je ne vais pas mâcher '+target.name+' !',S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);else{S.item=target.id;S.verb='use';drawUI();}return;}act(target,a==='look'?'look':a==='talk'?'talk':resHand(target),'');}
-function togChest(){if(S.dlg||S.busy)return;if(S.chest)clsChest();else{clsCoin();Sfx.play('door');S.chest=true;document.getElementById('chestbg').style.display='flex';drawUI();}}
+function togChest(){if(S.dlg||S.busy||S.cut)return;if(S.chest)clsChest();else{clsCoin();Sfx.play('door');S.chest=true;document.getElementById('chestbg').style.display='flex';drawUI();}}
 function clsChest(){if(S)S.chest=false;clsCoin();document.getElementById('chestbg').style.display='none';drawUI();}
 function clkChestI(id){if(S.item&&S.item!==id){const a=S.item;clsChest();comb(a,id);return;}if(S.item===id){clsChest();return;}Sfx.play('click');S.item=id;S.verb='use';clsChest();}
 function comb(a,b){const cb=(project.combinations||[]).find(c=>(c.itemA===a&&c.itemB===b)||(c.itemA===b&&c.itemB===a));S.verb=null;S.item=null;if(cb){Sfx.play('pickup');if(cb.consume)S.inv=S.inv.filter(x=>x!==a&&x!==b);if(cb.resultItem&&!S.inv.includes(cb.resultItem))S.inv.push(cb.resultItem);if(cb.flag)S.flags[cb.flag]=true;drawUI();say(cb.reply||'Bien joué !',S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);}else{Sfx.play('error');drawUI();say('Impossible de combiner ces objets.',S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);}}
@@ -13222,26 +14063,30 @@ function drawUI(){
   document.getElementById('inv').innerHTML=S.inv.map(id=>{const it=project.items.find(i=>i.id===id);if(!it)return'';return'<button class="ibtn '+(S.item===id?'on':'')+'" onclick="clkI(\\''+id+'\\')" onmouseenter="S.hovI=\\''+id+'\\';updSent()" onmouseleave="S.hovI=null;updSent()"><img src="'+renderItemIconDataUrl(it.icon,it.customIcon)+'"/><span>'+it.name+'</span></button>';}).join('');
   updSent();
 }
-function selV(id){if(S.dlg)return;Sfx.play('click');S.verb=S.verb===id?null:id;S.item=null;drawUI();}
-function clkI(id){if(S.busy||S.dlg)return;const it=project.items.find(i=>i.id===id);if(!it)return;if(S.verb==='look'){S.verb=null;drawUI();say(it.description||it.name,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);return;}if(S.item&&S.item!==id){comb(S.item,id);return;}Sfx.play('click');if(S.verb!=='use'&&S.verb!=='give')S.verb='use';S.item=id;drawUI();}
+function selV(id){if(S.dlg||S.cut)return;Sfx.play('click');S.verb=S.verb===id?null:id;S.item=null;drawUI();}
+function clkI(id){if(S.busy||S.dlg||S.cut)return;const it=project.items.find(i=>i.id===id);if(!it)return;if(S.verb==='look'){S.verb=null;drawUI();say(it.description||it.name,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);return;}if(S.item&&S.item!==id){comb(S.item,id);return;}Sfx.play('click');if(S.verb!=='use'&&S.verb!=='give')S.verb='use';S.item=id;drawUI();}
 async function runDlg(dlg,hs){
   S.dlg=true;clsCoin();clsChest();document.getElementById('hud').style.display='none';const box=document.getElementById('mdlg');box.style.display='block';document.getElementById('mspk').textContent='💬 '+(dlg.speakerName||dlg.name);
   const nx=hs?hs.x+hs.w/2:160,ny=hs?Math.max(24,hs.y-6):50,nc=dlg.speakerColor||'#ffcf6b';
+  const npcMedia={speakerName:dlg.speakerName||hs?.name||'PNJ',videoUrl:dlg.videoUrl||hs?.videoUrl||'',portraitUrl:dlg.portraitUrl||hs?.happyPortraitUrl||hs?.spriteDataUrl||'',charCfg:hs?resolveNpcCharCfg(hs.npcPreset||'captain',hs.charConfig):null};
+  const heroMedia={speakerName:project.hero?.name||'Héros',videoUrl:project.hero?.videoUrl||'',portraitUrl:project.hero?.portraitUrl||'',charCfg:resolveHeroCharCfg(project.hero)};
   let nid=dlg.startNodeId||dlg.nodes[0]?.id;
   while(nid&&nid!=='END'){
     const n=dlg.nodes.find(x=>x.id===nid);if(!n)break;
-    if(n.npcText)await say(n.npcText,nx,ny,nc,false);
+    if(n.npcText){showInset({...npcMedia,speaking:true});await say(n.npcText,nx,ny,nc,false);}
+    showInset({...npcMedia,speaking:false});
     const av=(n.choices||[]).filter(c=>(!c.condFlag||chk(c.condFlag))&&(!c.condItem||S.inv.includes(c.condItem)));
     if(!av.length)break;
     const ch=await new Promise(res=>{const mch=document.getElementById('mch');mch.innerHTML=av.map((c,i)=>'<button data-i="'+i+'">▸ '+c.text+'</button>').join('');mch.querySelectorAll('button').forEach(b=>b.onclick=()=>{mch.innerHTML='';res(av[+b.dataset.i]);});});
+    showInset({...heroMedia,speaking:true});
     await say(ch.text,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);
     if(ch.setFlag)S.flags[ch.setFlag]=true;
     if(ch.removeItem)S.inv=S.inv.filter(x=>x!==ch.removeItem);
     if(ch.giveItem&&!S.inv.includes(ch.giveItem)){Sfx.play('pickup');S.inv.push(ch.giveItem);}
-    if(ch.npcReply)await say(ch.npcReply,nx,ny,nc,false);
+    if(ch.npcReply){showInset({...npcMedia,speaking:true});await say(ch.npcReply,nx,ny,nc,false);}
     nid=ch.nextNodeId||'END';
   }
-  S.dlg=false;box.style.display='none';if(IS_MI3)document.getElementById('hud').style.display='flex';drawUI();
+  hideInset();S.dlg=false;box.style.display='none';if(IS_MI3)document.getElementById('hud').style.display='flex';drawUI();
 }
 async function act(hs,vId,iId){
   S.busy=true;S.verb=null;S.item=null;drawUI();
@@ -13252,13 +14097,22 @@ async function act(hs,vId,iId){
   if(!m){const vd=project.verbs.find(v=>v.id===vId);await say(iId?'Ça ne marche pas ensemble.':(vd?.defaultReply||'Impossible.'),S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);S.busy=false;return;}
   for(const a of (m.actions||[])){
     if(a.type==='say_hero'&&a.text)await say(a.text,S.hero.x,S.hero.y-34,project.hero.speechColor||'#fff',true);
-    else if(a.type==='say_npc'&&a.text)await say(a.text,hs.x+hs.w/2,Math.max(24,hs.y-6),hs.speechColor||'#ffcf6b',false);
+    else if(a.type==='say_npc'&&a.text){
+      const d=hs.dialogueId?(project.dialogues||[]).find(x=>x.id===hs.dialogueId):null;
+      showInset({speakerName:d?.speakerName||hs.name,videoUrl:d?.videoUrl||hs.videoUrl||'',portraitUrl:d?.portraitUrl||hs.happyPortraitUrl||hs.spriteDataUrl||'',charCfg:resolveNpcCharCfg(hs.npcPreset||'captain',hs.charConfig),speaking:true});
+      await say(a.text,hs.x+hs.w/2,Math.max(24,hs.y-6),hs.speechColor||'#ffcf6b',false);
+      hideInset();
+    }
+    else if(a.type==='play_cutscene'){
+      const sc=project.scenes.find(s=>s.id===S.sceneId);
+      await playCut({url:a.videoUrl||'',title:a.title||sc?.name||'Cut-scene',text:a.text||'',prompt:a.prompt||sc?.videoPrompt||sc?.imagePrompt||'',stillUrl:sc?.bgDataUrl||''});
+    }
     else if(a.type==='give_item'&&a.target){if(!S.inv.includes(a.target)){S.inv.push(a.target);drawUI();}}
     else if(a.type==='remove_item'&&a.target){S.inv=S.inv.filter(x=>x!==a.target);drawUI();}
     else if(a.type==='set_flag'&&a.target)S.flags[a.target]=a.value!==false;
     else if(a.type==='set_visible'&&a.target)S.vis[a.target]=a.value!==false;
     else if(a.type==='sfx')Sfx.play(a.value||'click');
-    else if(a.type==='change_scene'&&a.target){const ns=project.scenes.find(s=>s.id===a.target);if(ns){S.sceneId=ns.id;S.hero.x=a.x??ns.spawn?.x??160;S.hero.y=a.y??ns.spawn?.y??124;S.hero.tx=S.hero.x;S.hero.ty=S.hero.y;S.fade=1;S.hov=null;updSent();}}
+    else if(a.type==='change_scene'&&a.target){const ns=project.scenes.find(s=>s.id===a.target);if(ns){S.sceneId=ns.id;S.hero.x=a.x??ns.spawn?.x??160;S.hero.y=a.y??ns.spawn?.y??124;S.hero.tx=S.hero.x;S.hero.ty=S.hero.y;S.fade=1;S.hov=null;updSent();if(ns.introCutsceneUrl&&!S.seenCuts[ns.id]){S.seenCuts[ns.id]=true;await playCut({url:ns.introCutsceneUrl,title:ns.name,text:ns.happyDescription||'',prompt:ns.videoPrompt||ns.imagePrompt||'',stillUrl:ns.bgDataUrl||''});}}}
     else if(a.type==='dialogue'&&a.target){const d=project.dialogues.find(x=>x.id===a.target);if(d)await runDlg(d,hs);}
     else if(a.type==='victory'){document.getElementById('vt').textContent=a.title||'Victoire !';document.getElementById('vp').textContent=a.text||'';document.getElementById('vic').style.display='flex';break;}
   }
@@ -13268,10 +14122,10 @@ const stg=document.getElementById('stage'),cv=document.getElementById('c'),cx=cv
 if(ART_STYLE!=='retro_pixel')cv.style.imageRendering='auto';
 function gp(e){const r=cv.getBoundingClientRect();return{x:Math.round((e.clientX-r.left)*(GAME_W/r.width)),y:Math.round((e.clientY-r.top)*(GAME_H/r.height))};}
 stg.onmousemove=e=>{if(S?.item&&IS_MI3&&!S.chest){const r=stg.getBoundingClientRect(),ci=document.getElementById('curimg');ci.style.left=(e.clientX-r.left)+'px';ci.style.top=(e.clientY-r.top)+'px';}};
-cv.onmousemove=e=>{if(S.chest||S.coin)return;const sc=project.scenes.find(s=>s.id===S.sceneId);const p=gp(e);let f=null;for(let i=sc.hotspots.length-1;i>=0;i--){const h=sc.hotspots[i];if(S.vis[h.id]!==false&&p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h){f=h;break;}}S.hov=f;updSent();};
-cv.oncontextmenu=e=>{e.preventDefault();if(S.sp){skipSp();return;}if(S.dlg)return;if(IS_MI3){if(S.coin){clsCoin();return;}if(S.item){clrHeld();return;}if(!S.busy)togChest();return;}if(S.busy||!S.hov)return;act(S.hov,S.hov.type==='npc'?'talk':S.hov.type==='exit'?'open':'look','');};
-cv.onmousedown=e=>{if(e.button!==0)return;if(S.sp){skipSp();return;}if(S.busy||S.dlg||S.chest)return;const p=gp(e);if(IS_MI3){if(S.coin){clsCoin();return;}if(S.item){if(S.hov)act(S.hov,resItemV(S.hov,S.item),S.item);else walkTo(p.x,p.y);return;}if(S.hov&&S.hov.type==='exit'){clearTimeout(extTmr);let op=false;const tx=e.clientX,ty=e.clientY,hs=S.hov;extTmr=setTimeout(()=>{op=true;openCoin('hotspot',hs,tx,ty);},220);const up=()=>{clearTimeout(extTmr);window.removeEventListener('mouseup',up);if(!op&&!S.coin&&!S.busy)act(hs,resHand(hs),'');};window.addEventListener('mouseup',up);return;}if(S.hov){openCoin('hotspot',S.hov,e.clientX,e.clientY);return;}walkTo(p.x,p.y);return;}if(S.hov&&(S.verb||S.hov.type==='exit')){act(S.hov,S.verb||'open',S.item||'');return;}if(S.hov){walkTo(S.hov.walkTo?.x??p.x,S.hov.walkTo?.y??p.y);return;}S.verb=null;S.item=null;drawUI();walkTo(p.x,p.y);};
-window.onkeydown=e=>{if(e.key==='Escape'){if(S.coin)clsCoin();else if(S.chest)clsChest();else if(S.item)clrHeld();}else if((e.key==='i'||e.key==='I')&&IS_MI3&&!S.dlg&&!S.busy)togChest();};
+cv.onmousemove=e=>{if(S.chest||S.coin||S.cut)return;const sc=project.scenes.find(s=>s.id===S.sceneId);const p=gp(e);let f=null;for(let i=sc.hotspots.length-1;i>=0;i--){const h=sc.hotspots[i];if(S.vis[h.id]!==false&&p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h){f=h;break;}}S.hov=f;updSent();};
+cv.oncontextmenu=e=>{e.preventDefault();if(S.cut){skipCut();return;}if(S.sp){skipSp();return;}if(S.dlg)return;if(IS_MI3){if(S.coin){clsCoin();return;}if(S.item){clrHeld();return;}if(!S.busy)togChest();return;}if(S.busy||!S.hov)return;act(S.hov,S.hov.type==='npc'?'talk':S.hov.type==='exit'?'open':'look','');};
+cv.onmousedown=e=>{if(e.button!==0)return;if(S.cut){skipCut();return;}if(S.sp){skipSp();return;}if(S.busy||S.dlg||S.chest)return;const p=gp(e);if(IS_MI3){if(S.coin){clsCoin();return;}if(S.item){if(S.hov)act(S.hov,resItemV(S.hov,S.item),S.item);else walkTo(p.x,p.y);return;}if(S.hov&&S.hov.type==='exit'){clearTimeout(extTmr);let op=false;const tx=e.clientX,ty=e.clientY,hs=S.hov;extTmr=setTimeout(()=>{op=true;openCoin('hotspot',hs,tx,ty);},220);const up=()=>{clearTimeout(extTmr);window.removeEventListener('mouseup',up);if(!op&&!S.coin&&!S.busy)act(hs,resHand(hs),'');};window.addEventListener('mouseup',up);return;}if(S.hov){openCoin('hotspot',S.hov,e.clientX,e.clientY);return;}walkTo(p.x,p.y);return;}if(S.hov&&(S.verb||S.hov.type==='exit')){act(S.hov,S.verb||'open',S.item||'');return;}if(S.hov){walkTo(S.hov.walkTo?.x??p.x,S.hov.walkTo?.y??p.y);return;}S.verb=null;S.item=null;drawUI();walkTo(p.x,p.y);};
+window.onkeydown=e=>{if(e.key==='Escape'){if(S.cut)skipCut();else if(S.coin)clsCoin();else if(S.chest)clsChest();else if(S.item)clrHeld();}else if((e.key==='i'||e.key==='I')&&IS_MI3&&!S.dlg&&!S.busy&&!S.cut)togChest();};
 function loop(){
   const mult=syncCanvasResolution(cv,GAME_W,GAME_H,ART_STYLE);
   cx.imageSmoothingEnabled=ART_STYLE!=='retro_pixel';const now=Date.now(),sc=project.scenes.find(s=>s.id===S.sceneId);
