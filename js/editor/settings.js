@@ -1,0 +1,123 @@
+/**
+ * HappyMonkey — Onglet Réglages : méta, verbes, drapeaux, nouveau projet.
+ * Fichier : js/editor/settings.js
+ */
+
+function renderSettingsTab() {
+  document.getElementById('set-title').value = project.meta.title || '';
+  document.getElementById('set-intro').value = project.meta.introLine || '';
+  const uiSel = document.getElementById('set-ui-style');
+  if (uiSel) uiSel.value = project.meta.uiStyle || 'mi3';
+  syncArtStyleSelectors();
+  document.getElementById('set-hero-name').value = project.hero.name || '';
+  document.getElementById('set-hero-speech').value = project.hero.speechColor || '#ffffff';
+  document.getElementById('set-hero-hair').value = project.hero.hairColor || '#f2c94c';
+  document.getElementById('set-hero-coat').value = project.hero.coatColor || '#2b5ea8';
+  document.getElementById('set-hero-pants').value = project.hero.pantsColor || '#262038';
+
+  document.getElementById('verbs-editor-list').innerHTML = project.verbs.map((v, idx) => `
+    <div class="grid grid-cols-12 gap-1.5 text-xs items-center">
+      <span class="col-span-1 text-center select-none" title="Icône Pièce MI3">${getCoinIconForVerb(v.id)}</span>
+      <input type="text" value="${escHtml(v.label)}" oninput="updateVerb(${idx},'label',this.value)" class="col-span-4 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-semibold" />
+      <input type="text" value="${escHtml(v.defaultReply)}" oninput="updateVerb(${idx},'defaultReply',this.value)" class="col-span-7 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" />
+    </div>
+  `).join('');
+
+  document.getElementById('flags-editor-list').innerHTML = Object.entries(project.flags).map(([k, val]) => `
+    <div class="bg-[var(--background)] border border-[var(--border)] rounded px-2.5 py-1.5 flex items-center justify-between text-xs gap-2">
+      <span class="font-mono truncate">${escHtml(k)}</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="flex items-center gap-1 cursor-pointer">
+          <input type="checkbox" ${val ? 'checked' : ''} onchange="toggleFlagDefault('${escHtml(k)}', this.checked)" class="accent-[var(--primary)]" />
+          <span class="text-[var(--muted-foreground)]">${val ? 'VRAI' : 'FAUX'}</span>
+        </label>
+        <button type="button" onclick="deleteGlobalFlag('${escHtml(k)}')" class="text-[var(--error)]">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateGameMeta(field, val) { project.meta[field] = val; saveProject(); }
+function updateHeroConfig(field, val) { project.hero[field] = val; saveProject(); }
+function updateVerb(idx, field, val) { project.verbs[idx][field] = val; saveProject(); }
+function toggleFlagDefault(k, v) { project.flags[k] = v; saveProject(); renderSettingsTab(); }
+function deleteGlobalFlag(k) { delete project.flags[k]; saveProject(); renderSettingsTab(); }
+function addGlobalFlag() {
+  const name = prompt('Nom de la nouvelle variable (ex: porte_ouverte) :');
+  if (!name) return;
+  const clean = name.trim().replace(/[^a-zA-Z0-9_]/g, '_');
+  if (!clean) return;
+  project.flags[clean] = false;
+  saveProject();
+  renderSettingsTab();
+}
+
+function openNewProjectModal() {
+  const m = document.getElementById('new-project-modal');
+  if (!m) return;
+  const artSel = document.getElementById('np-art-style');
+  if (artSel) artSel.value = getArtStyle();
+  m.classList.remove('hidden');
+  const titleInput = document.getElementById('np-title');
+  if (titleInput) { titleInput.focus(); titleInput.select(); }
+}
+
+function closeNewProjectModal() {
+  document.getElementById('new-project-modal')?.classList.add('hidden');
+}
+
+function confirmCreateBlankProject() {
+  const title = (document.getElementById('np-title')?.value || 'Mon Nouveau Jeu').trim() || 'Mon Nouveau Jeu';
+  const heroName = (document.getElementById('np-hero')?.value || 'Héros').trim() || 'Héros';
+  const bgPreset = document.getElementById('np-backdrop')?.value || 'dock';
+  const artStyle = document.getElementById('np-art-style')?.value || getArtStyle();
+  const bgNames = { dock: 'Scène 1 — Le Quai', tavern: 'Scène 1 — Le Club', beach: 'Scène 1 — La Plage', cliff: 'Scène 1 — La Falaise', ship: 'Scène 1 — Le Navire' };
+  const sid = uid('scene');
+  project = {
+    meta: { title, introLine: '', startSceneId: sid, uiStyle: 'mi3', artStyle },
+    hero: { name: heroName, speechColor: '#ffffff', hairColor: '#f2c94c', coatColor: '#2b5ea8', pantsColor: '#262038' },
+    verbs: createDemoProject().verbs,
+    flags: {},
+    items: [],
+    combinations: [],
+    dialogues: [],
+    scenes: [{
+      id: sid, name: bgNames[bgPreset] || 'Scène 1', bgPreset, bgDataUrl: '',
+      spawn: { x: 160, y: 124 }, walkScale: { min: 0.7, max: 1.15 },
+      walkbox: [{ x: 18, y: 104 }, { x: 302, y: 104 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
+      hotspots: []
+    }]
+  };
+  activeSceneId = sid;
+  selectedHotspotId = null;
+  activeDialogueId = null;
+  saveProject();
+  closeNewProjectModal();
+  setAppMode('editor');
+  setEditorTab('scenes');
+  syncArtStyleSelectors();
+  refreshEditorUI();
+  showToast(`Nouveau projet vierge « ${title} » prêt !`);
+}
+
+function confirmResetDemoProject() {
+  project = createDemoProject();
+  activeSceneId = project.scenes[0].id;
+  selectedHotspotId = null;
+  activeDialogueId = project.dialogues[0].id;
+  saveProject();
+  closeNewProjectModal();
+  setAppMode('editor');
+  setEditorTab('scenes');
+  syncArtStyleSelectors();
+  refreshEditorUI();
+  showToast('Démo « Le Secret du Singe d\'Or » restaurée !');
+}
+
+function createBlankProject() {
+  openNewProjectModal();
+}
+
+function resetDemoProject() {
+  openNewProjectModal();
+}

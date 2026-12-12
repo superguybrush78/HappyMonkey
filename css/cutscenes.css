@@ -1,0 +1,14 @@
+/* HappyMonkey — Cut-scenes : Ken Burns et encart vidéo de conversation. */
+
+/* CUT-SCENE KEN BURNS & VIDEO CONVERSATION INSET */
+@keyframes hmKenBurns {
+  0% { transform: scale(1.0) translate(0, 0); }
+  100% { transform: scale(1.14) translate(-2%, -1.5%); }
+}
+.hm-kenburns { animation: hmKenBurns 7s ease-out forwards; }
+@keyframes hmVoiceBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1.0); }
+}
+.hm-vbar { transform-origin: bottom; animation: hmVoiceBar 0.42s ease-in-out infinite; }
+.hm-inset-speaking { box-shadow: 0 0 18px rgba(56, 189, 248, 0.48), 0 8px 24px rgba(0,0,0,0.85); border-color: #38bdf8 !important; }

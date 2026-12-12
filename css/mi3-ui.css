@@ -1,0 +1,71 @@
+/* HappyMonkey — Interface Monkey Island 3 : pièce d’or et coffre. */
+
+/* MONKEY ISLAND 3 (CURSE OF MONKEY ISLAND) GOLD DOUBLOON COIN & CHEST UI */
+@keyframes coinPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55) rotate(-18deg); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) rotate(3deg); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+}
+.mi3-coin-wrap {
+  position: absolute;
+  z-index: 25;
+  width: 142px;
+  height: 142px;
+  transform: translate(-50%, -50%);
+  animation: coinPop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+  user-select: none;
+}
+.mi3-coin-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff4b8 0%, #e7b13c 44%, #a86c16 82%, #6e4109 100%);
+  border: 3px solid #593208;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), inset 0 2px 5px rgba(255, 248, 200, 0.85), inset 0 -4px 8px rgba(74, 38, 4, 0.85);
+  position: relative;
+}
+.mi3-coin-disc::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 9999px;
+  border: 1.5px dashed rgba(94, 52, 8, 0.65);
+  pointer-events: none;
+}
+.mi3-coin-btn {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 244, 184, 0.45), rgba(120, 68, 12, 0.55));
+  border: 1.5px solid rgba(92, 50, 8, 0.72);
+  color: #3d2105;
+  cursor: pointer;
+  transition: transform 110ms ease, background 110ms ease, box-shadow 110ms ease, color 110ms ease;
+}
+.mi3-coin-btn:hover, .mi3-coin-btn.active {
+  transform: scale(1.13);
+  background: radial-gradient(circle at 35% 30%, #fffbe0 0%, #ffd859 55%, #d9911e 100%);
+  border-color: #fff6c2;
+  color: #1c0d02;
+  box-shadow: 0 0 14px rgba(255, 224, 102, 0.9), inset 0 1px 4px #ffffff;
+}
+.mi3-chest-box {
+  background: linear-gradient(180deg, #3c2112 0%, #24130b 100%);
+  border: 3px solid #c99636;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #5e3518, inset 0 0 24px rgba(0, 0, 0, 0.7);
+}
+.mi3-hover-label {
+  text-shadow: 0 1px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 2px 6px rgba(0,0,0,0.9);
+}
+.mi3-coin-pill {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 280px;
+}

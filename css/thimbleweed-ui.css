@@ -1,0 +1,55 @@
+/* HappyMonkey — Interface Thimbleweed Park : 9 verbes néo-SCUMM. */
+
+/* THIMBLEWEED PARK — NEO-SCUMM 9-VERB NOIR INTERFACE */
+.twp-chrome #play-sentence-bar {
+  background: linear-gradient(180deg, #04080e 0%, #09131f 100%);
+  border-top: 2px solid #1c4a5e;
+  border-bottom: 1px solid #163242;
+  color: #67f0ff;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px rgba(103, 240, 255, 0.45);
+}
+.twp-chrome #play-scumm-panel,
+.twp-chrome #play-dialogue-panel {
+  background: #060a10;
+}
+.twp-verb-btn {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: #0a121c;
+  color: #3be8b0;
+  border: 1px solid #193647;
+  box-shadow: inset 0 1px 0 rgba(103, 240, 255, 0.08);
+  transition: all 90ms ease;
+}
+.twp-verb-btn:hover {
+  background: #112433;
+  color: #ffe24a;
+  border-color: #38bdf8;
+}
+.twp-verb-btn.twp-smart {
+  border-color: #f59e0b;
+  color: #fde68a;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.35), inset 0 0 6px rgba(245, 158, 11, 0.16);
+}
+.twp-verb-btn.twp-active {
+  background: #163447;
+  color: #ffe24a;
+  border-color: #ffe24a;
+  box-shadow: 0 0 10px rgba(255, 226, 74, 0.38);
+}
+.twp-inv-slot {
+  background: #091019;
+  border: 1px solid #183445;
+  transition: all 90ms ease;
+}
+.twp-inv-slot:hover {
+  background: #102030;
+  border-color: #38bdf8;
+}
+.twp-inv-slot.twp-selected {
+  background: #18344a;
+  border-color: #ffe24a;
+  box-shadow: 0 0 8px rgba(255, 226, 74, 0.35);
+}

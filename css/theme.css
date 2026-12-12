@@ -1,0 +1,44 @@
+/* HappyMonkey — Variables de thème (studio sombre / atelier papier clair). */
+
+/* HappyMonkey — Palette alignée sur HappyForge (Atelier papier chaud & mode studio sombre) */
+:root {
+  --background: #151412;
+  --content: #1a1815;
+  --card: #1e1c19;
+  --sidebar: #181614;
+  --border: #2f2b26;
+  --card-border: #2f2b26;
+  --foreground: #f5f2eb;
+  --muted-foreground: #a89f92;
+  --primary: #d97706;
+  --primary-foreground: #140e06;
+  --secondary: #282521;
+  --secondary-foreground: #efeae0;
+  --link: #fbbf24;
+  --success: #2dd4bf;
+  --warning: #f59e0b;
+  --error: #f87171;
+}
+[data-theme="light"] {
+  --background: #f6f3ec;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #efeae0;
+  --border: #dfd8ca;
+  --card-border: #dfd8ca;
+  --foreground: #1c1917;
+  --muted-foreground: #57534e;
+  --primary: #b45309;
+  --primary-foreground: #ffffff;
+  --secondary: #efeae0;
+  --secondary-foreground: #1c1917;
+  --link: #0f766e;
+  --success: #0f766e;
+  --warning: #b45309;
+  --error: #b91c1c;
+}
+* { box-sizing: border-box; }
+canvas.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}

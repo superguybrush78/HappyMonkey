@@ -1,0 +1,14 @@
+# Build (régénéré par `node build.mjs`)
+dist/
+
+# Dépendances / outils
+node_modules/
+package-lock.json
+
+# Ancien monolithe (conservé dans l'historique Git, commit 297ad27)
+index_old.html
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db

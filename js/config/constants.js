@@ -1,0 +1,83 @@
+/**
+ * HappyMonkey — Constantes globales, palette VGA, presets PNJ, icônes, types d’actions et de SFX.
+ * Fichier : js/config/constants.js
+ */
+
+const GAME_W = 320;
+const GAME_H = 148;
+const STORAGE_KEY = 'happymonkey_project_v1';
+
+const MI_PALETTE = [
+  '#080710', '#16132b', '#27214a', '#3f3570', '#63539e', '#9c8fd6',
+  '#1e120d', '#472a18', '#754626', '#a86b3a', '#d99e5b', '#f7d58b',
+  '#0b2920', '#18523c', '#2e8756', '#5ec468', '#a9f06c', '#e8f7b2',
+  '#243e6b', '#3374b5', '#58b3e0', '#b5ebff', '#a82838', '#f0544f'
+];
+
+const NPC_PRESETS = {
+  captain: { label: 'Capitaine Pirate', color: '#ffcf6b' },
+  hermit:  { label: 'Ermite du Guet', color: '#8ef5c8' },
+  voodoo:  { label: 'Prêtresse Vaudou', color: '#f0a6ff' },
+  ghost:   { label: 'Pirate Fantôme', color: '#6eff9e' },
+  merchant:{ label: 'Marchand Exubérant', color: '#7dd3fc' },
+  parrot:  { label: 'Perroquet Bavard', color: '#fca5a5' }
+};
+
+const ITEM_ICONS = {
+  key:     'Clé rouillée',
+  grog:    'Chope de Grog',
+  map:     'Carte au trésor',
+  shovel:  'Vieille pelle',
+  chicken: 'Poulet en caoutchouc',
+  coin:    'Pièce de huit',
+  poster:  'Affiche',
+  rope:    'Corde',
+  sword:   'Sabre',
+  gem:     'Rubis maudit',
+  bottle:  'Bouteille',
+  lantern: 'Lanterne'
+};
+
+const ACTION_TYPES = [
+  { id: 'say_hero',     label: '💬 Dire (Héros)' },
+  { id: 'say_npc',      label: '🗣 Dire (PNJ / Narrateur)' },
+  { id: 'dialogue',     label: '🌿 Lancer un dialogue' },
+  { id: 'give_item',    label: '🎒 Ajouter objet à l\'inventaire' },
+  { id: 'remove_item',  label: '🗑 Retirer objet de l\'inventaire' },
+  { id: 'set_flag',     label: '⚑ Définir une variable (flag)' },
+  { id: 'change_scene', label: '🚪 Changer de scène' },
+  { id: 'set_visible',  label: '👁 Afficher / Cacher un hotspot' },
+  { id: 'sfx',          label: '🔊 Jouer un effet sonore' },
+  { id: 'play_cutscene', label: '🎬 Lancer Cut-scene Vidéo' },
+  { id: 'victory',      label: '🏆 Déclencher la victoire' }
+];
+
+const SFX_TYPES = [
+  { id: 'pickup',  label: 'Ramasser objet' },
+  { id: 'door',    label: 'Porte en bois' },
+  { id: 'unlock',  label: 'Déverrouiller coffre' },
+  { id: 'fanfare', label: 'Fanfare pirate' },
+  { id: 'error',   label: 'Échec / Refus' },
+  { id: 'click',   label: 'Clic rétro' }
+];
+
+function uid(prefix = 'id') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const box = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast-anim bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] shadow-lg rounded-lg px-3 py-2 text-xs font-medium';
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}

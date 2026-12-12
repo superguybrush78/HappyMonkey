@@ -1,0 +1,236 @@
+/**
+ * HappyMonkey — Playtest : état, style d’interface, démarrage/arrêt, debug.
+ * Fichier : js/play/playtest-core.js
+ */
+
+let playState = null;
+let playRaf = null;
+let mi3ExitHoldTimer = null;
+
+function getUiStyle() {
+  const s = project?.meta?.uiStyle;
+  if (s === 'classic' || s === 'thimbleweed') return s;
+  return 'mi3';
+}
+
+function resolveTwpSmartVerb(hs) {
+  if (!hs) return null;
+  if (hs.type === 'npc') return 'talk';
+  if (hs.type === 'exit') return 'open';
+  const rules = hs.interactions || [];
+  for (const vid of ['pick', 'open', 'use', 'push', 'pull', 'look']) {
+    if (rules.some(r => r.verb === vid && !r.itemId && checkFlagCond(r.condFlag))) return vid;
+  }
+  return 'look';
+}
+
+function updateTwpHeroCard() {
+  const img = document.getElementById('twp-hero-portrait');
+  const nameEl = document.getElementById('twp-hero-name');
+  if (!img || !nameEl) return;
+  const cfg = resolveHeroCharCfg(project.hero);
+  const artStyle = getArtStyle();
+  img.src = renderCharacterToDataUrl(cfg, artStyle === 'webgl_pbr' ? 'thimbleweed_neo' : artStyle);
+  nameEl.textContent = (project.hero?.name || 'AGENT').slice(0, 14);
+}
+
+function switchPlayUiStyle(style) {
+  project.meta.uiStyle = (style === 'classic' || style === 'thimbleweed') ? style : 'mi3';
+  saveProject();
+  const setSel = document.getElementById('set-ui-style');
+  if (setSel) setSel.value = project.meta.uiStyle;
+  if (playState) {
+    closeMi3Coin();
+    closeMi3Chest();
+    playState.selectedVerb = null;
+    playState.selectedItem = null;
+    applyPlayUiStyleChrome();
+    renderPlayVerbs();
+    renderPlayInventory();
+    updatePlaySentence();
+    updateMi3HeldItemUI();
+  }
+}
+
+function applyPlayUiStyleChrome() {
+  const uiStyle = getUiStyle();
+  const isMi3 = uiStyle === 'mi3';
+  const isTwp = uiStyle === 'thimbleweed';
+  const quickSel = document.getElementById('play-ui-style-quick');
+  if (quickSel) quickSel.value = uiStyle;
+  syncArtStyleSelectors();
+  const hud = document.getElementById('mi3-hud');
+  const classic = document.getElementById('classic-scumm-chrome');
+  const invWrap = document.getElementById('play-inv-wrap');
+  const invTitle = document.getElementById('play-inv-title');
+  const twpCard = document.getElementById('twp-hero-card');
+  const hint = document.getElementById('play-controls-hint');
+  const cab = document.getElementById('play-cabinet');
+  if (hud) hud.classList.toggle('hidden', !isMi3);
+  if (classic) {
+    classic.classList.toggle('hidden', isMi3);
+    classic.classList.toggle('twp-chrome', isTwp);
+  }
+  if (invWrap) {
+    invWrap.classList.toggle('md:col-span-7', !isTwp);
+    invWrap.classList.toggle('md:col-span-5', isTwp);
+  }
+  if (invTitle) {
+    invTitle.textContent = isTwp ? 'PIÈCES À CONVICTION / INVENTAIRE' : 'INVENTAIRE';
+    invTitle.style.color = isTwp ? '#4fd1c5' : '';
+  }
+  if (twpCard) {
+    twpCard.classList.toggle('hidden', !isTwp);
+    if (isTwp) updateTwpHeroCard();
+  }
+  if (cab) {
+    cab.style.borderColor = isMi3 ? '#6b4c24' : (isTwp ? '#1f4e63' : '#3b2f52');
+  }
+  if (hint) {
+    hint.textContent = isMi3
+      ? "Clic sur objet = Pièce d'or (👁 / ✋ / 💀) · Clic droit ou I = Coffre"
+      : (isTwp
+        ? "Grille 9 verbes Thimbleweed · Clic droit = verbe intelligent surligné"
+        : "Clic droit = action rapide · Clic gauche = marcher / agir");
+  }
+}
+
+function startPlaytest() {
+  const startScene = project.scenes.find(s => s.id === project.meta.startSceneId) || project.scenes[0];
+  playState = {
+    sceneId: startScene.id,
+    flags: JSON.parse(JSON.stringify(project.flags || {})),
+    inventory: project.items.filter(i => i.startOwned).map(i => i.id),
+    visibility: {},
+    hero: {
+      x: startScene.spawn?.x ?? 160,
+      y: startScene.spawn?.y ?? 124,
+      targetX: startScene.spawn?.x ?? 160,
+      targetY: startScene.spawn?.y ?? 124,
+      facing: 1,
+      yaw: 0.45,
+      walking: false,
+      walkFrame: 0,
+      walkTick: 0,
+      onArrive: null
+    },
+    selectedVerb: null,
+    selectedItem: null,
+    hoveredTarget: null,
+    hoveredInvItem: null,
+    speech: null,
+    busy: false,
+    fadeAlpha: 1,
+    fadeDir: -1,
+    dialogue: null,
+    coin: null, // { kind: 'hotspot'|'item', target, openedAt, hoverAction }
+    chestOpen: false,
+    cutsceneActive: false,
+    seenCutscenes: {}
+  };
+
+  project.scenes.forEach(sc => sc.hotspots.forEach(h => {
+    playState.visibility[h.id] = h.visible !== false;
+  }));
+
+  skipActiveCutscene();
+  hideVideoInset();
+  document.getElementById('play-victory-overlay').classList.add('hidden');
+  closeMi3Coin();
+  closeMi3Chest();
+  document.getElementById('mi3-dialogue-overlay').classList.add('hidden');
+  document.getElementById('play-dialogue-panel').classList.add('hidden');
+  document.getElementById('play-scumm-panel').classList.remove('hidden');
+
+  applyPlayUiStyleChrome();
+  populatePlaySceneJump();
+  renderPlayVerbs();
+  renderPlayInventory();
+  renderPlayDebug();
+  updateMi3HeldItemUI();
+  updatePlaySentence();
+
+  stopPlayLoop();
+  playLoop();
+
+  const speakIntro = () => {
+    if (project.meta.introLine && appMode === 'play' && playState) {
+      sayLine(project.meta.introLine, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#ffffff', true);
+    }
+  };
+
+  if (startScene.introCutsceneUrl) {
+    playState.seenCutscenes[startScene.id] = true;
+    playState.busy = true;
+    playCutscene({
+      url: startScene.introCutsceneUrl,
+      title: startScene.name,
+      text: project.meta.introLine || startScene.happyDescription || '',
+      prompt: startScene.videoPrompt || startScene.imagePrompt || '',
+      stillUrl: startScene.bgDataUrl || ''
+    }).then(() => {
+      if (playState) playState.busy = false;
+    });
+  } else if (project.meta.introLine) {
+    setTimeout(speakIntro, 350);
+  }
+}
+
+function restartPlaytest() { startPlaytest(); }
+function stopPlayLoop() {
+  if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; }
+  skipActiveCutscene();
+  hideVideoInset();
+}
+
+function populatePlaySceneJump() {
+  const sel = document.getElementById('play-scene-jump');
+  sel.innerHTML = project.scenes.map(s => `<option value="${s.id}" ${s.id === playState.sceneId ? 'selected' : ''}>🗺 ${escHtml(s.name)}</option>`).join('');
+}
+
+function playJumpToScene(sceneId) {
+  const sc = project.scenes.find(s => s.id === sceneId);
+  if (!sc || !playState) return;
+  closeMi3Coin();
+  closeMi3Chest();
+  playState.sceneId = sc.id;
+  playState.hero.x = sc.spawn?.x ?? 160;
+  playState.hero.y = sc.spawn?.y ?? 124;
+  playState.hero.targetX = playState.hero.x;
+  playState.hero.targetY = playState.hero.y;
+  playState.hero.walking = false;
+  playState.speech = null;
+  playState.dialogue = null;
+  playState.hoveredTarget = null;
+  playState.busy = false;
+  document.getElementById('mi3-dialogue-overlay').classList.add('hidden');
+  document.getElementById('play-dialogue-panel').classList.add('hidden');
+  document.getElementById('play-scumm-panel').classList.remove('hidden');
+  updatePlaySentence();
+  renderPlayDebug();
+}
+
+function togglePlaySfx() {
+  const next = !SoundEngine.isSfxOn();
+  SoundEngine.setSfx(next);
+  document.getElementById('btn-sfx-toggle').textContent = next ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+}
+
+function togglePlayMusic() {
+  const on = SoundEngine.toggleMusic();
+  document.getElementById('btn-music-toggle').textContent = on ? '♪ Musique: ON' : '♪ Musique: OFF';
+}
+
+function togglePlayDebug() {
+  document.getElementById('play-debug-drawer').classList.toggle('hidden');
+  renderPlayDebug();
+}
+
+function renderPlayDebug() {
+  if (!playState) return;
+  const sc = project.scenes.find(s => s.id === playState.sceneId);
+  document.getElementById('play-debug-scene').textContent = sc ? sc.name : '';
+  document.getElementById('play-debug-flags').innerHTML = Object.entries(playState.flags).map(([k, v]) => `
+    <span class="px-2 py-0.5 rounded font-mono border ${v ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'}">${escHtml(k)}: ${v ? 'VRAI' : 'FAUX'}</span>
+  `).join('');
+}
