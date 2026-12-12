@@ -239,7 +239,7 @@ function syncHappyScenarFile(evt) {
       showToast('Erreur : sélectionnez un fichier .json exporté depuis HappyScenar.');
     }
   };
-  reader.readAsText(file);
+  reader.readAsText(file, 'UTF-8');
   evt.target.value = '';
 }
 

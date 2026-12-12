@@ -33,7 +33,7 @@ function loadAnyJsonObject(parsed) {
 }
 
 function exportProjectJson() {
-  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const slug = (project.meta.title || 'projet_happymonkey').toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -44,7 +44,7 @@ function exportProjectJson() {
 
 function exportHappyScenarJson() {
   const hsObj = convertHappyMonkeyToHappyScenar(project);
-  const blob = new Blob([JSON.stringify(hsObj, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(hsObj, null, 2)], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const slug = (project.meta.title || 'aventure').toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -79,6 +79,6 @@ function importProjectJson(evt) {
       showToast('Erreur : fichier JSON invalide.');
     }
   };
-  reader.readAsText(file);
+  reader.readAsText(file, 'UTF-8');
   evt.target.value = '';
 }

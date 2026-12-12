@@ -34,7 +34,7 @@ function handleHsCharImportFile(evt) {
       showToast('Erreur : fichier JSON HappyScenar invalide.');
     }
   };
-  reader.readAsText(file);
+  reader.readAsText(file, 'UTF-8');
   evt.target.value = '';
 }
 
