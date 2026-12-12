@@ -20,10 +20,25 @@ function syncHappyScenarIntoProject(hs) {
     canonFacts: Array.isArray(project.happySource?.canonFacts) ? project.happySource.canonFacts : []
   });
 
-  // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions)
+  // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions; also harvest hs.scenes prompts)
+  const beatByLocId = {};
+  if (hs.scenes && typeof hs.scenes === 'object' && !Array.isArray(hs.scenes)) {
+    Object.keys(hs.scenes).sort((a, b) => Number(a) - Number(b)).forEach(stepKey => {
+      const arr = hs.scenes[stepKey];
+      if (!Array.isArray(arr)) return;
+      arr.forEach(b => {
+        if (b && b.locationId != null && !beatByLocId[b.locationId] && (b.imagePrompt || b.videoPrompt)) {
+          beatByLocId[b.locationId] = b;
+        }
+      });
+    });
+  }
   const locIdToSceneId = {};
   (hs.locations || []).forEach((loc, idx) => {
     const bg = pickBgForHappyLocation(loc, hs.genre);
+    const linkedBeat = beatByLocId[loc.id] || null;
+    const effImgPrompt = loc.imagePrompt || linkedBeat?.imagePrompt || '';
+    const effVidPrompt = loc.videoPrompt || linkedBeat?.videoPrompt || '';
     const existing = (project.scenes || []).find(s =>
       (loc.id != null && s.happyLocId === loc.id) || (norm(s.name) && norm(s.name) === norm(loc.name))
     );
@@ -31,8 +46,10 @@ function syncHappyScenarIntoProject(hs) {
       locIdToSceneId[loc.id] = existing.id;
       if (loc.id != null) existing.happyLocId = loc.id;
       if (loc.description) existing.happyDescription = loc.description;
-      if (loc.imagePrompt) { existing.imagePrompt = loc.imagePrompt; stats.promptsSynced++; }
-      if (loc.videoPrompt) { existing.videoPrompt = loc.videoPrompt; stats.promptsSynced++; }
+      if (effImgPrompt) { existing.imagePrompt = effImgPrompt; stats.promptsSynced++; }
+      if (effVidPrompt) { existing.videoPrompt = effVidPrompt; stats.promptsSynced++; }
+      if (linkedBeat?.imagePrompt) existing.sceneImagePrompt = linkedBeat.imagePrompt;
+      if (linkedBeat?.videoPrompt) existing.sceneVideoPrompt = linkedBeat.videoPrompt;
       if (loc.videoUrl || loc.cutsceneUrl) existing.introCutsceneUrl = loc.videoUrl || loc.cutsceneUrl;
       const img = validImg(loc.image);
       if (img) {
@@ -52,15 +69,17 @@ function syncHappyScenarIntoProject(hs) {
         happyLightMood: bg.lightMood || 'desert',
         happyLocId: loc.id,
         happyDescription: loc.description || '',
-        imagePrompt: loc.imagePrompt || '',
-        videoPrompt: loc.videoPrompt || '',
+        imagePrompt: effImgPrompt,
+        videoPrompt: effVidPrompt,
+        sceneImagePrompt: linkedBeat?.imagePrompt || '',
+        sceneVideoPrompt: linkedBeat?.videoPrompt || '',
         introCutsceneUrl: loc.videoUrl || loc.cutsceneUrl || '',
         spawn: { x: 86, y: 126 },
         walkScale: { min: 0.72, max: 1.15 },
         walkbox: [{ x: 18, y: 102 }, { x: 302, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
         hotspots: []
       });
-      if (loc.imagePrompt || loc.videoPrompt) stats.promptsSynced++;
+      if (effImgPrompt || effVidPrompt) stats.promptsSynced++;
       stats.addedScenes++;
     }
   });
@@ -85,37 +104,40 @@ function syncHappyScenarIntoProject(hs) {
   const speechColors = ['#ffcf6b', '#8ef5c8', '#7dd3fc', '#f0a6ff', '#fca5a5', '#fde047'];
   npcs.forEach((ch, idx) => {
     const chImg = validImg(ch.image);
-    let matchedNpc = null;
+    const matchedNpcs = [];
     (project.scenes || []).forEach(sc => {
       (sc.hotspots || []).forEach(h => {
         if (h.type === 'npc' && ((ch.id != null && h.happyCharId === ch.id) || (norm(h.name) && norm(h.name) === norm(ch.name)))) {
-          matchedNpc = h;
+          matchedNpcs.push(h);
         }
       });
     });
-    let matchedDlg = (project.dialogues || []).find(d =>
-      (matchedNpc && d.id === matchedNpc.dialogueId) || (norm(d.speakerName) && norm(d.speakerName) === norm(ch.name))
+    const matchedDlgIds = new Set(matchedNpcs.map(h => h.dialogueId).filter(Boolean));
+    const matchedDlgs = (project.dialogues || []).filter(d =>
+      matchedDlgIds.has(d.id) || (norm(d.speakerName) && norm(d.speakerName) === norm(ch.name)) || (norm(d.name) && norm(d.name) === norm(ch.name))
     );
 
-    if (matchedNpc || matchedDlg) {
-      if (matchedNpc) {
+    if (matchedNpcs.length > 0 || matchedDlgs.length > 0) {
+      matchedNpcs.forEach(matchedNpc => {
         if (ch.id != null) matchedNpc.happyCharId = ch.id;
         if (ch.archetype) matchedNpc.happyArchetype = ch.archetype;
         if (ch.want || ch.goal) matchedNpc.happyGoal = ch.want || ch.goal;
-        if (ch.imagePrompt) { matchedNpc.imagePrompt = ch.imagePrompt; stats.promptsSynced++; }
-        if (ch.videoPrompt) { matchedNpc.videoPrompt = ch.videoPrompt; stats.promptsSynced++; }
+        if (ch.imagePrompt) matchedNpc.imagePrompt = ch.imagePrompt;
+        if (ch.videoPrompt) matchedNpc.videoPrompt = ch.videoPrompt;
         if (ch.videoUrl) matchedNpc.videoUrl = ch.videoUrl;
         if (chImg) matchedNpc.happyPortraitUrl = chImg;
         if (ch.spStudioConfig) {
           matchedNpc.charConfig = generateCharConfigFromHappyChar(ch, hs.genre, idx + 1);
         }
-      }
-      if (matchedDlg) {
+      });
+      matchedDlgs.forEach(matchedDlg => {
         if (chImg) matchedDlg.portraitUrl = chImg;
         if (ch.videoUrl) matchedDlg.videoUrl = ch.videoUrl;
         if (ch.imagePrompt) matchedDlg.imagePrompt = ch.imagePrompt;
         if (ch.videoPrompt) matchedDlg.videoPrompt = ch.videoPrompt;
-      }
+      });
+      if (ch.imagePrompt) stats.promptsSynced++;
+      if (ch.videoPrompt) stats.promptsSynced++;
       stats.updatedChars++;
     } else if (project.scenes.length > 0) {
       const targetSc = project.scenes[idx % project.scenes.length];
@@ -270,7 +292,7 @@ function syncPastedHappyJson() {
     if (!st) throw new Error('Format HappyScenar non reconnu');
     ta.value = '';
     closeHappySuiteModal();
-    showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
+    showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.updatedFacts + st.addedFacts} faits, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
   } catch (err) {
     showToast('Erreur : JSON HappyScenar invalide pour la synchronisation.');
   }
@@ -286,7 +308,7 @@ function syncHappyScenarFile(evt) {
       const st = syncHappyScenarIntoProject(parsed);
       if (!st) throw new Error('Format HappyScenar non reconnu');
       closeHappySuiteModal();
-      showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
+      showToast(`🔄 Synchro non-destructive : ${st.updatedScenes + st.addedScenes} scènes, ${st.updatedChars + st.addedChars} persos, ${st.updatedFacts + st.addedFacts} faits, ${st.promptsSynced} prompts MAJ (énigmes préservées) !`);
     } catch (err) {
       showToast('Erreur : sélectionnez un fichier .json exporté depuis HappyScenar.');
     }

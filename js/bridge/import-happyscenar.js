@@ -44,15 +44,22 @@ function convertHappyScenarToHappyMonkey(hs) {
   });
   flags['histoire_accomplie'] = false;
 
-  // 3. Scenes from HappyScenar locations
+  // 3. Scenes from HappyScenar locations (with screenplay scene prompt fallback/preservation)
   const locList = locs.length > 0 ? locs : [{
     id: 301, name: hs.title || 'Lieu Principal', description: hs.logline || 'Décor principal du scénario.', props: ''
   }];
+  const beatByLocId = {};
+  allBeats.forEach(b => {
+    if (b.locationId != null && !beatByLocId[b.locationId] && (b.imagePrompt || b.videoPrompt)) {
+      beatByLocId[b.locationId] = b;
+    }
+  });
   const locIdToSceneId = {};
   const scenes = locList.map((loc, idx) => {
     const sid = 'scene_hs_' + (loc.id || (idx + 1));
     locIdToSceneId[loc.id] = sid;
     const bg = pickBgForHappyLocation(loc, hs.genre);
+    const linkedBeat = beatByLocId[loc.id] || allBeats[idx] || null;
     return {
       id: sid,
       name: loc.name || `Lieu ${idx + 1}`,
@@ -61,8 +68,10 @@ function convertHappyScenarToHappyMonkey(hs) {
       happyLightMood: bg.lightMood || 'desert',
       happyLocId: loc.id,
       happyDescription: loc.description || '',
-      imagePrompt: loc.imagePrompt || '',
-      videoPrompt: loc.videoPrompt || '',
+      imagePrompt: loc.imagePrompt || linkedBeat?.imagePrompt || '',
+      videoPrompt: loc.videoPrompt || linkedBeat?.videoPrompt || '',
+      sceneImagePrompt: linkedBeat?.imagePrompt || '',
+      sceneVideoPrompt: linkedBeat?.videoPrompt || '',
       introCutsceneUrl: (loc.videoUrl || loc.cutsceneUrl || ''),
       spawn: { x: 86, y: 126 },
       walkScale: { min: 0.72, max: 1.15 },
@@ -110,7 +119,7 @@ function convertHappyScenarToHappyMonkey(hs) {
     const iid = 'item_hs_' + (it.id || (idx + 1));
     const icon = pickIconForHappyItem(it);
     const startOwned = it.ownerCharId === heroChar.id;
-    const customIcon = (it.image && it.image.startsWith('data:')) ? it.image : '';
+    const customIcon = (typeof it.image === 'string' && (it.image.startsWith('data:') || it.image.startsWith('http'))) ? it.image : '';
     const desc = it.description || it.significance || `Objet clé : ${it.name}.`;
     if (!startOwned) {
       const targetSc = scenes.find(s => s.id === locIdToSceneId[it.originLocId]) || scenes[idx % scenes.length];
@@ -123,6 +132,8 @@ function convertHappyScenarToHappyMonkey(hs) {
         type: 'object',
         iconSprite: icon,
         spriteDataUrl: customIcon,
+        imagePrompt: it.imagePrompt || '',
+        videoPrompt: it.videoPrompt || '',
         x: hx, y: hy, w: 20, h: 20,
         walkTo: { x: hx + 10, y: Math.min(138, hy + 18) },
         visible: true,

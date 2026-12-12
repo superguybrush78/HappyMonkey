@@ -11,8 +11,9 @@ function convertHappyMonkeyToHappyScenar(proj) {
     try { return renderCharacterToDataUrl(cfg) || ''; } catch (e) { return ''; }
   };
   const heroResolved = resolveHeroCharCfg(proj.hero);
+  const heroId = proj.hero?.happyCharId || 201;
   const characters = [{
-    id: proj.hero?.happyCharId || 201,
+    id: heroId,
     name: proj.hero?.name || 'Héros',
     archetype: 'Héros',
     avatarSource: 'custom_sp',
@@ -27,17 +28,36 @@ function convertHappyMonkeyToHappyScenar(proj) {
     videoUrl: proj.hero?.videoUrl || ''
   }];
 
-  const npcMap = new Map();
-  let nextCharId = 202;
-  proj.scenes.forEach(sc => {
+  const usedCharIds = new Set([heroId]);
+  (proj.scenes || []).forEach(sc => {
     (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
+      if (npc.happyCharId != null) usedCharIds.add(npc.happyCharId);
+    });
+  });
+  let nextCharId = 202;
+  const allocCharId = (preferred) => {
+    if (preferred != null && preferred !== heroId) {
+      usedCharIds.add(preferred);
+      return preferred;
+    }
+    while (usedCharIds.has(nextCharId)) nextCharId++;
+    usedCharIds.add(nextCharId);
+    return nextCharId++;
+  };
+
+  const npcMap = new Map();
+  const coveredDlgIds = new Set();
+  const charByName = new Map();
+  (proj.scenes || []).forEach(sc => {
+    (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
+      const dlg = (proj.dialogues || []).find(d => d.id === npc.dialogueId);
+      if (dlg) coveredDlgIds.add(dlg.id);
       if (!npcMap.has(npc.name)) {
-        const cid = npc.happyCharId || (nextCharId++);
-        const dlg = (proj.dialogues || []).find(d => d.id === npc.dialogueId);
+        const cid = allocCharId(npc.happyCharId);
         const sampleReply = dlg?.nodes?.[0]?.npcText || '';
         const npcResolved = resolveNpcCharCfg(npc.npcPreset, npc.charConfig);
         npcMap.set(npc.name, cid);
-        characters.push({
+        const entry = {
           id: cid,
           name: npc.name,
           archetype: npc.happyArchetype || (NPC_PRESETS[npc.npcPreset]?.label || 'Allié'),
@@ -49,11 +69,44 @@ function convertHappyMonkeyToHappyScenar(proj) {
           psychProfile: 'Personnage interactif HappyMonkey.',
           spStudioConfig: charConfigToSpStudio(npcResolved),
           image: safeAvatar(npcResolved, dlg?.portraitUrl || npc.happyPortraitUrl || npc.spriteDataUrl || ''),
-          imagePrompt: dlg?.imagePrompt || npc.imagePrompt || '',
-          videoPrompt: dlg?.videoPrompt || npc.videoPrompt || '',
+          imagePrompt: npc.imagePrompt || dlg?.imagePrompt || '',
+          videoPrompt: npc.videoPrompt || dlg?.videoPrompt || '',
           videoUrl: dlg?.videoUrl || npc.videoUrl || ''
-        });
+        };
+        characters.push(entry);
+        charByName.set(npc.name, entry);
+      } else {
+        const prev = charByName.get(npc.name);
+        if (prev) {
+          if (!prev.imagePrompt && (npc.imagePrompt || dlg?.imagePrompt)) prev.imagePrompt = npc.imagePrompt || dlg?.imagePrompt || '';
+          if (!prev.videoPrompt && (npc.videoPrompt || dlg?.videoPrompt)) prev.videoPrompt = npc.videoPrompt || dlg?.videoPrompt || '';
+          if (!prev.videoUrl && (dlg?.videoUrl || npc.videoUrl)) prev.videoUrl = dlg?.videoUrl || npc.videoUrl || '';
+        }
       }
+    });
+  });
+
+  // Dialogue-only NPCs (not placed as a hotspot on any scene) — preserve their prompts too
+  (proj.dialogues || []).forEach(dlg => {
+    if (coveredDlgIds.has(dlg.id)) return;
+    const dName = dlg.speakerName || dlg.name;
+    if (!dName || npcMap.has(dName)) return;
+    const cid = allocCharId(null);
+    npcMap.set(dName, cid);
+    characters.push({
+      id: cid,
+      name: dName,
+      archetype: 'Allié',
+      avatarSource: 'custom_sp',
+      appearance: `Personnage dialogue HappyMonkey (${dName}).`,
+      want: dlg.nodes?.[0]?.npcText || '',
+      secret: dlg.nodes?.[0]?.choices?.[1]?.npcReply || '',
+      wound: '', lie: '', need: '', fear: '',
+      psychProfile: 'Personnage dialogue exporté depuis HappyMonkey.',
+      image: dlg.portraitUrl || '',
+      imagePrompt: dlg.imagePrompt || '',
+      videoPrompt: dlg.videoPrompt || '',
+      videoUrl: dlg.videoUrl || ''
     });
   });
 
@@ -80,13 +133,26 @@ function convertHappyMonkeyToHappyScenar(proj) {
     };
   });
 
+  const itemOriginLoc = {};
+  (proj.scenes || []).forEach(sc => {
+    (sc.hotspots || []).forEach(h => {
+      (h.interactions || []).forEach(r => {
+        (r.actions || []).forEach(a => {
+          if (a.type === 'give_item' && a.target && itemOriginLoc[a.target] == null) {
+            itemOriginLoc[a.target] = sceneIdToLocId[sc.id];
+          }
+        });
+      });
+    });
+  });
+
   const items = (proj.items || []).map((it, idx) => ({
     id: it.happyItemId || (401 + idx),
     name: it.name,
     category: it.happyCategory || 'Objet d\'énigme',
     status: 'Intact',
-    ownerCharId: it.startOwned ? (proj.hero?.happyCharId || 201) : null,
-    originLocId: locations[0]?.id || 301,
+    ownerCharId: it.startOwned ? heroId : null,
+    originLocId: itemOriginLoc[it.id] || locations[0]?.id || 301,
     significance: it.description || '',
     description: it.description || '',
     image: it.customIcon || '',
@@ -136,7 +202,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
 
   proj.scenes.forEach((sc, idx) => {
     const stepNum = Math.min(12, Math.max(1, Math.round(((idx + 1) / Math.max(1, proj.scenes.length)) * 12)));
-    const charIds = [201];
+    const charIds = [heroId];
     const dlgLines = [];
 
     (sc.hotspots || []).forEach(h => {
@@ -174,7 +240,9 @@ function convertHappyMonkeyToHappyScenar(proj) {
       beatType: idx === 0 ? 'exposition' : (idx === proj.scenes.length - 1 ? 'climax' : 'progression'),
       locationId: sceneIdToLocId[sc.id],
       characterIds: charIds,
-      image: sc.bgDataUrl || ''
+      image: sc.bgDataUrl || '',
+      imagePrompt: sc.sceneImagePrompt || sc.imagePrompt || '',
+      videoPrompt: sc.sceneVideoPrompt || sc.videoPrompt || ''
     });
   });
 
@@ -189,7 +257,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
     theme: src.theme || 'Exploration, énigmes et humour à la Monkey Island',
     aiStyle: src.aiStyle || 'LucasArts Monkey Island 3 stylized hand-painted pirate adventure',
     currentStepId: 1,
-    selectedCharId: 201,
+    selectedCharId: heroId,
     selectedLocId: locations[0]?.id || 301,
     selectedItemId: items[0]?.id || null,
     selectedFactId: canonFacts[0]?.id || null,
