@@ -94,15 +94,42 @@ function convertHappyMonkeyToHappyScenar(proj) {
     videoPrompt: it.videoPrompt || ''
   }));
 
-  const canonFacts = Object.entries(proj.flags || {}).map(([k, v], idx) => ({
-    id: 501 + idx,
-    title: k.replace(/_/g, ' '),
-    category: 'Variable d\'énigme HappyMonkey',
-    certainty: 'Canon établi',
-    timeframe: 'En jeu',
-    details: `Flag logique « ${k} » (valeur initiale : ${v ? 'VRAI' : 'FAUX'}).`,
-    image: ''
-  }));
+  const srcFacts = Array.isArray(src.canonFacts) ? src.canonFacts : [];
+  const coveredFlagKeys = new Set();
+  const canonFacts = srcFacts.map((f, idx) => {
+    const fallbackSlug = slugifyFlag(f.title, String(idx + 1));
+    const computedKey = f.flagKey || ('fait_' + fallbackSlug);
+    coveredFlagKeys.add(computedKey);
+    coveredFlagKeys.add(fallbackSlug);
+    const out = {
+      id: f.id ?? (501 + idx),
+      title: f.title || `Fait canonique ${idx + 1}`,
+      category: f.category || "Règle de l'univers",
+      certainty: f.certainty || 'Canon établi',
+      timeframe: f.timeframe || '',
+      details: f.details || f.description || '',
+      image: f.image || '',
+      imagePrompt: f.imagePrompt || '',
+      videoPrompt: f.videoPrompt || ''
+    };
+    if (f.imageCleared) out.imageCleared = true;
+    return out;
+  });
+  let nextFactId = canonFacts.reduce((mx, f) => Math.max(mx, Number(f.id) || 0), 500) + 1;
+  Object.entries(proj.flags || {}).forEach(([k, v]) => {
+    if (coveredFlagKeys.has(k) || coveredFlagKeys.has(k.replace(/^fait_/, ''))) return;
+    canonFacts.push({
+      id: nextFactId++,
+      title: k.replace(/_/g, ' '),
+      category: 'Variable d\'énigme HappyMonkey',
+      certainty: 'Canon établi',
+      timeframe: 'En jeu',
+      details: `Flag logique « ${k} » (valeur initiale : ${v ? 'VRAI' : 'FAUX'}).`,
+      image: '',
+      imagePrompt: '',
+      videoPrompt: ''
+    });
+  });
 
   const hsScenes = {};
   for (let step = 0; step <= 12; step++) hsScenes[String(step)] = [];

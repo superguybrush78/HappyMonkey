@@ -5,7 +5,7 @@
 
 function syncHappyScenarIntoProject(hs) {
   if (!isHappyScenarJson(hs)) return null;
-  const stats = { updatedScenes: 0, addedScenes: 0, updatedChars: 0, addedChars: 0, updatedItems: 0, addedItems: 0, promptsSynced: 0 };
+  const stats = { updatedScenes: 0, addedScenes: 0, updatedChars: 0, addedChars: 0, updatedItems: 0, addedItems: 0, updatedFacts: 0, addedFacts: 0, promptsSynced: 0 };
   const norm = s => String(s || '').trim().toLowerCase();
   const validImg = u => (typeof u === 'string' && (u.startsWith('data:') || u.startsWith('http'))) ? u : '';
 
@@ -17,7 +17,7 @@ function syncHappyScenarIntoProject(hs) {
     stepAnswers: hs.stepAnswers || project.happySource?.stepAnswers || {},
     freeDraft: hs.freeDraft || project.happySource?.freeDraft || '',
     moodboard: hs.moodboard || project.happySource?.moodboard || [],
-    canonFacts: hs.canonFacts || project.happySource?.canonFacts || []
+    canonFacts: Array.isArray(project.happySource?.canonFacts) ? project.happySource.canonFacts : []
   });
 
   // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions)
@@ -202,6 +202,58 @@ function syncHappyScenarIntoProject(hs) {
       stats.addedItems++;
     }
   });
+
+  // 4. Sync Canon Facts (preserve image, imagePrompt, videoPrompt, details, timeframe & flags)
+  const existingFacts = Array.isArray(project.happySource?.canonFacts)
+    ? project.happySource.canonFacts.map(f => ({ ...f }))
+    : [];
+  const incomingFacts = Array.isArray(hs.canonFacts) ? hs.canonFacts : [];
+  incomingFacts.forEach((f) => {
+    const matched = existingFacts.find(x =>
+      (f.id != null && x.id === f.id) || (norm(x.title) && norm(x.title) === norm(f.title))
+    );
+    const fImg = validImg(f.image);
+    if (matched) {
+      if (f.id != null) matched.id = f.id;
+      if (f.title) matched.title = f.title;
+      if (f.category) matched.category = f.category;
+      if (f.certainty) matched.certainty = f.certainty;
+      if (f.timeframe) matched.timeframe = f.timeframe;
+      if (f.details || f.description) matched.details = f.details || f.description;
+      if (f.imageCleared) {
+        matched.image = '';
+        matched.imageCleared = true;
+      } else if (fImg) {
+        matched.image = fImg;
+        matched.imageCleared = false;
+      }
+      if (f.imagePrompt) { matched.imagePrompt = f.imagePrompt; stats.promptsSynced++; }
+      if (f.videoPrompt) { matched.videoPrompt = f.videoPrompt; stats.promptsSynced++; }
+      if (!matched.flagKey) {
+        matched.flagKey = f.flagKey || ('fait_' + slugifyFlag(matched.title, String(matched.id || existingFacts.length)));
+      }
+      stats.updatedFacts++;
+    } else {
+      const fKey = f.flagKey || ('fait_' + slugifyFlag(f.title, String(existingFacts.length + 1)));
+      existingFacts.push({
+        id: f.id ?? (501 + existingFacts.length),
+        title: f.title || `Fait ${existingFacts.length + 1}`,
+        category: f.category || "Règle de l'univers",
+        certainty: f.certainty || 'Canon établi',
+        timeframe: f.timeframe || '',
+        details: f.details || f.description || '',
+        image: fImg,
+        imageCleared: Boolean(f.imageCleared),
+        imagePrompt: f.imagePrompt || '',
+        videoPrompt: f.videoPrompt || '',
+        flagKey: fKey
+      });
+      if (f.imagePrompt || f.videoPrompt) stats.promptsSynced++;
+      if (project.flags && !(fKey in project.flags)) project.flags[fKey] = false;
+      stats.addedFacts++;
+    }
+  });
+  project.happySource.canonFacts = existingFacts;
 
   saveProject();
   refreshEditorUI();

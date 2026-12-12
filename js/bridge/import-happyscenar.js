@@ -7,7 +7,20 @@ function convertHappyScenarToHappyMonkey(hs) {
   const chars = Array.isArray(hs.characters) ? hs.characters : [];
   const locs = Array.isArray(hs.locations) ? hs.locations : [];
   const hsItems = Array.isArray(hs.items) ? hs.items : [];
-  const facts = Array.isArray(hs.canonFacts) ? hs.canonFacts : [];
+  const rawFacts = Array.isArray(hs.canonFacts) ? hs.canonFacts : [];
+  const facts = rawFacts.map((f, idx) => ({
+    id: f.id ?? (501 + idx),
+    title: f.title || `Fait ${idx + 1}`,
+    category: f.category || "Règle de l'univers",
+    certainty: f.certainty || 'Canon établi',
+    timeframe: f.timeframe || '',
+    details: f.details || f.description || '',
+    image: f.image || '',
+    imageCleared: Boolean(f.imageCleared),
+    imagePrompt: f.imagePrompt || '',
+    videoPrompt: f.videoPrompt || '',
+    flagKey: f.flagKey || ('fait_' + slugifyFlag(f.title, String(idx + 1)))
+  }));
   const { byCharId, allBeats } = extractScreenplayLinesByChar(hs.scenes, chars);
 
   // 1. Identify Hero
@@ -26,8 +39,8 @@ function convertHappyScenarToHappyMonkey(hs) {
 
   // 2. Flags from canonFacts + NPC secrets
   const flags = {};
-  facts.slice(0, 10).forEach((f, idx) => {
-    flags['fait_' + slugifyFlag(f.title, String(idx + 1))] = false;
+  facts.slice(0, 10).forEach((f) => {
+    flags[f.flagKey] = false;
   });
   flags['histoire_accomplie'] = false;
 
@@ -218,7 +231,7 @@ function convertHappyScenarToHappyMonkey(hs) {
     }
     const linkedFact = facts[idx];
     if (linkedFact) {
-      const fKey = 'fait_' + slugifyFlag(linkedFact.title, String(idx + 1));
+      const fKey = linkedFact.flagKey || ('fait_' + slugifyFlag(linkedFact.title, String(idx + 1)));
       choices.push({
         id: uid('c'),
         text: `Parlez-moi de : ${linkedFact.title.slice(0, 42)}`,
