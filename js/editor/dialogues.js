@@ -97,6 +97,16 @@ function renderDialoguesTab() {
             <label class="flex flex-col gap-1">
               <span class="text-[var(--muted-foreground)]">Réplique d'ouverture du PNJ</span>
               <input type="text" value="${escHtml(node.npcText)}" oninput="updateNodeField(${nIdx},'npcText',this.value)" class="px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
+              <div class="flex items-center gap-1 pt-0.5">
+                <label class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] text-[10px] font-medium">
+                  🎙 ${node.npcVoiceUrl ? 'Changer voix PNJ ✓' : 'Piste vocale PNJ (.wav/.mp3)'}
+                  <input type="file" accept="audio/*" class="hidden" onchange="uploadDialogueVoice('node',${nIdx},0,'npcVoiceUrl',event)" />
+                </label>
+                ${node.npcVoiceUrl ? `
+                  <button type="button" onclick="SoundEngine.playVoiceTrack(project.dialogues.find(x=>x.id===activeDialogueId)?.nodes?.[${nIdx}]?.npcVoiceUrl)" class="px-1.5 py-0.5 rounded bg-[#065f46] text-[#ecfdf5] text-[10px]" title="Écouter">▶</button>
+                  <button type="button" onclick="clearDialogueVoice('node',${nIdx},0,'npcVoiceUrl')" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--error)] text-[10px]" title="Retirer">✕</button>
+                ` : ''}
+              </div>
             </label>
 
             <div class="space-y-2">
@@ -109,9 +119,21 @@ function renderDialoguesTab() {
                   <div class="flex items-center gap-2">
                     <span class="font-mono text-[var(--muted-foreground)]">${cIdx + 1}.</span>
                     <input type="text" value="${escHtml(ch.text)}" placeholder="Texte du choix du héros..." oninput="updateChoiceField(${nIdx},${cIdx},'text',this.value)" class="flex-1 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium" />
+                    <label class="px-1.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] text-[10px] shrink-0" title="Voix du Héros pour ce choix">
+                      🎙${ch.heroVoiceUrl ? '✓' : ''}
+                      <input type="file" accept="audio/*" class="hidden" onchange="uploadDialogueVoice('choice',${nIdx},${cIdx},'heroVoiceUrl',event)" />
+                    </label>
+                    ${ch.heroVoiceUrl ? `<button type="button" onclick="clearDialogueVoice('choice',${nIdx},${cIdx},'heroVoiceUrl')" class="text-[var(--error)] text-[10px]" title="Retirer voix héros">✕</button>` : ''}
                     <button type="button" onclick="deleteDialogueChoice(${nIdx},${cIdx})" class="text-[var(--error)] px-1">✕</button>
                   </div>
-                  <input type="text" value="${escHtml(ch.npcReply)}" placeholder="Réponse du PNJ..." oninput="updateChoiceField(${nIdx},${cIdx},'npcReply',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" value="${escHtml(ch.npcReply)}" placeholder="Réponse du PNJ..." oninput="updateChoiceField(${nIdx},${cIdx},'npcReply',this.value)" class="flex-1 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+                    <label class="px-1.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] text-[10px] shrink-0" title="Voix de la réponse PNJ">
+                      🎙${ch.npcVoiceUrl ? '✓' : ''}
+                      <input type="file" accept="audio/*" class="hidden" onchange="uploadDialogueVoice('choice',${nIdx},${cIdx},'npcVoiceUrl',event)" />
+                    </label>
+                    ${ch.npcVoiceUrl ? `<button type="button" onclick="SoundEngine.playVoiceTrack(project.dialogues.find(x=>x.id===activeDialogueId)?.nodes?.[${nIdx}]?.choices?.[${cIdx}]?.npcVoiceUrl)" class="px-1.5 py-0.5 rounded bg-[#065f46] text-[#ecfdf5] text-[10px]" title="Écouter">▶</button><button type="button" onclick="clearDialogueVoice('choice',${nIdx},${cIdx},'npcVoiceUrl')" class="text-[var(--error)] text-[10px]" title="Retirer voix PNJ">✕</button>` : ''}
+                  </div>
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     <label class="flex flex-col gap-0.5">
                       <span class="text-[var(--muted-foreground)]">Aller vers</span>
@@ -257,4 +279,37 @@ function updateChoiceField(nIdx, cIdx, field, val) {
   if (!d) return;
   d.nodes[nIdx].choices[cIdx][field] = val;
   saveProject();
+}
+function uploadDialogueVoice(scope, nIdx, cIdx, field, evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  const d = project.dialogues.find(x => x.id === activeDialogueId);
+  if (!d || !d.nodes[nIdx]) return;
+  const assign = (val) => {
+    if (scope === 'node') d.nodes[nIdx][field] = val;
+    else if (d.nodes[nIdx].choices?.[cIdx]) d.nodes[nIdx].choices[cIdx][field] = val;
+    saveProject();
+    renderDialoguesTab();
+  };
+  if (file.size > 12 * 1024 * 1024) {
+    assign(URL.createObjectURL(file));
+    showToast(`🎙 Piste vocale « ${file.name} » chargée pour la session.`);
+    evt.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    assign(reader.result);
+    showToast(`🎙 Piste vocale « ${file.name} » attachée !`);
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
+}
+function clearDialogueVoice(scope, nIdx, cIdx, field) {
+  const d = project.dialogues.find(x => x.id === activeDialogueId);
+  if (!d || !d.nodes[nIdx]) return;
+  if (scope === 'node') d.nodes[nIdx][field] = '';
+  else if (d.nodes[nIdx].choices?.[cIdx]) d.nodes[nIdx].choices[cIdx][field] = '';
+  saveProject();
+  renderDialoguesTab();
 }

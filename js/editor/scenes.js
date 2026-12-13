@@ -41,6 +41,7 @@ function refreshSceneEditor() {
     if (pImg) pImg.value = scene.imagePrompt || '';
     if (pVid) pVid.value = scene.videoPrompt || '';
     if (pCut) pCut.value = scene.introCutsceneUrl || '';
+    if (typeof syncSceneAudioControls === 'function') syncSceneAudioControls(scene);
   }
   if (typeof renderSceneVisualStatesPanel === 'function') renderSceneVisualStatesPanel();
   if (typeof renderSceneCutsceneLinkBox === 'function') renderSceneCutsceneLinkBox();
@@ -525,4 +526,97 @@ function openPixelArtForScene() {
   setEditorTab('pixelart');
   document.getElementById('pa-mode').value = 'bg';
   switchPixelArtMode('bg');
+}
+
+function syncSceneAudioControls(sc) {
+  const musSel = document.getElementById('sel-scene-music');
+  const footSel = document.getElementById('sel-scene-footsteps');
+  const customRow = document.getElementById('scene-music-custom-row');
+  const urlInp = document.getElementById('inp-scene-music-url');
+  const prevBtn = document.getElementById('btn-preview-scene-music');
+  if (musSel && typeof MUSIC_TRACKS !== 'undefined') {
+    musSel.innerHTML = Object.entries(MUSIC_TRACKS)
+      .map(([k, lbl]) => `<option value="${escHtml(k)}">${escHtml(lbl)}</option>`)
+      .join('');
+    musSel.value = sc?.musicTrack || 'auto';
+  }
+  if (footSel && typeof FOOTSTEP_SURFACES !== 'undefined') {
+    footSel.innerHTML = Object.entries(FOOTSTEP_SURFACES)
+      .map(([k, lbl]) => `<option value="${escHtml(k)}">${escHtml(lbl)}</option>`)
+      .join('');
+    footSel.value = sc?.footstepSurface || 'auto';
+  }
+  if (customRow) {
+    const isCustom = (sc?.musicTrack === 'custom') || !!(sc?.musicUrl);
+    customRow.classList.toggle('hidden', !isCustom);
+  }
+  if (urlInp) urlInp.value = sc?.musicUrl || '';
+  if (prevBtn && typeof SoundEngine !== 'undefined') {
+    const st = SoundEngine.getMusicState?.();
+    const spec = SoundEngine.resolveSceneMusicSpec?.(sc);
+    const activeHere = !!(st?.enabled && st?.key && spec && st.key === spec.key && appMode === 'editor');
+    prevBtn.textContent = activeHere ? '⏹' : '▶';
+  }
+}
+
+function updateSceneMusicField(field, val) {
+  const sc = getActiveScene();
+  if (!sc) return;
+  sc[field] = val;
+  saveProject();
+  syncSceneAudioControls(sc);
+}
+
+function uploadSceneMusicFile(evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  const sc = getActiveScene();
+  if (!sc) return;
+  if (file.size > 12 * 1024 * 1024) {
+    sc.musicUrl = URL.createObjectURL(file);
+    sc.musicTrack = 'custom';
+    sc.musicTitle = file.name;
+    saveProject();
+    syncSceneAudioControls(sc);
+    showToast(`🎵 Audio « ${file.name} » chargé pour la session !`);
+    evt.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    sc.musicUrl = reader.result;
+    sc.musicTrack = 'custom';
+    sc.musicTitle = file.name;
+    saveProject();
+    syncSceneAudioControls(sc);
+    showToast(`🎵 Piste musicale « ${file.name} » attachée !`);
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
+}
+
+function clearSceneCustomMusic() {
+  const sc = getActiveScene();
+  if (!sc) return;
+  sc.musicUrl = '';
+  sc.musicTitle = '';
+  if (sc.musicTrack === 'custom') sc.musicTrack = 'auto';
+  saveProject();
+  syncSceneAudioControls(sc);
+  showToast('Piste musicale personnalisée effacée.');
+}
+
+function previewSceneMusic() {
+  const sc = getActiveScene();
+  if (!sc || typeof SoundEngine === 'undefined') return;
+  const st = SoundEngine.getMusicState?.();
+  const spec = SoundEngine.resolveSceneMusicSpec?.(sc);
+  if (st?.enabled && st?.key && spec && st.key === spec.key) {
+    SoundEngine.stopMusic(true);
+    syncSceneAudioControls(sc);
+    return;
+  }
+  SoundEngine.transitionSceneMusic(sc, { crossfadeMs: 250, forceEnable: true, forceRestart: true });
+  syncSceneAudioControls(sc);
+  showToast(`🎵 Aperçu musique : ${spec?.label || 'Scène'}`);
 }

@@ -21,7 +21,8 @@ function setAppMode(mode) {
 
   if (isEd) {
     stopPlayLoop();
-    SoundEngine.stopMusic();
+    SoundEngine.stopVoiceTrack();
+    SoundEngine.stopMusic(true);
     refreshEditorUI();
   } else {
     startPlaytest();

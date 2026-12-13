@@ -312,10 +312,21 @@ function renderCutsceneStepCard(st, idx, total, cut, sc) {
         </select>
       </div>`;
   } else if (st.type === 'say') {
+    const hasVoice = !!st.voiceUrl;
     body = `
       <div class="space-y-1.5">
         <select onchange="updateCutsceneStepField(${idx},'target',this.value,false)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${buildActorSelectOptions(sc, st.target, true)}</select>
         <input type="text" value="${escHtml(st.text || '')}" placeholder="Réplique prononcée pendant la cinématique..." oninput="updateCutsceneStepField(${idx},'text',this.value,false)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+        <div class="flex items-center gap-1">
+          <label class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] text-[10px] font-medium">
+            🎙 ${hasVoice ? 'Changer piste vocale ✓' : 'Piste vocale (.wav/.mp3)'}
+            <input type="file" accept="audio/*" class="hidden" onchange="uploadCutsceneStepVoice(${idx},event)" />
+          </label>
+          ${hasVoice ? `
+            <button type="button" onclick="SoundEngine.playVoiceTrack(getActiveCutscene()?.steps?.[${idx}]?.voiceUrl)" class="px-1.5 py-0.5 rounded bg-[#065f46] text-[#ecfdf5] text-[10px]" title="Écouter">▶</button>
+            <button type="button" onclick="updateCutsceneStepField(${idx},'voiceUrl','',true)" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--error)] text-[10px]" title="Retirer">✕</button>
+          ` : ''}
+        </div>
       </div>`;
   } else if (st.type === 'anim') {
     const targetVal = st.target || '__hero__';
@@ -700,4 +711,27 @@ function renderSceneCutsceneLinkBox() {
       </div>
       <div class="flex flex-wrap items-center gap-1.5">${badges}</div>
     </div>`;
+}
+
+function uploadCutsceneStepVoice(idx, evt) {
+  const file = evt.target.files?.[0];
+  const cut = getActiveCutscene();
+  if (!file || !cut || !cut.steps[idx]) return;
+  if (file.size > 12 * 1024 * 1024) {
+    cut.steps[idx].voiceUrl = URL.createObjectURL(file);
+    saveProject();
+    renderCutsceneMain();
+    showToast(`🎙 Piste vocale « ${file.name} » chargée pour la session.`);
+    evt.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    cut.steps[idx].voiceUrl = reader.result;
+    saveProject();
+    renderCutsceneMain();
+    showToast(`🎙 Piste vocale « ${file.name} » attachée !`);
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
 }

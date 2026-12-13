@@ -155,6 +155,10 @@ function startPlaytest() {
   populatePlaySceneJump();
   renderPlayVerbs();
   renderPlayInventory();
+  if (typeof SoundEngine.startPlaytestMusic === 'function') {
+    SoundEngine.startPlaytestMusic(startScene);
+  }
+  if (typeof syncPlayAudioButtons === 'function') syncPlayAudioButtons();
   renderPlayDebug();
   updateMi3HeldItemUI();
   updatePlaySentence();
@@ -200,6 +204,7 @@ function stopPlayLoop() {
   if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; }
   skipActiveCutscene(true);
   hideVideoInset();
+  if (typeof SoundEngine !== 'undefined' && SoundEngine.stopVoiceTrack) SoundEngine.stopVoiceTrack();
 }
 
 function populatePlaySceneJump() {
@@ -211,6 +216,7 @@ function playJumpToScene(sceneId) {
   const sc = project.scenes.find(s => s.id === sceneId);
   if (!sc || !playState) return;
   skipActiveCutscene(true);
+  if (typeof skipCurrentSpeech === 'function') skipCurrentSpeech();
   closeMi3Coin();
   closeMi3Chest();
   playState.sceneId = sc.id;
@@ -227,19 +233,39 @@ function playJumpToScene(sceneId) {
   document.getElementById('mi3-dialogue-overlay').classList.add('hidden');
   document.getElementById('play-dialogue-panel').classList.add('hidden');
   document.getElementById('play-scumm-panel').classList.remove('hidden');
+  if (typeof SoundEngine !== 'undefined' && SoundEngine.transitionSceneMusic) {
+    SoundEngine.transitionSceneMusic(sc, { crossfadeMs: 700 });
+  }
   updatePlaySentence();
   renderPlayDebug();
+}
+
+function syncPlayAudioButtons() {
+  const sfxBtn = document.getElementById('btn-sfx-toggle');
+  const musBtn = document.getElementById('btn-music-toggle');
+  const voxBtn = document.getElementById('btn-voice-toggle');
+  if (sfxBtn) sfxBtn.textContent = SoundEngine.isSfxOn() ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+  if (musBtn) musBtn.textContent = SoundEngine.isMusicOn() ? '♪ Musique: ON' : '♪ Musique: OFF';
+  if (voxBtn && SoundEngine.isVoiceOn) voxBtn.textContent = SoundEngine.isVoiceOn() ? '🎙 Voix: ON' : '🔇 Voix: OFF';
 }
 
 function togglePlaySfx() {
   const next = !SoundEngine.isSfxOn();
   SoundEngine.setSfx(next);
-  document.getElementById('btn-sfx-toggle').textContent = next ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+  syncPlayAudioButtons();
 }
 
 function togglePlayMusic() {
-  const on = SoundEngine.toggleMusic();
-  document.getElementById('btn-music-toggle').textContent = on ? '♪ Musique: ON' : '♪ Musique: OFF';
+  const curSc = playState ? project.scenes.find(s => s.id === playState.sceneId) : getActiveScene();
+  SoundEngine.toggleMusic(curSc);
+  syncPlayAudioButtons();
+  renderPlayDebug();
+}
+
+function togglePlayVoice() {
+  if (SoundEngine.toggleVoice) SoundEngine.toggleVoice();
+  syncPlayAudioButtons();
+  renderPlayDebug();
 }
 
 function togglePlayDebug() {
@@ -251,6 +277,14 @@ function renderPlayDebug() {
   if (!playState) return;
   const sc = project.scenes.find(s => s.id === playState.sceneId);
   document.getElementById('play-debug-scene').textContent = sc ? sc.name : '';
+  const audEl = document.getElementById('play-debug-audio');
+  if (audEl && typeof SoundEngine !== 'undefined' && SoundEngine.getMusicState) {
+    const ms = SoundEngine.getMusicState();
+    const tr = SoundEngine.getLastMusicTransition?.();
+    const tag = tr?.reused ? 'continu' : (tr?.crossfaded ? 'crossfade' : '');
+    const duck = ms.ducking ? ' · 🎙 duck' : '';
+    audEl.textContent = `♪ ${ms.enabled ? ms.label : 'OFF'}${tag ? ` (${tag})` : ''}${duck}`;
+  }
   document.getElementById('play-debug-flags').innerHTML = Object.entries(playState.flags).map(([k, v]) => `
     <span class="px-2 py-0.5 rounded font-mono border ${v ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'}">${escHtml(k)}: ${v ? 'VRAI' : 'FAUX'}</span>
   `).join('');

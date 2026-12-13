@@ -170,6 +170,8 @@ function createDemoProject() {
         name: 'Le Quai de Mêlée',
         bgPreset: 'dock',
         bgDataUrl: '',
+        musicTrack: 'dock_night',
+        footstepSurface: 'wood',
         spawn: { x: 112, y: 128 },
         walkScale: { min: 0.75, max: 1.15 },
         walkbox: [
@@ -254,6 +256,8 @@ function createDemoProject() {
         name: 'Le Scumm Bar',
         bgPreset: 'tavern',
         bgDataUrl: '',
+        musicTrack: 'pirate_shanty',
+        footstepSurface: 'wood',
         spawn: { x: 222, y: 124 },
         walkScale: { min: 0.8, max: 1.15 },
         walkbox: [
@@ -339,6 +343,8 @@ function createDemoProject() {
         name: 'La Falaise du Guet',
         bgPreset: 'cliff',
         bgDataUrl: '',
+        musicTrack: 'cliff_wind',
+        footstepSurface: 'stone',
         spawn: { x: 36, y: 126 },
         walkScale: { min: 0.7, max: 1.15 },
         walkbox: [

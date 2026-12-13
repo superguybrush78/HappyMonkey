@@ -341,6 +341,9 @@ function applyChoreoStepInstant(st) {
       playState.hero.walking = false;
       playState.npcPos = {};
       playState.hoveredTarget = null;
+      if (typeof SoundEngine !== 'undefined' && SoundEngine.transitionSceneMusic) {
+        SoundEngine.transitionSceneMusic(nextSc, { crossfadeMs: 700 });
+      }
       populatePlaySceneJump();
       updatePlaySentence();
       renderPlayDebug();
@@ -427,12 +430,12 @@ async function playChoreoCutscene(cutsceneOrId) {
       if (st.target === '__narrator__') {
         await new Promise(resolve => {
           cc.cancelStep = () => { skipCurrentSpeech(); resolve(); };
-          sayLine(st.text, GAME_W / 2, 34, st.color || '#fde68a', false).then(resolve);
+          sayLine(st.text, GAME_W / 2, 34, st.color || '#fde68a', false, { voiceUrl: st.voiceUrl || '', speaker: 'Narrateur' }).then(resolve);
         });
       } else if (!st.target || st.target === '__hero__') {
         await new Promise(resolve => {
           cc.cancelStep = () => { skipCurrentSpeech(); resolve(); };
-          sayLine(st.text, playState.hero.x, playState.hero.y - 34, st.color || project.hero.speechColor || '#ffffff', true).then(resolve);
+          sayLine(st.text, playState.hero.x, playState.hero.y - 34, st.color || project.hero.speechColor || '#ffffff', true, { voiceUrl: st.voiceUrl || '', speaker: project.hero?.name || 'Héros' }).then(resolve);
         });
       } else {
         const hs = (sc?.hotspots || []).find(h => h.id === st.target);
@@ -449,7 +452,7 @@ async function playChoreoCutscene(cutsceneOrId) {
         }
         await new Promise(resolve => {
           cc.cancelStep = () => { skipCurrentSpeech(); hideVideoInset(); resolve(); };
-          sayLine(st.text, pos.x, Math.max(24, pos.y - 36), st.color || hs?.speechColor || '#ffcf6b', false).then(() => {
+          sayLine(st.text, pos.x, Math.max(24, pos.y - 36), st.color || hs?.speechColor || '#ffcf6b', false, { voiceUrl: st.voiceUrl || '', speaker: hs?.name || 'PNJ' }).then(() => {
             hideVideoInset();
             resolve();
           });

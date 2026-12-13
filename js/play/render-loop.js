@@ -86,7 +86,13 @@ function playLoop() {
       while (diff < -Math.PI) diff += Math.PI * 2;
       playState.hero.yaw = (playState.hero.yaw || 0) + diff * 0.22;
       playState.hero.walkTick++;
-      if (playState.hero.walkTick % 6 === 0) playState.hero.walkFrame++;
+      if (playState.hero.walkTick % 6 === 0) {
+        playState.hero.walkFrame++;
+        if (typeof SoundEngine !== 'undefined' && SoundEngine.playFootstep) {
+          const surf = SoundEngine.resolveSceneFootstepSurface ? SoundEngine.resolveSceneFootstepSurface(sc) : 'wood';
+          SoundEngine.playFootstep(surf, false);
+        }
+      }
     }
   }
 
@@ -121,7 +127,13 @@ function playLoop() {
         while (diff < -Math.PI) diff += Math.PI * 2;
         pos.yaw = (pos.yaw || 0) + diff * 0.22;
         pos.walkTick = (pos.walkTick || 0) + 1;
-        if (pos.walkTick % 6 === 0) pos.walkFrame = (pos.walkFrame || 0) + 1;
+        if (pos.walkTick % 6 === 0) {
+          pos.walkFrame = (pos.walkFrame || 0) + 1;
+          if (typeof SoundEngine !== 'undefined' && SoundEngine.playFootstep) {
+            const surf = SoundEngine.resolveSceneFootstepSurface ? SoundEngine.resolveSceneFootstepSurface(sc) : 'wood';
+            SoundEngine.playFootstep(surf, true);
+          }
+        }
       }
     });
   }

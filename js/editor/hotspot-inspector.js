@@ -109,6 +109,18 @@ function renderInspector() {
       </label>
     </div>
 
+    <div class="grid grid-cols-12 gap-1.5 items-end text-xs">
+      <label class="col-span-10 flex flex-col gap-0.5">
+        <span class="text-[var(--muted-foreground)]">🔊 Bruitage d'interaction (optionnel)</span>
+        <select id="sel-hs-sfx" onchange="updateHotspotField('interactionSfx', this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+          <option value="" ${!h.interactionSfx ? 'selected' : ''}>(Auto selon le verbe / aucun)</option>
+          <option value="none" ${h.interactionSfx === 'none' ? 'selected' : ''}>🔇 Silencieux</option>
+          ${SFX_TYPES.map(s => `<option value="${s.id}" ${h.interactionSfx === s.id ? 'selected' : ''}>${escHtml(s.label)}</option>`).join('')}
+        </select>
+      </label>
+      <button type="button" onclick="if(getSelectedHotspot()?.interactionSfx && getSelectedHotspot().interactionSfx!=='none') SoundEngine.playSfx(getSelectedHotspot().interactionSfx);" class="col-span-2 px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold" title="Écouter le bruitage">▶</button>
+    </div>
+
     ${typeof renderHotspotVisualStatesHtml === 'function' ? renderHotspotVisualStatesHtml(h) : ''}
 
     <!-- INTERACTION RULES -->
@@ -169,7 +181,21 @@ function renderActionRowHtml(rIdx, aIdx, act) {
   const typeOpts = ACTION_TYPES.map(t => `<option value="${t.id}" ${act.type === t.id ? 'selected' : ''}>${t.label}</option>`).join('');
   let detail = '';
   if (act.type === 'say_hero' || act.type === 'say_npc') {
-    detail = `<input type="text" value="${escHtml(act.text || '')}" placeholder="Texte prononcé..." oninput="updateActionField(${rIdx},${aIdx},'text',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />`;
+    const hasVoice = !!act.voiceUrl;
+    detail = `
+      <div class="space-y-1">
+        <input type="text" value="${escHtml(act.text || '')}" placeholder="Texte prononcé..." oninput="updateActionField(${rIdx},${aIdx},'text',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+        <div class="flex items-center gap-1">
+          <label class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] text-[10px] font-medium">
+            🎙 ${hasVoice ? 'Changer voix ✓' : 'Piste vocale (.wav/.mp3)'}
+            <input type="file" accept="audio/*" class="hidden" onchange="uploadActionVoiceFile(${rIdx},${aIdx},event)" />
+          </label>
+          ${hasVoice ? `
+            <button type="button" onclick="SoundEngine.playVoiceTrack(getSelectedHotspot()?.interactions?.[${rIdx}]?.actions?.[${aIdx}]?.voiceUrl)" class="px-1.5 py-0.5 rounded bg-[#065f46] text-[#ecfdf5] text-[10px]" title="Écouter la voix">▶</button>
+            <button type="button" onclick="clearActionVoiceFile(${rIdx},${aIdx})" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--error)] text-[10px]" title="Retirer la voix">✕</button>
+          ` : ''}
+        </div>
+      </div>`;
   } else if (act.type === 'dialogue') {
     const opts = project.dialogues.map(d => `<option value="${d.id}" ${act.target === d.id ? 'selected' : ''}>${escHtml(d.name)}</option>`).join('');
     detail = `<select onchange="updateActionField(${rIdx},${aIdx},'target',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${opts}</select>`;
@@ -285,6 +311,31 @@ function uploadActionCutsceneVideo(rIdx, aIdx, evt) {
   };
   reader.readAsDataURL(file);
   evt.target.value = '';
+}
+
+function uploadActionVoiceFile(rIdx, aIdx, evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024) {
+    updateActionField(rIdx, aIdx, 'voiceUrl', URL.createObjectURL(file));
+    renderInspector();
+    showToast(`🎙 Piste vocale « ${file.name} » chargée pour la session.`);
+    evt.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    updateActionField(rIdx, aIdx, 'voiceUrl', reader.result);
+    renderInspector();
+    showToast(`🎙 Piste vocale « ${file.name} » attachée !`);
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
+}
+
+function clearActionVoiceFile(rIdx, aIdx) {
+  updateActionField(rIdx, aIdx, 'voiceUrl', '');
+  renderInspector();
 }
 
 function updateHotspotField(field, val) {

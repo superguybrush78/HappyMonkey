@@ -9,24 +9,53 @@ function checkFlagCond(condFlag) {
   return !!playState.flags[condFlag];
 }
 
-function sayLine(text, x, y, color, isHero) {
+function sayLine(text, x, y, color, isHero, opts) {
   return new Promise(resolve => {
     if (!playState) { resolve(); return; }
-    SoundEngine.playSfx('blip');
-    const dur = Math.max(1800, Math.min(5200, text.length * 58));
+    const voiceUrl = opts?.voiceUrl || '';
+    const hasVoice = !!(voiceUrl && SoundEngine.isVoiceOn && SoundEngine.isVoiceOn());
+    let rec = null;
+    if (hasVoice && SoundEngine.playVoiceTrack) {
+      rec = SoundEngine.playVoiceTrack(voiceUrl, {
+        speaker: opts?.speaker || (isHero ? project.hero?.name : 'PNJ'),
+        onDuration: (ms) => {
+          if (playState?.speech && playState.speech.resolve === wrappedResolve && ms > 300) {
+            playState.speech.expiresAt = Math.max(playState.speech.expiresAt, Date.now() + Math.min(18000, ms + 250));
+          }
+        },
+        onEnded: () => {
+          if (playState?.speech && playState.speech.resolve === wrappedResolve) {
+            skipCurrentSpeech();
+          }
+        }
+      });
+    } else if (!opts?.silentBlip) {
+      SoundEngine.playSfx('blip');
+    }
+
+    const dur = Math.max(1800, Math.min(6000, (text || '').length * 58));
+    let done = false;
+    const wrappedResolve = () => {
+      if (done) return;
+      done = true;
+      if (SoundEngine.stopVoiceTrack) SoundEngine.stopVoiceTrack();
+      resolve();
+    };
     playState.speech = {
       text,
       x: Math.max(46, Math.min(GAME_W - 46, x)),
       y: Math.max(24, Math.min(GAME_H - 22, y)),
       color: color || '#ffffff',
       isHero,
+      hasVoice: !!rec,
       expiresAt: Date.now() + dur,
-      resolve
+      resolve: wrappedResolve
     };
   });
 }
 
 function skipCurrentSpeech() {
+  if (SoundEngine.stopVoiceTrack) SoundEngine.stopVoiceTrack();
   if (playState?.speech) {
     const res = playState.speech.resolve;
     playState.speech = null;
@@ -91,6 +120,7 @@ async function executeInteraction(hs, verbId, itemId) {
   if (!match) {
     playState.hero.actionKind = 'react';
     playState.hero.actionUntil = Date.now() + 620;
+    SoundEngine.playSfx('error');
     const vDef = project.verbs.find(v => v.id === verbId);
     const fallback = itemId
       ? "Je ne pense pas que ça marche ensemble."
@@ -100,10 +130,29 @@ async function executeInteraction(hs, verbId, itemId) {
     return;
   }
 
-  for (const act of (match.actions || [])) {
+  const matchActions = match.actions || [];
+  const hasExplicitSfx = matchActions.some(a => a && a.type === 'sfx');
+  if (hs.interactionSfx && hs.interactionSfx !== 'none') {
+    SoundEngine.playSfx(hs.interactionSfx);
+  } else if (!hasExplicitSfx && hs.interactionSfx !== 'none') {
+    if (hs.type === 'exit' && (verbId === 'open' || verbId === 'use')) {
+      SoundEngine.playSfx('door');
+    } else if (verbId === 'pick') {
+      SoundEngine.playSfx('pickup');
+    } else if (verbId === 'open' || verbId === 'close') {
+      SoundEngine.playSfx('door');
+    } else if (verbId === 'use' || verbId === 'give' || verbId === 'push' || verbId === 'pull') {
+      SoundEngine.playSfx('click');
+    }
+  }
+
+  for (const act of matchActions) {
     if (!playState || appMode !== 'play') break;
     if (act.type === 'say_hero' && act.text) {
-      await sayLine(act.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true);
+      await sayLine(act.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true, {
+        voiceUrl: act.voiceUrl || '',
+        speaker: project.hero?.name || 'Héros'
+      });
     } else if (act.type === 'say_npc' && act.text) {
       const nPos = hs.type === 'npc' && typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(hs) : null;
       const nx = nPos ? nPos.x : (hs.x + hs.w / 2);
@@ -116,7 +165,10 @@ async function executeInteraction(hs, verbId, itemId) {
         charCfg: resolveNpcCharCfg(hs.npcPreset || 'captain', hs.charConfig),
         speaking: true
       });
-      await sayLine(act.text, nx, ny, hs.speechColor || '#ffcf6b', false);
+      await sayLine(act.text, nx, ny, hs.speechColor || '#ffcf6b', false, {
+        voiceUrl: act.voiceUrl || '',
+        speaker: hs.name
+      });
       hideVideoInset();
     } else if (act.type === 'give_item' && act.target) {
       if (!playState.inventory.includes(act.target)) {
@@ -169,6 +221,9 @@ async function executeInteraction(hs, verbId, itemId) {
         playState.fadeAlpha = 1;
         playState.fadeDir = -1;
         playState.hoveredTarget = null;
+        if (typeof SoundEngine !== 'undefined' && SoundEngine.transitionSceneMusic) {
+          SoundEngine.transitionSceneMusic(nextSc, { crossfadeMs: 700 });
+        }
         populatePlaySceneJump();
         updatePlaySentence();
         renderPlayDebug();
@@ -247,7 +302,10 @@ async function runDialogue(dlg, hs) {
     if (!node) break;
     if (node.npcText) {
       showNpcInset(true);
-      await sayLine(node.npcText, npcX, npcY, npcColor, false);
+      await sayLine(node.npcText, npcX, npcY, npcColor, false, {
+        voiceUrl: node.npcVoiceUrl || '',
+        speaker: dlg.speakerName || dlg.name
+      });
       showNpcInset(false);
     }
     const avail = (node.choices || []).filter(ch => {
@@ -279,7 +337,10 @@ async function runDialogue(dlg, hs) {
     });
 
     showHeroInset(true);
-    await sayLine(chosen.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true);
+    await sayLine(chosen.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true, {
+      voiceUrl: chosen.heroVoiceUrl || '',
+      speaker: project.hero?.name || 'Héros'
+    });
     if (chosen.setFlag) {
       playState.flags[chosen.setFlag] = true;
       renderPlayDebug();
@@ -295,7 +356,10 @@ async function runDialogue(dlg, hs) {
     }
     if (chosen.npcReply) {
       showNpcInset(true);
-      await sayLine(chosen.npcReply, npcX, npcY, npcColor, false);
+      await sayLine(chosen.npcReply, npcX, npcY, npcColor, false, {
+        voiceUrl: chosen.npcVoiceUrl || '',
+        speaker: dlg.speakerName || dlg.name
+      });
       showNpcInset(false);
     }
     currentNodeId = chosen.nextNodeId || 'END';

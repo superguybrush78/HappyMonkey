@@ -55,13 +55,47 @@ const ACTION_TYPES = [
 ];
 
 const SFX_TYPES = [
-  { id: 'pickup',  label: 'Ramasser objet' },
-  { id: 'door',    label: 'Porte en bois' },
-  { id: 'unlock',  label: 'Déverrouiller coffre' },
-  { id: 'fanfare', label: 'Fanfare pirate' },
-  { id: 'error',   label: 'Échec / Refus' },
-  { id: 'click',   label: 'Clic rétro' }
+  { id: 'pickup',     label: '🎒 Ramasser objet' },
+  { id: 'door',       label: '🚪 Porte en bois' },
+  { id: 'unlock',     label: '🔓 Déverrouiller coffre' },
+  { id: 'chest_open', label: '🧰 Ouverture coffre / tiroir' },
+  { id: 'fanfare',    label: '🎺 Fanfare pirate' },
+  { id: 'magic',      label: '✨ Effet magique / vaudou' },
+  { id: 'sword',      label: '⚔ Cliquetis d\'acier / lame' },
+  { id: 'splash',     label: '💦 Éclaboussure d\'eau' },
+  { id: 'paper',      label: '📜 Parchemin / Carte' },
+  { id: 'drink',      label: '🍺 Boire / Verre' },
+  { id: 'error',      label: '❌ Échec / Refus' },
+  { id: 'click',      label: '🔘 Clic rétro' },
+  { id: 'step_wood',  label: '🪵 Pas sur bois' },
+  { id: 'step_stone', label: '🪨 Pas sur pierre' },
+  { id: 'step_sand',  label: '🏖 Pas sur sable' },
+  { id: 'step_grass', label: '🌿 Pas sur herbe' },
+  { id: 'step_metal', label: '⚙ Pas sur métal' }
 ];
+
+const MUSIC_TRACKS = {
+  auto:          '🎵 Automatique (selon décor)',
+  pirate_shanty: '🏴‍☠️ Thème Taverne / Caraïbes',
+  dock_night:    '🌙 Quai nocturne (Basse & Clavecin)',
+  cliff_wind:    '💨 Falaise & Brise mystérieuse',
+  voodoo_drums:  '🔮 Percussions Vaudou / Jungle',
+  desert_mystic: '🏜 Mirage / Dunes cosmiques',
+  island_breeze: '🌴 Lagon tropical',
+  high_seas:     '⚓ Grand Large / Navire',
+  custom:        '🎧 Audio personnalisé (.mp3/.ogg/.wav)',
+  none:          '🔇 Silence (sans musique)'
+};
+
+const FOOTSTEP_SURFACES = {
+  auto:  '🥾 Auto (selon décor)',
+  wood:  '🪵 Bois / Ponton',
+  stone: '🪨 Pierre / Pavés',
+  sand:  '🏖 Sable / Plage',
+  grass: '🌿 Herbe / Jungle',
+  metal: '⚙ Métal / Coursive',
+  none:  '🔇 Silencieux'
+};
 
 function uid(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).slice(2, 8);

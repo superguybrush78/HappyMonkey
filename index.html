@@ -188,6 +188,31 @@
               </div>
             </div>
 
+            <!-- SCENE AUDIO: MUSIC TRACK (CROSSFADE) & FOOTSTEP SURFACE -->
+            <div id="scene-audio-box" class="border-t border-[var(--border)] pt-2.5 space-y-2 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <label class="sm:col-span-6 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">🎵 Musique de scène (crossfade auto)</span>
+                  <select id="sel-scene-music" onchange="updateSceneMusicField('musicTrack', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                </label>
+                <label class="sm:col-span-4 flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">🥾 Bruits de pas (surface)</span>
+                  <select id="sel-scene-footsteps" onchange="updateSceneField('footstepSurface', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                </label>
+                <div class="sm:col-span-2 flex gap-1">
+                  <button id="btn-preview-scene-music" type="button" onclick="previewSceneMusic()" class="w-full px-2 py-1.5 rounded bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold" title="Écouter / Arrêter la musique de cette scène">▶</button>
+                </div>
+              </div>
+              <div id="scene-music-custom-row" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+                <input id="inp-scene-music-url" type="text" placeholder="URL audio (.mp3/.ogg/.wav) ou fichier importé..." oninput="updateSceneField('musicUrl', this.value)" class="sm:col-span-8 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px]" />
+                <label class="sm:col-span-3 text-center px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer hover:opacity-90 font-medium">
+                  🎧 .mp3/.wav
+                  <input type="file" accept="audio/*" class="hidden" onchange="uploadSceneMusicFile(event)" />
+                </label>
+                <button type="button" onclick="clearSceneCustomMusic()" class="sm:col-span-1 px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)]" title="Effacer la piste personnalisée">✕</button>
+              </div>
+            </div>
+
             <!-- CONDITIONAL BACKGROUND VISUAL STATES BY FLAGS -->
             <details id="scene-visual-states-box" class="border-t border-[var(--border)] pt-2.5 text-xs group">
               <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
@@ -877,7 +902,8 @@
             <option value="classic">⌨ UI MI 1–2 (9 verbes)</option>
           </select>
           <button id="btn-sfx-toggle" type="button" onclick="togglePlaySfx()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">🔊 SFX: ON</button>
-          <button id="btn-music-toggle" type="button" onclick="togglePlayMusic()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">♪ Musique: OFF</button>
+          <button id="btn-music-toggle" type="button" onclick="togglePlayMusic()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">♪ Musique: ON</button>
+          <button id="btn-voice-toggle" type="button" onclick="togglePlayVoice()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]" title="Activer/Couper les pistes vocales des dialogues">🎙 Voix: ON</button>
           <button id="btn-video-inset-toggle" type="button" onclick="togglePlayVideoInset()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]" title="Afficher un encart vidéo / portrait animé pendant les dialogues">📹 Encart: ON</button>
         </div>
         <div class="flex items-center gap-2">
@@ -1116,9 +1142,12 @@
 
       <!-- LIVE DEBUG DRAWER -->
       <div id="play-debug-drawer" class="hidden w-full max-w-4xl bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 text-xs space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-bold">Inspecteur d'état en direct</span>
-          <span id="play-debug-scene" class="font-mono text-[var(--muted-foreground)]"></span>
+          <div class="flex items-center gap-3">
+            <span id="play-debug-audio" class="font-mono text-[11px] text-[var(--muted-foreground)]"></span>
+            <span id="play-debug-scene" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
         </div>
         <div id="play-debug-flags" class="flex flex-wrap gap-1.5"></div>
       </div>
