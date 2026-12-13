@@ -6,6 +6,7 @@
 let playState = null;
 let playRaf = null;
 let mi3ExitHoldTimer = null;
+const playDebugOpts = { showWalkbox: false, showHotspots: false };
 
 function getUiStyle() {
   const s = project?.meta?.uiStyle;
@@ -95,7 +96,7 @@ function applyPlayUiStyleChrome() {
   }
 }
 
-function startPlaytest() {
+function startPlaytest(opts = {}) {
   const startScene = project.scenes.find(s => s.id === project.meta.startSceneId) || project.scenes[0];
   playState = {
     sceneId: startScene.id,
@@ -180,6 +181,13 @@ function startPlaytest() {
       setTimeout(speakIntro, 350);
     }
   };
+
+  if (!opts.skipTitle && project.meta?.titleScreenEnabled) {
+    showTitleOverlay();
+    return;
+  }
+  hideTitleOverlay();
+  hideCreditsOverlay();
 
   if (startScene.introCutsceneUrl) {
     playState.seenCutscenes[startScene.id] = true;
@@ -273,6 +281,85 @@ function togglePlayDebug() {
   renderPlayDebug();
 }
 
+function togglePlayDebugOverlay(key, val) {
+  playDebugOpts[key] = !!val;
+}
+
+function toggleLiveDebugFlag(k) {
+  if (!playState) return;
+  playState.flags[k] = !playState.flags[k];
+  renderPlayDebug();
+}
+
+function toggleLiveDebugItem(itemId) {
+  if (!playState) return;
+  const idx = playState.inventory.indexOf(itemId);
+  if (idx >= 0) playState.inventory.splice(idx, 1);
+  else playState.inventory.push(itemId);
+  renderPlayInventory();
+  updateMi3HeldItemUI();
+  renderPlayDebug();
+}
+
+function syncTitleScreenButtons() {
+  const contBtn = document.getElementById('btn-title-continue');
+  if (contBtn) {
+    const hasSave = typeof hasAnyPlayerSave === 'function' && hasAnyPlayerSave();
+    contBtn.classList.toggle('hidden', !hasSave);
+  }
+  const mBtn = document.getElementById('btn-title-opt-music');
+  if (mBtn && typeof SoundEngine !== 'undefined') mBtn.textContent = SoundEngine.isMusicOn() ? '♪ Musique: ON' : '♪ Musique: OFF';
+  const sBtn = document.getElementById('btn-title-opt-sfx');
+  if (sBtn && typeof SoundEngine !== 'undefined') sBtn.textContent = SoundEngine.isSfxOn() ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+  const vBtn = document.getElementById('btn-title-opt-voice');
+  if (vBtn && typeof SoundEngine !== 'undefined' && SoundEngine.isVoiceOn) vBtn.textContent = SoundEngine.isVoiceOn() ? '🎙 Voix: ON' : '🔇 Voix: OFF';
+}
+
+function showTitleOverlay() {
+  const ov = document.getElementById('play-title-overlay');
+  if (!ov) return;
+  const h = document.getElementById('play-title-heading');
+  const sub = document.getElementById('play-title-subtitle');
+  if (h) h.textContent = project.meta?.title || 'Mon Jeu Point & Click';
+  if (sub) sub.textContent = project.meta?.subtitle || project.meta?.introLine || '';
+  syncTitleScreenButtons();
+  ov.classList.remove('hidden');
+}
+
+function hideTitleOverlay() {
+  document.getElementById('play-title-overlay')?.classList.add('hidden');
+}
+
+function startNewGameFromTitle() {
+  hideTitleOverlay();
+  hideCreditsOverlay();
+  startPlaytest({ skipTitle: true });
+}
+
+function continueFromTitle() {
+  if (typeof getLatestPlayerSave !== 'function') return;
+  const latest = getLatestPlayerSave();
+  if (latest && typeof applySavePayload === 'function') {
+    applySavePayload(latest);
+  } else {
+    startNewGameFromTitle();
+  }
+}
+
+function showCreditsOverlay() {
+  const ov = document.getElementById('play-credits-overlay');
+  if (!ov) return;
+  const t = document.getElementById('play-credits-title');
+  const b = document.getElementById('play-credits-body');
+  if (t) t.textContent = project.meta?.title || 'HappyMonkey';
+  if (b) b.textContent = (project.meta?.credits || '').trim() || 'Réalisé avec HappyMonkey Studio\nMoteur Point & Click Web / Tauri';
+  ov.classList.remove('hidden');
+}
+
+function hideCreditsOverlay() {
+  document.getElementById('play-credits-overlay')?.classList.add('hidden');
+}
+
 function renderPlayDebug() {
   if (!playState) return;
   const sc = project.scenes.find(s => s.id === playState.sceneId);
@@ -285,7 +372,20 @@ function renderPlayDebug() {
     const duck = ms.ducking ? ' · 🎙 duck' : '';
     audEl.textContent = `♪ ${ms.enabled ? ms.label : 'OFF'}${tag ? ` (${tag})` : ''}${duck}`;
   }
-  document.getElementById('play-debug-flags').innerHTML = Object.entries(playState.flags).map(([k, v]) => `
-    <span class="px-2 py-0.5 rounded font-mono border ${v ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'}">${escHtml(k)}: ${v ? 'VRAI' : 'FAUX'}</span>
-  `).join('');
+  const flagEntries = Object.entries(playState.flags);
+  document.getElementById('play-debug-flags').innerHTML = flagEntries.length
+    ? flagEntries.map(([k, v]) => `
+        <button type="button" onclick="toggleLiveDebugFlag('${escHtml(k)}')" class="px-2 py-0.5 rounded font-mono border cursor-pointer hover:opacity-80 ${v ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'}">${escHtml(k)}: ${v ? 'VRAI' : 'FAUX'}</button>
+      `).join('')
+    : '<span class="text-[var(--muted-foreground)] font-mono">Aucune variable</span>';
+
+  const invEl = document.getElementById('play-debug-inventory');
+  if (invEl) {
+    invEl.innerHTML = (project.items || []).length
+      ? project.items.map(it => {
+          const owned = playState.inventory.includes(it.id);
+          return `<button type="button" onclick="toggleLiveDebugItem('${escHtml(it.id)}')" class="px-2 py-0.5 rounded font-mono border cursor-pointer hover:opacity-80 ${owned ? 'bg-amber-500/20 border-amber-500/60 text-amber-300' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'}">${owned ? '✓' : '+'} ${escHtml(it.name)}</button>`;
+        }).join('')
+      : '<span class="text-[var(--muted-foreground)] font-mono">Aucun objet dans le projet</span>';
+  }
 }

@@ -316,6 +316,37 @@ function playLoop() {
     }
   }
 
+  if (typeof playDebugOpts !== 'undefined' && sc) {
+    if (playDebugOpts.showWalkbox && Array.isArray(sc.walkbox) && sc.walkbox.length >= 3) {
+      ctx.save();
+      ctx.strokeStyle = '#34d399';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      sc.walkbox.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (playDebugOpts.showHotspots) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.font = '6px monospace';
+      (sc.hotspots || []).forEach(h => {
+        if (!isHotspotVisibleInPlay(h)) return;
+        ctx.strokeStyle = h.type === 'npc' ? '#60a5fa' : (h.type === 'exit' ? '#34d399' : '#fbbf24');
+        ctx.strokeRect(h.x + 0.5, h.y + 0.5, h.w - 1, h.h - 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(h.x, Math.max(0, h.y - 8), Math.min(72, (h.name || h.id).length * 4 + 4), 8);
+        ctx.fillStyle = '#fff';
+        ctx.fillText((h.name || h.id).slice(0, 16), h.x + 2, Math.max(6, h.y - 2));
+      });
+      ctx.restore();
+    }
+  }
+
   if (playState.speech) {
     drawSpeechText(ctx, playState.speech, artStyle);
   }

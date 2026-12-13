@@ -463,3 +463,36 @@ initGame();loop();
   a.click();
   showToast(`Jeu autonome « ${slug}.html » exporté !`);
 }
+
+function exportTauriPackageConfig() {
+  const slug = (project.meta.title || 'mon_jeu_point_and_click').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'happymonkey-game';
+  const conf = {
+    $schema: 'https://schema.tauri.app/config/2',
+    productName: project.meta.title || 'HappyMonkey Game',
+    version: '1.0.0',
+    identifier: `com.happymonkey.${slug.replace(/[^a-z0-9]/g, '') || 'game'}`,
+    build: {
+      frontendDist: './dist'
+    },
+    app: {
+      windows: [{
+        title: project.meta.title || 'HappyMonkey Game',
+        width: 1280,
+        height: 740,
+        resizable: true,
+        fullscreen: false
+      }],
+      security: { csp: null }
+    },
+    bundle: {
+      active: true,
+      targets: 'all'
+    }
+  };
+  const blob = new Blob([JSON.stringify(conf, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tauri.conf.json';
+  a.click();
+  showToast('📦 Configuration « tauri.conf.json » exportée !');
+}

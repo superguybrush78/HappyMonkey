@@ -53,6 +53,9 @@
       <button id="btn-export-html" type="button" onclick="exportStandaloneHtml()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity" title="Télécharger un fichier HTML jouable autonome">
         ⬇ Exporter Jeu (.html)
       </button>
+      <button id="btn-export-tauri" type="button" onclick="exportTauriPackageConfig()" class="px-2 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90 transition-opacity" title="Télécharger la configuration tauri.conf.json pour packager en application bureau">
+        📦 Tauri
+      </button>
       <button id="btn-theme-toggle" type="button" onclick="toggleStandaloneTheme()" class="px-2 py-1.5 rounded-md text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90" title="Basculer Papier Clair / Studio Sombre">🌓</button>
     </div>
   </header>
@@ -467,6 +470,20 @@
                 <span class="text-[var(--muted-foreground)]">Sous-titre / Introduction</span>
                 <input id="set-intro" type="text" oninput="updateGameMeta('introLine', this.value)" class="px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]" />
               </label>
+              <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="set-title-screen-enabled" type="checkbox" onchange="updateGameMeta('titleScreenEnabled', this.checked)" class="accent-[var(--primary)]" />
+                  <span class="font-semibold">Afficher l'écran Titre au lancement</span>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Accroche écran Titre</span>
+                  <input id="set-subtitle" type="text" placeholder="Une aventure Point & Click..." oninput="updateGameMeta('subtitle', this.value)" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Crédits du jeu</span>
+                  <textarea id="set-credits" rows="2" placeholder="Réalisé avec HappyMonkey&#10;Scénario &amp; Graphismes : ..." oninput="updateGameMeta('credits', this.value)" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] resize-y"></textarea>
+                </label>
+              </div>
               <div class="grid grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1">
                   <span class="text-[var(--muted-foreground)]">Nom du héros</span>
@@ -888,6 +905,8 @@
       <div class="w-full max-w-4xl bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 flex-wrap">
           <button type="button" onclick="restartPlaytest()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90">↺ Recommencer</button>
+          <button id="btn-play-title" type="button" onclick="showTitleOverlay()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Afficher l'écran Titre">📺 Titre</button>
+          <button id="btn-play-saves" type="button" onclick="openSavesModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Sauvegarder ou charger une partie">💾 Sauvegardes</button>
           <select id="play-scene-jump" onchange="playJumpToScene(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" title="Téléporter vers une scène"></select>
           <select id="play-art-style-quick" onchange="setArtStyle(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer le moteur graphique en direct">
             <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
@@ -1105,10 +1124,37 @@
             <div class="text-xs uppercase tracking-widest text-amber-400 font-mono mb-1">★ Fin de l'aventure ★</div>
             <h2 id="play-victory-title" class="text-xl sm:text-2xl font-bold text-amber-300 mb-2 font-mono">Félicitations !</h2>
             <p id="play-victory-text" class="text-xs sm:text-sm max-w-md text-slate-200 mb-4"></p>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap justify-center gap-2">
               <button type="button" onclick="restartPlaytest()" class="px-4 py-2 rounded bg-amber-500 text-black font-bold text-xs hover:bg-amber-400">Rejouer</button>
+              <button type="button" onclick="showCreditsOverlay()" class="px-4 py-2 rounded bg-slate-800 text-amber-200 border border-amber-500/40 font-semibold text-xs hover:bg-slate-700">📜 Crédits</button>
               <button type="button" onclick="setAppMode('editor')" class="px-4 py-2 rounded bg-slate-800 text-slate-100 border border-slate-600 font-semibold text-xs hover:bg-slate-700">Retour à l'éditeur</button>
             </div>
+          </div>
+
+          <!-- TITLE SCREEN OVERLAY -->
+          <div id="play-title-overlay" class="hidden absolute inset-0 z-35 bg-[#090812]/95 flex flex-col items-center justify-center p-4 sm:p-6 text-center text-amber-100">
+            <div class="text-[11px] uppercase tracking-[0.22em] text-amber-400/85 font-mono mb-1">Aventure Point &amp; Click</div>
+            <h2 id="play-title-heading" class="text-2xl sm:text-3xl font-bold text-amber-300 font-mono mb-1">Mon Jeu</h2>
+            <p id="play-title-subtitle" class="text-xs sm:text-sm text-slate-300 max-w-md mb-4"></p>
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+              <button id="btn-title-new" type="button" onclick="startNewGameFromTitle()" class="px-4 py-2 rounded bg-amber-500 text-black font-bold text-xs hover:bg-amber-400">▶ Nouvelle Partie</button>
+              <button id="btn-title-continue" type="button" onclick="continueFromTitle()" class="hidden px-4 py-2 rounded bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500">⏯ Continuer</button>
+              <button id="btn-title-load" type="button" onclick="openSavesModal()" class="px-3.5 py-2 rounded bg-slate-800 text-slate-100 border border-slate-600 font-semibold text-xs hover:bg-slate-700">💾 Charger</button>
+              <button id="btn-title-credits" type="button" onclick="showCreditsOverlay()" class="px-3.5 py-2 rounded bg-slate-800 text-amber-200 border border-slate-600 font-semibold text-xs hover:bg-slate-700">📜 Crédits</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono text-slate-300">
+              <button type="button" onclick="togglePlayMusic(); syncTitleScreenButtons();" id="btn-title-opt-music" class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">♪ Musique: ON</button>
+              <button type="button" onclick="togglePlaySfx(); syncTitleScreenButtons();" id="btn-title-opt-sfx" class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">🔊 SFX: ON</button>
+              <button type="button" onclick="togglePlayVoice(); syncTitleScreenButtons();" id="btn-title-opt-voice" class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">🎙 Voix: ON</button>
+            </div>
+          </div>
+
+          <!-- CREDITS OVERLAY -->
+          <div id="play-credits-overlay" class="hidden absolute inset-0 z-40 bg-[#07060f]/95 flex flex-col items-center justify-center p-5 text-center text-amber-100">
+            <div class="text-[11px] uppercase tracking-widest text-amber-400 font-mono mb-1">📜 Crédits</div>
+            <h3 id="play-credits-title" class="text-lg sm:text-xl font-bold text-amber-300 font-mono mb-2"></h3>
+            <pre id="play-credits-body" class="text-xs sm:text-sm text-slate-200 font-sans whitespace-pre-wrap max-w-md max-h-[55%] overflow-y-auto mb-4"></pre>
+            <button type="button" onclick="hideCreditsOverlay()" class="px-4 py-1.5 rounded bg-amber-500 text-black font-bold text-xs hover:bg-amber-400">← Retour</button>
           </div>
         </div>
 
@@ -1141,15 +1187,32 @@
       </div>
 
       <!-- LIVE DEBUG DRAWER -->
-      <div id="play-debug-drawer" class="hidden w-full max-w-4xl bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 text-xs space-y-2">
+      <div id="play-debug-drawer" class="hidden w-full max-w-4xl bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 text-xs space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-bold">Inspecteur d'état en direct</span>
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="font-bold">Inspecteur d'état en direct</span>
+            <label class="flex items-center gap-1 cursor-pointer text-[11px]">
+              <input id="chk-debug-walkbox" type="checkbox" onchange="togglePlayDebugOverlay('showWalkbox', this.checked)" class="accent-emerald-500" />
+              <span>Walkbox</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer text-[11px]">
+              <input id="chk-debug-hotspots" type="checkbox" onchange="togglePlayDebugOverlay('showHotspots', this.checked)" class="accent-amber-500" />
+              <span>Hotspots</span>
+            </label>
+          </div>
           <div class="flex items-center gap-3">
             <span id="play-debug-audio" class="font-mono text-[11px] text-[var(--muted-foreground)]"></span>
             <span id="play-debug-scene" class="font-mono text-[var(--muted-foreground)]"></span>
           </div>
         </div>
-        <div id="play-debug-flags" class="flex flex-wrap gap-1.5"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Variables (clic pour basculer)</div>
+          <div id="play-debug-flags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Inventaire en direct (clic pour ajouter/retirer)</div>
+          <div id="play-debug-inventory" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
     </div>
 
@@ -1361,6 +1424,26 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
 
+  <!-- PLAYER SAVES MODAL -->
+  <div id="play-saves-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeSavesModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
+        <div class="flex items-center gap-2">
+          <span class="text-base">💾</span>
+          <h3 class="text-sm font-bold">Sauvegardes de la partie</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs cursor-pointer hover:opacity-90">
+            📂 Importer .json
+            <input type="file" accept="application/json,.json" onchange="importSaveFromFile(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="closeSavesModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">✕ Fermer</button>
+        </div>
+      </div>
+      <div id="play-saves-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
   <script defer src="js/config/constants.js"></script>
   <script defer src="js/audio/sound-engine.js"></script>
   <script defer src="js/utils/geometry.js"></script>
@@ -1403,6 +1486,7 @@
   <script defer src="js/chargen/chargen-preview.js"></script>
   <script defer src="js/editor/sprite-anim-editor.js"></script>
   <script defer src="js/chargen/happyscenar-char-import.js"></script>
+  <script defer src="js/play/saves.js"></script>
   <script defer src="js/play/playtest-core.js"></script>
   <script defer src="js/play/mi3-coin-chest.js"></script>
   <script defer src="js/play/verbs-inventory.js"></script>

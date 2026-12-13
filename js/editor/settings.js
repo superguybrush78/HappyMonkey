@@ -6,6 +6,12 @@
 function renderSettingsTab() {
   document.getElementById('set-title').value = project.meta.title || '';
   document.getElementById('set-intro').value = project.meta.introLine || '';
+  const tsChk = document.getElementById('set-title-screen-enabled');
+  if (tsChk) tsChk.checked = !!project.meta.titleScreenEnabled;
+  const subInp = document.getElementById('set-subtitle');
+  if (subInp) subInp.value = project.meta.subtitle || '';
+  const credInp = document.getElementById('set-credits');
+  if (credInp) credInp.value = project.meta.credits || '';
   const uiSel = document.getElementById('set-ui-style');
   if (uiSel) uiSel.value = project.meta.uiStyle || 'mi3';
   syncArtStyleSelectors();
