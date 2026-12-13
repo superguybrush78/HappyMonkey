@@ -6,6 +6,7 @@
 let spriteAnimUi = {
   subTab: 'appearance', // 'appearance' | 'sprites'
   activeCycle: 'walk_right',
+  promptLayout: 'walk_4dir', // 'walk_4dir' (4x4) | 'full_sheet' (4x6) | 'active_cycle' (Nx1)
   playing: true,
   previewRaf: null,
   sheetDataUrl: null,
@@ -33,6 +34,90 @@ function getSpriteAnimTargetLabel() {
   if (charGen.mode === 'hero') return `🦸 Héros (${project.hero?.name || 'Héros'})`;
   if (charGen.mode === 'npc') return `🧑 PNJ (${charGen.meta?.name || 'PNJ'})`;
   return `✨ Nouveau personnage (${charGen.meta?.name || 'Brouillon'})`;
+}
+
+function getActiveSaeSpritesheetPrompt() {
+  const lang = typeof getPromptLang === 'function' ? getPromptLang() : 'en';
+  const isFr = lang === 'fr';
+  const imported = (typeof charGen !== 'undefined' && charGen.meta?.imagePrompt || '').trim();
+  const baseDesc = imported || (typeof describeCharConfigForPrompt === 'function'
+    ? describeCharConfigForPrompt(charGen?.config, charGen?.meta, lang)
+    : (charGen?.meta?.name || 'Character'));
+  const cfg = charGen?.config || {};
+  const paletteNote = !imported && cfg.primaryColor
+    ? (isFr
+      ? ` Palette de couleurs fidèle : tenue ${cfg.primaryColor}, chemise/accent ${cfg.secondaryColor || '#f2efe9'}, pantalon ${cfg.pantsColor || '#2a223b'}, cheveux ${cfg.hairColor || '#f2c94c'}.`
+      : ` Consistent color palette: main outfit ${cfg.primaryColor}, shirt/accent ${cfg.secondaryColor || '#f2efe9'}, trousers ${cfg.pantsColor || '#2a223b'}, hair ${cfg.hairColor || '#f2c94c'}.`)
+    : '';
+  const fullDesc = `${baseDesc.replace(/\.+$/, '')}.${paletteNote}`;
+  const layout = spriteAnimUi.promptLayout || 'walk_4dir';
+  const kind = layout === 'full_sheet'
+    ? 'char_spritesheet_full'
+    : (layout === 'active_cycle' ? 'char_spritesheet_cycle' : 'char_spritesheet_4dir');
+  return typeof buildAdaptedPointClickPrompt === 'function'
+    ? buildAdaptedPointClickPrompt(kind, fullDesc, charGen?.meta?.name || 'Character', {
+      lang,
+      cycleId: spriteAnimUi.activeCycle || 'walk_right',
+      cols: spriteAnimUi.sheetCols || 4
+    })
+    : fullDesc;
+}
+
+function updateSaeSpritesheetPromptPreview() {
+  const layout = spriteAnimUi.promptLayout || 'walk_4dir';
+  document.querySelectorAll('[data-sae-prompt-layout]').forEach(btn => {
+    const active = btn.dataset.saePromptLayout === layout;
+    btn.className = active
+      ? 'px-2 py-1 rounded text-[11px] font-semibold border bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+      : 'px-2 py-1 rounded text-[11px] font-medium border bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]';
+  });
+  const badge = document.getElementById('sae-prompt-source-badge');
+  if (badge) {
+    const hasImported = !!(typeof charGen !== 'undefined' && charGen.meta?.imagePrompt && charGen.meta.imagePrompt.trim());
+    badge.textContent = hasImported
+      ? '✨ Prompt HappyScenar / personnalisé réutilisé'
+      : `⚙️ Généré depuis l'apparence de ${charGen?.meta?.name || 'ce personnage'}`;
+  }
+  const ta = document.getElementById('sae-spritesheet-prompt-preview');
+  if (ta) ta.value = getActiveSaeSpritesheetPrompt();
+}
+
+function saeSetPromptLayout(layout) {
+  if (!['walk_4dir', 'full_sheet', 'active_cycle'].includes(layout)) layout = 'walk_4dir';
+  spriteAnimUi.promptLayout = layout;
+  updateSaeSpritesheetPromptPreview();
+}
+
+function saeSyncGridToPromptLayout() {
+  const layout = spriteAnimUi.promptLayout || 'walk_4dir';
+  if (layout === 'full_sheet') {
+    spriteAnimUi.sheetCols = 4;
+    spriteAnimUi.sheetRows = 6;
+    spriteAnimUi.sheetRowIdx = 0;
+  } else if (layout === 'active_cycle') {
+    spriteAnimUi.sheetCols = Math.max(2, spriteAnimUi.sheetCols || 4);
+    spriteAnimUi.sheetRows = 1;
+    spriteAnimUi.sheetRowIdx = 0;
+  } else {
+    spriteAnimUi.sheetCols = 4;
+    spriteAnimUi.sheetRows = 4;
+    spriteAnimUi.sheetRowIdx = 0;
+  }
+  renderSpriteAnimEditor();
+  showToast(`🧩 Grille du découpeur réglée sur ${spriteAnimUi.sheetCols}×${spriteAnimUi.sheetRows} !`);
+}
+
+function copySaeSpritesheetPrompt() {
+  const txt = getActiveSaeSpritesheetPrompt();
+  const ta = document.getElementById('sae-spritesheet-prompt-preview');
+  if (ta) ta.value = txt;
+  const langTag = typeof getPromptLang === 'function' ? getPromptLang().toUpperCase() : 'EN';
+  const labels = {
+    walk_4dir: 'Spritesheet 4×4 (Marche 4 directions)',
+    full_sheet: 'Spritesheet 4×6 complète',
+    active_cycle: `Bande cycle ${spriteAnimUi.activeCycle}`
+  };
+  copyTextWithFeedback(txt, `✨ Prompt ${labels[spriteAnimUi.promptLayout] || 'Spritesheet'} (${langTag}) copié !`);
 }
 
 function persistSpriteAnimChanges() {
@@ -118,6 +203,8 @@ function renderSpriteAnimEditor() {
        </div>`;
 
   const activeDef = SPRITE_CYCLE_DEFS.find(d => d.id === cycKey) || SPRITE_CYCLE_DEFS[0];
+  const curLang = typeof getPromptLang === 'function' ? getPromptLang() : 'en';
+  const curEng = typeof getPromptEngine === 'function' ? getPromptEngine() : 'nanobanana';
 
   panel.innerHTML = `
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
@@ -204,12 +291,49 @@ function renderSpriteAnimEditor() {
         </div>
       </div>
 
+      <!-- AI SPRITESHEET PROMPT GENERATOR (CURRENT CHARACTER) -->
+      <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 space-y-2" id="sae-spritesheet-prompt-card">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-[var(--foreground)]">✨ Prompt IA — Spritesheet complète</div>
+            <div id="sae-prompt-source-badge" class="text-[10px] text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select data-prompt-engine-select onchange="setPromptEngine(this.value)" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[11px] font-medium" title="Calibrer le prompt spritesheet pour ce moteur IA">
+              <option value="nanobanana" ${curEng === 'nanobanana' ? 'selected' : ''}>🍌 Nano Banana</option>
+              <option value="midjourney" ${curEng === 'midjourney' ? 'selected' : ''}>🎨 Midjourney v6.1</option>
+              <option value="flux" ${curEng === 'flux' ? 'selected' : ''}>⚡ Flux</option>
+            </select>
+            <button type="button" data-prompt-lang-toggle onclick="togglePromptLang()" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-[11px] font-semibold">
+              ${curLang === 'fr' ? '🇫🇷 FR → EN' : '🇬🇧 EN → FR'}
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-sae-prompt-layout="walk_4dir" onclick="saeSetPromptLayout('walk_4dir')" class="px-2 py-1 rounded text-[11px] border">🧩 4×4 Marche 4 dir</button>
+          <button type="button" data-sae-prompt-layout="full_sheet" onclick="saeSetPromptLayout('full_sheet')" class="px-2 py-1 rounded text-[11px] border">🎬 4×6 Complète</button>
+          <button type="button" data-sae-prompt-layout="active_cycle" onclick="saeSetPromptLayout('active_cycle')" class="px-2 py-1 rounded text-[11px] border">🎞 Bande cycle actif (${spriteAnimUi.sheetCols}×1)</button>
+        </div>
+
+        <textarea id="sae-spritesheet-prompt-preview" rows="3" readonly class="w-full px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px] leading-snug"></textarea>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="btn-copy-sae-prompt" onclick="copySaeSpritesheetPrompt()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            📋 Copier le prompt Spritesheet
+          </button>
+          <button type="button" onclick="saeSyncGridToPromptLayout()" class="px-2.5 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]" title="Régler automatiquement les colonnes/lignes du découpeur ci-dessous pour correspondre à ce format">
+            ⚙ Régler grille
+          </button>
+        </div>
+      </div>
+
       <!-- SPRITESHEET SLICER -->
       <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="font-bold text-[var(--foreground)]">🧩 Découpeur de Feuille de Sprites (Spritesheet)</div>
-            <div class="text-[11px] text-[var(--muted-foreground)]">Importez une grille PNG/WebP et découpez une ligne ou les 4 directions en un clic.</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Importez une grille PNG/WebP et découpez une ligne, 4 directions (4×4) ou la feuille complète (4×6).</div>
           </div>
           <label class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer hover:border-[var(--primary)]">
             📂 Charger spritesheet
@@ -240,15 +364,21 @@ function renderSpriteAnimEditor() {
             <button type="button" onclick="saeSliceRowToActiveCycle()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
               ✂ Découper ligne ${spriteAnimUi.sheetRowIdx} → ${escHtml(activeDef.label.split(' ')[0])}
             </button>
-            <button type="button" onclick="saeAutoSlice4Directions()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90" title="Découpe les 4 premières lignes en Bas / Gauche / Droite / Haut (standard RPG Maker / LPC)">
-              ✂ Auto-découper 4 directions
+            <button type="button" onclick="saeAutoSlice4Directions()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90" title="Découpe les 4 premières lignes en Bas / Gauche / Droite / Haut (standard 4×4)">
+              ✂ Auto 4 dir (4×4)
             </button>
+            ${spriteAnimUi.sheetRows >= 6 ? `
+              <button type="button" onclick="saeAutoSliceFullSheet()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[#10b981] hover:opacity-90" title="Découpe les 6 lignes : Attente, Bas, Gauche, Droite, Haut, Parole+Action">
+                ✂ Auto-découper feuille complète (4×6 : Attente + 4 dir + Parole/Action)
+              </button>
+            ` : ''}
           </div>
         ` : ''}
       </div>
     </div>
   `;
 
+  updateSaeSpritesheetPromptPreview();
   drawSaeSpritesheetGrid();
   drawSaePreviewFrame();
 }
@@ -468,6 +598,34 @@ function saeAutoSlice4Directions() {
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
   showToast(`✂ ${total} frames découpées automatiquement sur 4 directions !`);
+}
+
+function saeAutoSliceFullSheet() {
+  if (!spriteAnimUi.sheetImg) return;
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const rowsMap = ['idle', 'walk_down', 'walk_left', 'walk_right', 'walk_up'];
+  let total = 0;
+  rowsMap.forEach((cycId, rIdx) => {
+    if (rIdx >= spriteAnimUi.sheetRows) return;
+    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols);
+    if (frames.length) {
+      sa.cycles[cycId].frames = frames;
+      total += frames.length;
+    }
+  });
+  if (spriteAnimUi.sheetRows >= 6) {
+    const row6 = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, 5, spriteAnimUi.sheetCols);
+    if (row6.length >= 2) {
+      const half = Math.ceil(row6.length / 2);
+      sa.cycles.talk.frames = row6.slice(0, half);
+      sa.cycles.action.frames = row6.slice(half);
+      total += row6.length;
+    }
+  }
+  sa.enabled = true;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(`✂ ${total} frames découpées (feuille complète 4×6 : Attente + 4 dir + Parole/Action) !`);
 }
 
 /**

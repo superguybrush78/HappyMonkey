@@ -568,6 +568,9 @@ function updateCharGenPromptPreview() {
   if (preview && typeof buildAdaptedPointClickPrompt === 'function') {
     preview.value = getActiveCharGenPrompt();
   }
+  if (typeof updateSaeSpritesheetPromptPreview === 'function') {
+    updateSaeSpritesheetPromptPreview();
+  }
 }
 
 function copyCharGenPrompt() {

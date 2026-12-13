@@ -98,6 +98,7 @@ function syncPromptControlBars() {
     if (sel.value !== engine) sel.value = engine;
   });
   if (typeof updateCharGenPromptPreview === 'function') updateCharGenPromptPreview();
+  if (typeof updateSaeSpritesheetPromptPreview === 'function') updateSaeSpritesheetPromptPreview();
   if (typeof refreshItemPromptPreviews === 'function') refreshItemPromptPreviews();
 }
 
@@ -137,6 +138,9 @@ function applyPromptEngineCalibration(body, engine, kind, lang) {
       char_portrait: '1:1',
       char_fullbody: '2:3',
       char_video_inset: '4:3',
+      char_spritesheet_4dir: '1:1',
+      char_spritesheet_full: '2:3',
+      char_spritesheet_cycle: '16:9',
       item_icon: '1:1'
     };
     const noMap = {
@@ -146,6 +150,9 @@ function applyPromptEngineCalibration(body, engine, kind, lang) {
       char_portrait: 'text, watermark, UI, frame, cropped head',
       char_fullbody: 'text, watermark, cropped feet, cluttered background',
       char_video_inset: 'text, watermark, UI',
+      char_spritesheet_4dir: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
+      char_spritesheet_full: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
+      char_spritesheet_cycle: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
       item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
     };
     const ar = arMap[kind] || '1:1';
@@ -211,6 +218,39 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
     body = isFr
       ? `${base}. Sprite de personnage en pied pour jeu d'aventure Point & Click, ${styleTag}, vue de trois-quarts, visible de la tête aux pieds avec chaussures, isolé sur fond uni neutre pour détourage facile, silhouette nette, SANS texte.`
       : `${base}. Full-body standing character sprite for a point-and-click adventure game, ${styleTag}, 3/4 side view, head-to-toe visible with boots, isolated on clean solid neutral background for easy cutout, crisp silhouette, NO text.`;
+  } else if (kind === 'char_spritesheet_4dir') {
+    body = isFr
+      ? `${base}. Feuille de sprites (spritesheet) d'animation de jeu Point & Click en grille orthographique stricte de 4 colonnes × 4 lignes (16 poses en pied régulièrement espacées, format carré 1:1) : Ligne 1 = cycle de marche 4 temps vers le BAS (face caméra) ; Ligne 2 = cycle de marche 4 temps vers la GAUCHE (profil gauche) ; Ligne 3 = cycle de marche 4 temps vers la DROITE (profil droit) ; Ligne 4 = cycle de marche 4 temps vers le HAUT (vue de dos). Personnage rigoureusement identique sur les 16 cases (même taille, même ligne de sol aux pieds, mêmes couleurs et vêtements), ${styleTag}, isolé sur fond uni plat neutre sans décor pour détourage transparent, SANS traits de grille visibles, SANS bordure, SANS texte ni numéro.`
+      : `${base}. Game animation character sprite sheet arranged in a strict 4 columns × 4 rows orthographic grid (16 evenly spaced full-body frames, 1:1 square layout): Row 1 = 4-frame walk cycle facing DOWN (front view); Row 2 = 4-frame walk cycle facing LEFT (left side profile); Row 3 = 4-frame walk cycle facing RIGHT (right side profile); Row 4 = 4-frame walk cycle facing UP (back view). Strictly identical character height, centered feet baseline, exact same outfit and colors across all 16 frames, ${styleTag}, isolated on clean uniform solid flat background ready for transparent cutout, NO drawn grid lines, NO borders, NO text, NO labels or numbers.`;
+  } else if (kind === 'char_spritesheet_full') {
+    body = isFr
+      ? `${base}. Feuille de sprites (spritesheet) complète de personnage pour jeu Point & Click en grille orthographique stricte de 4 colonnes × 6 lignes (24 poses en pied régulièrement espacées, format 2:3) : Ligne 1 = Attente/Idle (4 frames respiration subtile et clignement) ; Ligne 2 = Marche vers le BAS (4 frames face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames dos) ; Ligne 6 = Parole expressive (2 frames bouche/gestes) puis Action prendre/utiliser (2 frames bras tendu). Personnage strictement cohérent sur les 24 cases (mêmes proportions, même alignement des pieds, mêmes vêtements), ${styleTag}, isolé sur fond uni plat sans décor pour détourage facile, SANS traits de grille, SANS cadre, SANS texte ni numéro.`
+      : `${base}. Complete point-and-click character animation sprite sheet arranged in a strict 4 columns × 6 rows orthographic grid (24 evenly spaced full-body frames, 2:3 layout): Row 1 = Idle breathing/blinking (4 frames); Row 2 = Walk cycle facing DOWN (4 frames front view); Row 3 = Walk cycle facing LEFT (4 frames left profile); Row 4 = Walk cycle facing RIGHT (4 frames right profile); Row 5 = Walk cycle facing UP (4 frames back view); Row 6 = Talking gestures (2 expressive frames) followed by Action reach/pickup pose (2 frames). Strictly consistent character height, foot baseline alignment, identical outfit and palette across all 24 frames, ${styleTag}, isolated on clean uniform flat background for transparent cutout, NO drawn grid lines, NO borders, NO text or numbers.`;
+  } else if (kind === 'char_spritesheet_cycle') {
+    const cols = Math.max(2, Math.min(12, parseInt(cfg.cols, 10) || 4));
+    const cycId = cfg.cycleId || 'walk_right';
+    const cycDescFr = {
+      idle: 'cycle d\'attente (Idle) : posture debout de face/3/4, respiration subtile, léger mouvement des mains et clignement des yeux',
+      walk_right: 'cycle de marche vers la DROITE (profil droit) : contact pied avant, passage, contact pied opposé, passage',
+      walk_left: 'cycle de marche vers la GAUCHE (profil gauche) : contact pied avant, passage, contact pied opposé, passage',
+      walk_up: 'cycle de marche vers le HAUT (vue de dos) : balancement naturel des bras et des jambes de dos',
+      walk_down: 'cycle de marche vers le BAS (vue de face) : pas alternés vers la caméra',
+      talk: 'cycle de parole (Talk) : expressions faciales animées, bouche ouverte/fermée et gestes expressifs des mains',
+      action: 'cycle d\'action (Prendre / Utiliser) : penché ou bras tendu pour saisir/actionner un objet devant le personnage'
+    };
+    const cycDescEn = {
+      idle: 'Idle cycle: upright 3/4 standing pose with subtle breathing, gentle hand sway, and eye blink',
+      walk_right: 'Walk RIGHT cycle (right side profile): contact, passing, opposite contact, passing stride frames',
+      walk_left: 'Walk LEFT cycle (left side profile): contact, passing, opposite contact, passing stride frames',
+      walk_up: 'Walk UP cycle (back view): natural alternating footsteps and arm swing walking away',
+      walk_down: 'Walk DOWN cycle (front view): natural alternating footsteps walking toward camera',
+      talk: 'Talking cycle: expressive mouth open/closed shapes with subtle hand gestures',
+      action: 'Action cycle (Pick up / Use): reaching forward with hand to grab or activate an object'
+    };
+    const desc = (isFr ? cycDescFr[cycId] : cycDescEn[cycId]) || (isFr ? cycDescFr.walk_right : cycDescEn.walk_right);
+    body = isFr
+      ? `${base}. Bande horizontale de spritesheet d'animation (${cols} colonnes × 1 ligne, ${cols} poses en pied régulièrement espacées côte à côte) pour jeu Point & Click — ${desc}. Personnage strictement identique sur les ${cols} cases (même taille, pieds alignés sur la même ligne de sol, tenue et couleurs constantes), ${styleTag}, isolé sur fond uni plat sans décor pour détourage transparent, SANS traits de grille, SANS texte ni numéro.`
+      : `${base}. Horizontal game animation sprite strip (${cols} columns × 1 row, ${cols} evenly spaced full-body frames side by side) for a point-and-click adventure game — ${desc}. Strictly identical character height, centered foot baseline, exact same outfit and colors across all ${cols} frames, ${styleTag}, isolated on clean uniform flat background ready for transparent cutout, NO drawn grid lines, NO borders, NO text or numbers.`;
   } else if (kind === 'char_video_inset') {
     body = isFr
       ? `${base}. Boucle vidéo portrait parlant (4 à 6 secondes) pour encart de dialogue Point & Click (format 4:3), ${styleTag}, clignements d'yeux subtils, mouvements de lèvres et légers hochements de tête expressifs, éclairage studio en contre-jour, sans texte.`
