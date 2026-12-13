@@ -82,7 +82,10 @@ function buildHappyMonkeyCharFromHs(ch, idx) {
     ? lines[0].slice(0, 150)
     : (ch.want ? ch.want.slice(0, 145) : `Bonjour, je suis ${ch.name}.`);
   const lookText = `${ch.name}${ch.archetype ? ' (' + ch.archetype + ')' : ''}. ${(ch.appearance || ch.psychProfile || '').slice(0, 130)}`;
-  const validImg = (typeof ch.image === 'string' && (ch.image.startsWith('data:') || ch.image.startsWith('http'))) ? ch.image : '';
+  const validImg = (typeof isValidMediaRef === 'function')
+    ? (isValidMediaRef(ch.image) ? ch.image : '')
+    : ((typeof ch.image === 'string' && (ch.image.startsWith('data:') || ch.image.startsWith('http'))) ? ch.image : '');
+  const voiceFields = (typeof extractHappyVoiceFields === 'function') ? extractHappyVoiceFields(ch) : {};
   return {
     name: ch.name || `Personnage ${idx + 1}`,
     archetype: ch.archetype || ch.role || 'Allié',
@@ -96,6 +99,7 @@ function buildHappyMonkeyCharFromHs(ch, idx) {
     videoPrompt: ch.videoPrompt || '',
     videoUrl: ch.videoUrl || '',
     portraitUrl: validImg,
+    voiceFields,
     config: cfg,
     hasSpStudio: !!(ch.spStudioConfig && typeof ch.spStudioConfig === 'object')
   };
@@ -173,6 +177,7 @@ function importHsCharAsHero(idx) {
     videoPrompt: built.videoPrompt || project.hero?.videoPrompt || '',
     videoUrl: built.videoUrl || project.hero?.videoUrl || '',
     portraitUrl: built.portraitUrl || project.hero?.portraitUrl || '',
+    ...(built.voiceFields || {}),
     happyCharId: ch.id || project.hero?.happyCharId || null,
     charConfig: JSON.parse(JSON.stringify(built.config))
   };
@@ -212,6 +217,7 @@ function importHsCharAsNpc(idx, silent) {
     videoUrl: built.videoUrl || '',
     imagePrompt: built.imagePrompt || '',
     videoPrompt: built.videoPrompt || '',
+    ...(built.voiceFields || {}),
     startNodeId: 'n_root',
     nodes: [{ id: 'n_root', npcText: built.greeting, choices }]
   });
@@ -232,6 +238,7 @@ function importHsCharAsNpc(idx, silent) {
     videoUrl: built.videoUrl || '',
     imagePrompt: built.imagePrompt || '',
     videoPrompt: built.videoPrompt || '',
+    ...(built.voiceFields || {}),
     dialogueId: dlgId,
     happyCharId: ch.id || null,
     happyArchetype: built.archetype,

@@ -50,8 +50,13 @@ function convertHappyScenarToHappyMonkey(hs) {
   }];
   const beatByLocId = {};
   allBeats.forEach(b => {
-    if (b.locationId != null && !beatByLocId[b.locationId] && (b.imagePrompt || b.videoPrompt)) {
+    if (b.locationId != null && !beatByLocId[b.locationId]) {
       beatByLocId[b.locationId] = b;
+    } else if (b.locationId != null && beatByLocId[b.locationId]) {
+      const prev = beatByLocId[b.locationId];
+      if (!prev.imagePrompt && b.imagePrompt) prev.imagePrompt = b.imagePrompt;
+      if (!prev.videoPrompt && b.videoPrompt) prev.videoPrompt = b.videoPrompt;
+      if (!prev.videoUrl && b.videoUrl) prev.videoUrl = b.videoUrl;
     }
   });
   const locIdToSceneId = {};
@@ -60,6 +65,7 @@ function convertHappyScenarToHappyMonkey(hs) {
     locIdToSceneId[loc.id] = sid;
     const bg = pickBgForHappyLocation(loc, hs.genre);
     const linkedBeat = beatByLocId[loc.id] || allBeats[idx] || null;
+    const effVideoUrl = loc.videoUrl || loc.cutsceneUrl || linkedBeat?.videoUrl || '';
     return {
       id: sid,
       name: loc.name || `Lieu ${idx + 1}`,
@@ -67,12 +73,16 @@ function convertHappyScenarToHappyMonkey(hs) {
       bgDataUrl: bg.bgDataUrl,
       happyLightMood: bg.lightMood || 'desert',
       happyLocId: loc.id,
+      happyStep: linkedBeat && linkedBeat._step != null ? Number(linkedBeat._step) : null,
+      happySceneId: linkedBeat?.id ?? null,
       happyDescription: loc.description || '',
+      styleLock: loc.styleLock || '',
       imagePrompt: loc.imagePrompt || linkedBeat?.imagePrompt || '',
       videoPrompt: loc.videoPrompt || linkedBeat?.videoPrompt || '',
       sceneImagePrompt: linkedBeat?.imagePrompt || '',
       sceneVideoPrompt: linkedBeat?.videoPrompt || '',
-      introCutsceneUrl: (loc.videoUrl || loc.cutsceneUrl || ''),
+      introCutsceneUrl: effVideoUrl,
+      videoUrl: effVideoUrl,
       spawn: { x: 86, y: 126 },
       walkScale: { min: 0.72, max: 1.15 },
       walkbox: [{ x: 18, y: 102 }, { x: 302, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
@@ -119,7 +129,7 @@ function convertHappyScenarToHappyMonkey(hs) {
     const iid = 'item_hs_' + (it.id || (idx + 1));
     const icon = pickIconForHappyItem(it);
     const startOwned = it.ownerCharId === heroChar.id;
-    const customIcon = (typeof it.image === 'string' && (it.image.startsWith('data:') || it.image.startsWith('http'))) ? it.image : '';
+    const customIcon = isValidMediaRef(it.image) ? it.image : '';
     const desc = it.description || it.significance || `Objet clé : ${it.name}.`;
     if (!startOwned) {
       const targetSc = scenes.find(s => s.id === locIdToSceneId[it.originLocId]) || scenes[idx % scenes.length];
@@ -157,6 +167,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       startOwned,
       happyItemId: it.id,
       happyCategory: it.category || '',
+      styleLock: it.styleLock || '',
       imagePrompt: it.imagePrompt || '',
       videoPrompt: it.videoPrompt || ''
     };
@@ -259,7 +270,8 @@ function convertHappyScenarToHappyMonkey(hs) {
       condFlag: '', condItem: '', setFlag: '', giveItem: ''
     });
 
-    const charImgUrl = (ch.image && (ch.image.startsWith('data:') || ch.image.startsWith('http'))) ? ch.image : '';
+    const charImgUrl = isValidMediaRef(ch.image) ? ch.image : '';
+    const npcVoice = extractHappyVoiceFields(ch);
     dialogues.push({
       id: dlgId,
       name: ch.name || `PNJ ${idx + 1}`,
@@ -269,6 +281,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       videoUrl: ch.videoUrl || '',
       imagePrompt: ch.imagePrompt || '',
       videoPrompt: ch.videoPrompt || '',
+      ...npcVoice,
       startNodeId: 'n_root',
       nodes: [{ id: 'n_root', npcText: greeting, choices }]
     });
@@ -304,6 +317,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       videoUrl: ch.videoUrl || '',
       imagePrompt: ch.imagePrompt || '',
       videoPrompt: ch.videoPrompt || '',
+      ...npcVoice,
       dialogueId: dlgId,
       happyCharId: ch.id,
       happyArchetype: ch.archetype || '',
@@ -316,7 +330,11 @@ function convertHappyScenarToHappyMonkey(hs) {
   });
 
   const heroGenCfg = generateCharConfigFromHappyChar(heroChar, hs.genre, 0);
-  const heroImgUrl = (heroChar.image && (heroChar.image.startsWith('data:') || heroChar.image.startsWith('http'))) ? heroChar.image : '';
+  const heroImgUrl = isValidMediaRef(heroChar.image) ? heroChar.image : '';
+  const heroVoice = extractHappyVoiceFields(heroChar);
+  const preservedHsScenes = (hs.scenes && typeof hs.scenes === 'object' && !Array.isArray(hs.scenes))
+    ? JSON.parse(JSON.stringify(hs.scenes))
+    : null;
   return {
     meta: {
       title: hs.title || 'Scénario HappyScenar',
@@ -335,6 +353,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       videoUrl: heroChar.videoUrl || '',
       imagePrompt: heroChar.imagePrompt || '',
       videoPrompt: heroChar.videoPrompt || '',
+      ...heroVoice,
       happyCharId: heroChar.id || null,
       charConfig: heroGenCfg
     },
@@ -352,7 +371,8 @@ function convertHappyScenarToHappyMonkey(hs) {
       stepAnswers: hs.stepAnswers || {},
       freeDraft: hs.freeDraft || '',
       moodboard: hs.moodboard || [],
-      canonFacts: facts
+      canonFacts: facts,
+      scenes: preservedHsScenes
     }
   };
 }

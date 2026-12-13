@@ -3,6 +3,48 @@
  * Fichier : js/bridge/export-happyscenar.js
  */
 
+function collectScenePlaytestDialogue(sc, proj) {
+  const heroUpper = (proj.hero?.name || 'HÉROS').toUpperCase();
+  const blocks = [];
+  const seen = new Set();
+  const pushLine = (speaker, text) => {
+    const cleanText = String(text || '').trim();
+    const cleanSpk = String(speaker || '').trim();
+    if (!cleanSpk || !cleanText) return;
+    const block = `${cleanSpk.toUpperCase()}\n${cleanText}`;
+    const key = block.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!seen.has(key)) {
+      seen.add(key);
+      blocks.push(block);
+    }
+  };
+  (sc.hotspots || []).forEach(h => {
+    if (h.type === 'npc') {
+      const dlg = (proj.dialogues || []).find(d => d.id === h.dialogueId);
+      if (dlg && Array.isArray(dlg.nodes)) {
+        const spk = dlg.speakerName || h.name;
+        dlg.nodes.forEach(n => {
+          if (n.npcText) pushLine(spk, n.npcText);
+          (n.choices || []).forEach(ch => {
+            if (ch.text) pushLine(heroUpper, ch.text);
+            if (ch.npcReply) pushLine(spk, ch.npcReply);
+          });
+        });
+      }
+    }
+    (h.interactions || []).forEach(r => {
+      (r.actions || []).forEach(a => {
+        if (a.type === 'say_hero' && a.text) {
+          pushLine(heroUpper, a.text);
+        } else if (a.type === 'say_npc' && a.text) {
+          pushLine(h.name, a.text);
+        }
+      });
+    });
+  });
+  return blocks.join('\n\n');
+}
+
 function convertHappyMonkeyToHappyScenar(proj) {
   const src = proj.happySource || {};
   const safeAvatar = (cfg, fallbackUrl) => {
@@ -10,8 +52,11 @@ function convertHappyMonkeyToHappyScenar(proj) {
     if (!cfg) return '';
     try { return renderCharacterToDataUrl(cfg) || ''; } catch (e) { return ''; }
   };
+  const mergeVoice = (a, b) => Object.assign({}, extractHappyVoiceFields(b), extractHappyVoiceFields(a));
+
   const heroResolved = resolveHeroCharCfg(proj.hero);
   const heroId = proj.hero?.happyCharId || 201;
+  const heroVoice = extractHappyVoiceFields(proj.hero);
   const characters = [{
     id: heroId,
     name: proj.hero?.name || 'Héros',
@@ -25,7 +70,8 @@ function convertHappyMonkeyToHappyScenar(proj) {
     image: safeAvatar(heroResolved, proj.hero?.portraitUrl || ''),
     imagePrompt: proj.hero?.imagePrompt || '',
     videoPrompt: proj.hero?.videoPrompt || '',
-    videoUrl: proj.hero?.videoUrl || ''
+    videoUrl: proj.hero?.videoUrl || '',
+    ...heroVoice
   }];
 
   const usedCharIds = new Set([heroId]);
@@ -52,6 +98,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
     (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
       const dlg = (proj.dialogues || []).find(d => d.id === npc.dialogueId);
       if (dlg) coveredDlgIds.add(dlg.id);
+      const mergedVoice = mergeVoice(npc, dlg);
       if (!npcMap.has(npc.name)) {
         const cid = allocCharId(npc.happyCharId);
         const sampleReply = dlg?.nodes?.[0]?.npcText || '';
@@ -71,7 +118,8 @@ function convertHappyMonkeyToHappyScenar(proj) {
           image: safeAvatar(npcResolved, dlg?.portraitUrl || npc.happyPortraitUrl || npc.spriteDataUrl || ''),
           imagePrompt: npc.imagePrompt || dlg?.imagePrompt || '',
           videoPrompt: npc.videoPrompt || dlg?.videoPrompt || '',
-          videoUrl: dlg?.videoUrl || npc.videoUrl || ''
+          videoUrl: dlg?.videoUrl || npc.videoUrl || '',
+          ...mergedVoice
         };
         characters.push(entry);
         charByName.set(npc.name, entry);
@@ -81,12 +129,13 @@ function convertHappyMonkeyToHappyScenar(proj) {
           if (!prev.imagePrompt && (npc.imagePrompt || dlg?.imagePrompt)) prev.imagePrompt = npc.imagePrompt || dlg?.imagePrompt || '';
           if (!prev.videoPrompt && (npc.videoPrompt || dlg?.videoPrompt)) prev.videoPrompt = npc.videoPrompt || dlg?.videoPrompt || '';
           if (!prev.videoUrl && (dlg?.videoUrl || npc.videoUrl)) prev.videoUrl = dlg?.videoUrl || npc.videoUrl || '';
+          Object.keys(mergedVoice).forEach(k => { if (!prev[k]) prev[k] = mergedVoice[k]; });
         }
       }
     });
   });
 
-  // Dialogue-only NPCs (not placed as a hotspot on any scene) — preserve their prompts too
+  // Dialogue-only NPCs (not placed as a hotspot on any scene) — preserve prompts & voiceSample too
   (proj.dialogues || []).forEach(dlg => {
     if (coveredDlgIds.has(dlg.id)) return;
     const dName = dlg.speakerName || dlg.name;
@@ -106,16 +155,31 @@ function convertHappyMonkeyToHappyScenar(proj) {
       image: dlg.portraitUrl || '',
       imagePrompt: dlg.imagePrompt || '',
       videoPrompt: dlg.videoPrompt || '',
-      videoUrl: dlg.videoUrl || ''
+      videoUrl: dlg.videoUrl || '',
+      ...extractHappyVoiceFields(dlg)
     });
   });
 
+  const usedLocIds = new Set();
+  (proj.scenes || []).forEach(sc => { if (sc.happyLocId != null) usedLocIds.add(sc.happyLocId); });
+  let nextLocId = 301;
+  const allocLocId = (preferred) => {
+    if (preferred != null) {
+      usedLocIds.add(preferred);
+      return preferred;
+    }
+    while (usedLocIds.has(nextLocId)) nextLocId++;
+    usedLocIds.add(nextLocId);
+    return nextLocId++;
+  };
+
   const sceneIdToLocId = {};
-  const locations = proj.scenes.map((sc, idx) => {
-    const lid = sc.happyLocId || (301 + idx);
+  const locations = (proj.scenes || []).map((sc, idx) => {
+    const lid = allocLocId(sc.happyLocId);
     sceneIdToLocId[sc.id] = lid;
     const propNames = (sc.hotspots || []).filter(h => h.type === 'object').map(h => h.name);
-    return {
+    const effVideoUrl = sc.introCutsceneUrl || sc.videoUrl || '';
+    const locObj = {
       id: lid,
       name: sc.name,
       prefix: sc.bgPreset === 'tavern' ? 'INT.' : 'EXT.',
@@ -127,10 +191,12 @@ function convertHappyMonkeyToHappyScenar(proj) {
       image: sc.bgDataUrl || '',
       imagePrompt: sc.imagePrompt || '',
       videoPrompt: sc.videoPrompt || '',
-      videoUrl: sc.introCutsceneUrl || '',
-      cutsceneUrl: sc.introCutsceneUrl || '',
+      videoUrl: effVideoUrl,
+      cutsceneUrl: effVideoUrl,
       s3dPreset: sc.bgPreset || 'dock'
     };
+    if (sc.styleLock) locObj.styleLock = sc.styleLock;
+    return locObj;
   });
 
   const itemOriginLoc = {};
@@ -146,19 +212,33 @@ function convertHappyMonkeyToHappyScenar(proj) {
     });
   });
 
-  const items = (proj.items || []).map((it, idx) => ({
-    id: it.happyItemId || (401 + idx),
-    name: it.name,
-    category: it.happyCategory || 'Objet d\'énigme',
-    status: 'Intact',
-    ownerCharId: it.startOwned ? heroId : null,
-    originLocId: itemOriginLoc[it.id] || locations[0]?.id || 301,
-    significance: it.description || '',
-    description: it.description || '',
-    image: it.customIcon || '',
-    imagePrompt: it.imagePrompt || '',
-    videoPrompt: it.videoPrompt || ''
-  }));
+  const usedItemIds = new Set();
+  (proj.items || []).forEach(it => { if (it.happyItemId != null) usedItemIds.add(it.happyItemId); });
+  let nextItemId = 401;
+  const allocItemId = (preferred) => {
+    if (preferred != null) { usedItemIds.add(preferred); return preferred; }
+    while (usedItemIds.has(nextItemId)) nextItemId++;
+    usedItemIds.add(nextItemId);
+    return nextItemId++;
+  };
+
+  const items = (proj.items || []).map((it) => {
+    const out = {
+      id: allocItemId(it.happyItemId),
+      name: it.name,
+      category: it.happyCategory || 'Objet d\'énigme',
+      status: 'Intact',
+      ownerCharId: it.startOwned ? heroId : null,
+      originLocId: itemOriginLoc[it.id] || locations[0]?.id || 301,
+      significance: it.description || '',
+      description: it.description || '',
+      image: it.customIcon || '',
+      imagePrompt: it.imagePrompt || '',
+      videoPrompt: it.videoPrompt || ''
+    };
+    if (it.styleLock) out.styleLock = it.styleLock;
+    return out;
+  });
 
   const srcFacts = Array.isArray(src.canonFacts) ? src.canonFacts : [];
   const coveredFlagKeys = new Set();
@@ -200,50 +280,80 @@ function convertHappyMonkeyToHappyScenar(proj) {
   const hsScenes = {};
   for (let step = 0; step <= 12; step++) hsScenes[String(step)] = [];
 
-  proj.scenes.forEach((sc, idx) => {
-    const stepNum = Math.min(12, Math.max(1, Math.round(((idx + 1) / Math.max(1, proj.scenes.length)) * 12)));
-    const charIds = [heroId];
-    const dlgLines = [];
+  const hasPreserved12Steps = src.scenes && typeof src.scenes === 'object' && !Array.isArray(src.scenes) &&
+    Object.values(src.scenes).some(arr => Array.isArray(arr) && arr.length > 0);
 
+  let nextBeatId = 601;
+  if (hasPreserved12Steps) {
+    // Preserve full 12-step structure from HappyScenar source, then enrich with HappyMonkey playtest changes
+    for (let step = 0; step <= 12; step++) {
+      const k = String(step);
+      if (Array.isArray(src.scenes[k])) {
+        hsScenes[k] = JSON.parse(JSON.stringify(src.scenes[k]));
+        hsScenes[k].forEach(b => {
+          if (b && Number(b.id) >= nextBeatId) nextBeatId = Number(b.id) + 1;
+        });
+      }
+    }
+  }
+
+  const allExistingBeats = [];
+  for (let step = 0; step <= 12; step++) {
+    hsScenes[String(step)].forEach(b => allExistingBeats.push(b));
+  }
+
+  (proj.scenes || []).forEach((sc, idx) => {
+    const lid = sceneIdToLocId[sc.id];
+    const charIds = [heroId];
     (sc.hotspots || []).forEach(h => {
       if (h.type === 'npc') {
         const cid = npcMap.get(h.name);
         if (cid && !charIds.includes(cid)) charIds.push(cid);
-        const dlg = (proj.dialogues || []).find(d => d.id === h.dialogueId);
-        if (dlg) {
-          dlg.nodes.forEach(n => {
-            if (n.npcText) dlgLines.push(`${(dlg.speakerName || h.name).toUpperCase()}\n${n.npcText}`);
-            (n.choices || []).slice(0, 3).forEach(ch => {
-              dlgLines.push(`${(proj.hero?.name || 'HÉROS').toUpperCase()}\n${ch.text}`);
-              if (ch.npcReply) dlgLines.push(`${(dlg.speakerName || h.name).toUpperCase()}\n${ch.npcReply}`);
-            });
-          });
-        }
       }
-      (h.interactions || []).forEach(r => {
-        (r.actions || []).forEach(a => {
-          if (a.type === 'say_hero' && a.text && dlgLines.length < 10) {
-            dlgLines.push(`${(proj.hero?.name || 'HÉROS').toUpperCase()}\n${a.text}`);
-          } else if (a.type === 'say_npc' && a.text && dlgLines.length < 10) {
-            dlgLines.push(`${h.name.toUpperCase()}\n${a.text}`);
-          }
-        });
-      });
     });
+    const playtestDlg = collectScenePlaytestDialogue(sc, proj);
+    const effVideoUrl = sc.introCutsceneUrl || sc.videoUrl || '';
 
-    hsScenes[String(stepNum)].push({
-      id: 601 + idx,
-      heading: `${sc.bgPreset === 'tavern' ? 'INT.' : 'EXT.'} ${sc.name.toUpperCase()} - NUIT`,
-      synopsis: `Exploration de ${sc.name} avec ${(sc.hotspots || []).map(h => h.name).join(', ') || 'le décor'}.`,
-      dialogue: dlgLines.join('\n\n'),
-      conflict: `Résoudre les interactions de ${sc.name}.`,
-      beatType: idx === 0 ? 'exposition' : (idx === proj.scenes.length - 1 ? 'climax' : 'progression'),
-      locationId: sceneIdToLocId[sc.id],
-      characterIds: charIds,
-      image: sc.bgDataUrl || '',
-      imagePrompt: sc.sceneImagePrompt || sc.imagePrompt || '',
-      videoPrompt: sc.sceneVideoPrompt || sc.videoPrompt || ''
-    });
+    const matchedBeat = hasPreserved12Steps
+      ? (allExistingBeats.find(b => sc.happySceneId != null && b.id === sc.happySceneId) ||
+         allExistingBeats.find(b => b.locationId === lid))
+      : null;
+
+    if (matchedBeat) {
+      if (playtestDlg) {
+        matchedBeat.dialogue = mergeDialogueBlocksText(matchedBeat.dialogue || '', playtestDlg);
+      }
+      if (!Array.isArray(matchedBeat.characterIds)) matchedBeat.characterIds = [];
+      charIds.forEach(cid => { if (!matchedBeat.characterIds.includes(cid)) matchedBeat.characterIds.push(cid); });
+      if (effVideoUrl) matchedBeat.videoUrl = effVideoUrl;
+      if (sc.bgDataUrl && !matchedBeat.image) matchedBeat.image = sc.bgDataUrl;
+      if (sc.sceneImagePrompt || sc.imagePrompt) {
+        matchedBeat.imagePrompt = sc.sceneImagePrompt || sc.imagePrompt || matchedBeat.imagePrompt || '';
+      }
+      if (sc.sceneVideoPrompt || sc.videoPrompt) {
+        matchedBeat.videoPrompt = sc.sceneVideoPrompt || sc.videoPrompt || matchedBeat.videoPrompt || '';
+      }
+    } else {
+      const stepNum = (sc.happyStep >= 1 && sc.happyStep <= 12)
+        ? sc.happyStep
+        : Math.min(12, Math.max(1, Math.round(((idx + 1) / Math.max(1, proj.scenes.length)) * 12)));
+      const newBeat = {
+        id: nextBeatId++,
+        heading: `${sc.bgPreset === 'tavern' ? 'INT.' : 'EXT.'} ${sc.name.toUpperCase()} - NUIT`,
+        synopsis: sc.happyDescription || `Exploration de ${sc.name} avec ${(sc.hotspots || []).map(h => h.name).join(', ') || 'le décor'}.`,
+        dialogue: playtestDlg,
+        conflict: `Résoudre les interactions de ${sc.name}.`,
+        beatType: idx === 0 ? 'exposition' : (idx === proj.scenes.length - 1 ? 'climax' : 'progression'),
+        locationId: lid,
+        characterIds: charIds,
+        image: sc.bgDataUrl || '',
+        imagePrompt: sc.sceneImagePrompt || sc.imagePrompt || '',
+        videoPrompt: sc.sceneVideoPrompt || sc.videoPrompt || '',
+        videoUrl: effVideoUrl
+      };
+      hsScenes[String(stepNum)].push(newBeat);
+      allExistingBeats.push(newBeat);
+    }
   });
 
   const stepAnswers = src.stepAnswers && Object.keys(src.stepAnswers).length > 0 ? src.stepAnswers : {
@@ -272,6 +382,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
     moodboard: src.moodboard || [
       { id: 701, title: 'Palette Monkey Island 3', note: 'Or chaud, bois verni, nuits caribéennes.', color: '#d97706' }
     ],
-    _exportedFrom: 'HappyMonkey'
+    _exportedFrom: 'HappyMonkey',
+    _happyMonkeyVersion: '2.2'
   };
 }

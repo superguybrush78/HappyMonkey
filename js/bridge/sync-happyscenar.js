@@ -7,7 +7,11 @@ function syncHappyScenarIntoProject(hs) {
   if (!isHappyScenarJson(hs)) return null;
   const stats = { updatedScenes: 0, addedScenes: 0, updatedChars: 0, addedChars: 0, updatedItems: 0, addedItems: 0, updatedFacts: 0, addedFacts: 0, promptsSynced: 0 };
   const norm = s => String(s || '').trim().toLowerCase();
-  const validImg = u => (typeof u === 'string' && (u.startsWith('data:') || u.startsWith('http'))) ? u : '';
+  const validImg = u => isValidMediaRef(u) ? u : '';
+  const applyVoiceFields = (target, srcObj) => {
+    const vf = extractHappyVoiceFields(srcObj);
+    Object.keys(vf).forEach(k => { target[k] = vf[k]; });
+  };
 
   project.happySource = Object.assign({}, project.happySource || {}, {
     genre: hs.genre || project.happySource?.genre || 'fantasy',
@@ -17,18 +21,26 @@ function syncHappyScenarIntoProject(hs) {
     stepAnswers: hs.stepAnswers || project.happySource?.stepAnswers || {},
     freeDraft: hs.freeDraft || project.happySource?.freeDraft || '',
     moodboard: hs.moodboard || project.happySource?.moodboard || [],
-    canonFacts: Array.isArray(project.happySource?.canonFacts) ? project.happySource.canonFacts : []
+    canonFacts: Array.isArray(project.happySource?.canonFacts) ? project.happySource.canonFacts : [],
+    scenes: (hs.scenes && typeof hs.scenes === 'object' && !Array.isArray(hs.scenes))
+      ? JSON.parse(JSON.stringify(hs.scenes))
+      : (project.happySource?.scenes || null)
   });
 
-  // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions; also harvest hs.scenes prompts)
+  // 1. Sync Scenes (preserve walkbox, spawn, hotspots, interactions; also harvest hs.scenes prompts & videoUrl)
   const beatByLocId = {};
   if (hs.scenes && typeof hs.scenes === 'object' && !Array.isArray(hs.scenes)) {
     Object.keys(hs.scenes).sort((a, b) => Number(a) - Number(b)).forEach(stepKey => {
       const arr = hs.scenes[stepKey];
       if (!Array.isArray(arr)) return;
       arr.forEach(b => {
-        if (b && b.locationId != null && !beatByLocId[b.locationId] && (b.imagePrompt || b.videoPrompt)) {
-          beatByLocId[b.locationId] = b;
+        if (b && b.locationId != null && !beatByLocId[b.locationId]) {
+          beatByLocId[b.locationId] = { ...b, _step: Number(stepKey) || null };
+        } else if (b && b.locationId != null && beatByLocId[b.locationId]) {
+          const prev = beatByLocId[b.locationId];
+          if (!prev.imagePrompt && b.imagePrompt) prev.imagePrompt = b.imagePrompt;
+          if (!prev.videoPrompt && b.videoPrompt) prev.videoPrompt = b.videoPrompt;
+          if (!prev.videoUrl && b.videoUrl) prev.videoUrl = b.videoUrl;
         }
       });
     });
@@ -39,18 +51,25 @@ function syncHappyScenarIntoProject(hs) {
     const linkedBeat = beatByLocId[loc.id] || null;
     const effImgPrompt = loc.imagePrompt || linkedBeat?.imagePrompt || '';
     const effVidPrompt = loc.videoPrompt || linkedBeat?.videoPrompt || '';
+    const effVideoUrl = loc.videoUrl || loc.cutsceneUrl || linkedBeat?.videoUrl || '';
     const existing = (project.scenes || []).find(s =>
       (loc.id != null && s.happyLocId === loc.id) || (norm(s.name) && norm(s.name) === norm(loc.name))
     );
     if (existing) {
       locIdToSceneId[loc.id] = existing.id;
       if (loc.id != null) existing.happyLocId = loc.id;
+      if (linkedBeat?._step != null) existing.happyStep = linkedBeat._step;
+      if (linkedBeat?.id != null) existing.happySceneId = linkedBeat.id;
       if (loc.description) existing.happyDescription = loc.description;
+      if (loc.styleLock) existing.styleLock = loc.styleLock;
       if (effImgPrompt) { existing.imagePrompt = effImgPrompt; stats.promptsSynced++; }
       if (effVidPrompt) { existing.videoPrompt = effVidPrompt; stats.promptsSynced++; }
       if (linkedBeat?.imagePrompt) existing.sceneImagePrompt = linkedBeat.imagePrompt;
       if (linkedBeat?.videoPrompt) existing.sceneVideoPrompt = linkedBeat.videoPrompt;
-      if (loc.videoUrl || loc.cutsceneUrl) existing.introCutsceneUrl = loc.videoUrl || loc.cutsceneUrl;
+      if (effVideoUrl) {
+        existing.introCutsceneUrl = effVideoUrl;
+        existing.videoUrl = effVideoUrl;
+      }
       const img = validImg(loc.image);
       if (img) {
         existing.bgDataUrl = img;
@@ -68,12 +87,16 @@ function syncHappyScenarIntoProject(hs) {
         bgDataUrl: bg.bgDataUrl,
         happyLightMood: bg.lightMood || 'desert',
         happyLocId: loc.id,
+        happyStep: linkedBeat?._step ?? null,
+        happySceneId: linkedBeat?.id ?? null,
         happyDescription: loc.description || '',
+        styleLock: loc.styleLock || '',
         imagePrompt: effImgPrompt,
         videoPrompt: effVidPrompt,
         sceneImagePrompt: linkedBeat?.imagePrompt || '',
         sceneVideoPrompt: linkedBeat?.videoPrompt || '',
-        introCutsceneUrl: loc.videoUrl || loc.cutsceneUrl || '',
+        introCutsceneUrl: effVideoUrl,
+        videoUrl: effVideoUrl,
         spawn: { x: 86, y: 126 },
         walkScale: { min: 0.72, max: 1.15 },
         walkbox: [{ x: 18, y: 102 }, { x: 302, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
@@ -92,6 +115,7 @@ function syncHappyScenarIntoProject(hs) {
     if (heroChar.imagePrompt) { project.hero.imagePrompt = heroChar.imagePrompt; stats.promptsSynced++; }
     if (heroChar.videoPrompt) { project.hero.videoPrompt = heroChar.videoPrompt; stats.promptsSynced++; }
     if (heroChar.videoUrl) project.hero.videoUrl = heroChar.videoUrl;
+    applyVoiceFields(project.hero, heroChar);
     const hImg = validImg(heroChar.image);
     if (hImg) project.hero.portraitUrl = hImg;
     if (heroChar.spStudioConfig) {
@@ -125,6 +149,7 @@ function syncHappyScenarIntoProject(hs) {
         if (ch.imagePrompt) matchedNpc.imagePrompt = ch.imagePrompt;
         if (ch.videoPrompt) matchedNpc.videoPrompt = ch.videoPrompt;
         if (ch.videoUrl) matchedNpc.videoUrl = ch.videoUrl;
+        applyVoiceFields(matchedNpc, ch);
         if (chImg) matchedNpc.happyPortraitUrl = chImg;
         if (ch.spStudioConfig) {
           matchedNpc.charConfig = generateCharConfigFromHappyChar(ch, hs.genre, idx + 1);
@@ -135,6 +160,7 @@ function syncHappyScenarIntoProject(hs) {
         if (ch.videoUrl) matchedDlg.videoUrl = ch.videoUrl;
         if (ch.imagePrompt) matchedDlg.imagePrompt = ch.imagePrompt;
         if (ch.videoPrompt) matchedDlg.videoPrompt = ch.videoPrompt;
+        applyVoiceFields(matchedDlg, ch);
       });
       if (ch.imagePrompt) stats.promptsSynced++;
       if (ch.videoPrompt) stats.promptsSynced++;
@@ -143,6 +169,7 @@ function syncHappyScenarIntoProject(hs) {
       const targetSc = project.scenes[idx % project.scenes.length];
       const color = speechColors[idx % speechColors.length];
       const dlgId = 'dlg_hs_' + (ch.id || uid('dlg'));
+      const npcVoice = extractHappyVoiceFields(ch);
       project.dialogues.push({
         id: dlgId,
         name: ch.name || `PNJ ${idx + 1}`,
@@ -152,6 +179,7 @@ function syncHappyScenarIntoProject(hs) {
         videoUrl: ch.videoUrl || '',
         imagePrompt: ch.imagePrompt || '',
         videoPrompt: ch.videoPrompt || '',
+        ...npcVoice,
         startNodeId: 'n_root',
         nodes: [{
           id: 'n_root',
@@ -176,6 +204,7 @@ function syncHappyScenarIntoProject(hs) {
         videoUrl: ch.videoUrl || '',
         imagePrompt: ch.imagePrompt || '',
         videoPrompt: ch.videoPrompt || '',
+        ...npcVoice,
         dialogueId: dlgId,
         happyCharId: ch.id,
         happyArchetype: ch.archetype || '',
@@ -202,6 +231,7 @@ function syncHappyScenarIntoProject(hs) {
     if (existing) {
       if (it.id != null) existing.happyItemId = it.id;
       if (it.category) existing.happyCategory = it.category;
+      if (it.styleLock) existing.styleLock = it.styleLock;
       if (itImg) existing.customIcon = itImg;
       if (it.imagePrompt) { existing.imagePrompt = it.imagePrompt; stats.promptsSynced++; }
       if (it.videoPrompt) { existing.videoPrompt = it.videoPrompt; stats.promptsSynced++; }
@@ -217,6 +247,7 @@ function syncHappyScenarIntoProject(hs) {
         startOwned: heroChar && it.ownerCharId === heroChar.id,
         happyItemId: it.id,
         happyCategory: it.category || '',
+        styleLock: it.styleLock || '',
         imagePrompt: it.imagePrompt || '',
         videoPrompt: it.videoPrompt || ''
       });

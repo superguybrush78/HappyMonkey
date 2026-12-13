@@ -20,6 +20,43 @@ function slugifyFlag(str, fallback = 'fait') {
   return s || fallback;
 }
 
+function isValidMediaRef(u) {
+  return typeof u === 'string' && /^(data:|https?:|blob:|assets\/)/i.test(u.trim());
+}
+
+function extractHappyVoiceFields(src) {
+  const o = src || {};
+  const out = {};
+  if (o.voiceSample) out.voiceSample = o.voiceSample;
+  if (o.voiceSampleName) out.voiceSampleName = o.voiceSampleName;
+  if (o.voiceEngine) out.voiceEngine = o.voiceEngine;
+  if (o.ttsVoice && typeof o.ttsVoice === 'object') out.ttsVoice = JSON.parse(JSON.stringify(o.ttsVoice));
+  if (o.elevenVoiceId) out.elevenVoiceId = o.elevenVoiceId;
+  if (o.styleLock) out.styleLock = o.styleLock;
+  return out;
+}
+
+function mergeDialogueBlocksText(existingRaw, incomingRaw) {
+  const splitBlocks = (raw) => String(raw || '')
+    .split(/\n\s*\n/)
+    .map(b => b.trim())
+    .filter(Boolean);
+  const normKey = (blk) => blk
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const baseBlocks = splitBlocks(existingRaw);
+  const seen = new Set(baseBlocks.map(normKey));
+  const out = baseBlocks.slice();
+  splitBlocks(incomingRaw).forEach(blk => {
+    const k = normKey(blk);
+    if (k && !seen.has(k)) {
+      seen.add(k);
+      out.push(blk);
+    }
+  });
+  return out.join('\n\n');
+}
+
 function pickBgForHappyLocation(loc, genre) {
   const s3d = (loc.s3dPreset && typeof loc.s3dPreset === 'object') ? loc.s3dPreset : {};
   const env = String(s3d.env || (typeof loc.s3dPreset === 'string' ? loc.s3dPreset : '')).toLowerCase();
@@ -29,7 +66,7 @@ function pickBgForHappyLocation(loc, genre) {
     : (env === 'interior' || /trône|palais|bar|taverne|salle/.test(txt) ? 'tavern'
     : (env === 'cave' || /caverne|sanctuaire|falaise|roche/.test(txt) ? 'cliff' : 'dock'));
 
-  if (loc.image && (loc.image.startsWith('data:') || loc.image.startsWith('http'))) {
+  if (isValidMediaRef(loc.image)) {
     return { bgPreset: 'custom', bgDataUrl: loc.image, lightMood: mood };
   }
   if (env === 'industrial') return { bgPreset: 'ship', bgDataUrl: '', lightMood: 'ship' };
