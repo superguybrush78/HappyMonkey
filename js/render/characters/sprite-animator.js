@@ -188,11 +188,71 @@ function drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, f
   return true;
 }
 
+function hexToRgbColor(hex) {
+  const clean = String(hex || '#00ff00').replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean.split('').map(ch => ch + ch).join('')
+    : clean.padEnd(6, '0').slice(0, 6);
+  const num = parseInt(full, 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255
+  };
+}
+
+function rgbToHexColor(r, g, b) {
+  const toHex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function sampleImagePixelHex(img, px, py) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return '#00ff00';
+  const x = Math.max(0, Math.min(img.naturalWidth - 1, Math.floor(px)));
+  const y = Math.max(0, Math.min(img.naturalHeight - 1, Math.floor(py)));
+  const c = document.createElement('canvas');
+  c.width = 1;
+  c.height = 1;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, x, y, 1, 1, 0, 0, 1, 1);
+  const d = ctx.getImageData(0, 0, 1, 1).data;
+  return rgbToHexColor(d[0], d[1], d[2]);
+}
+
+/**
+ * Removes a target chroma-key background color from a 2D canvas context
+ * using Euclidean RGB distance with smooth edge feathering.
+ */
+function applyChromaKeyToCanvas(ctx, w, h, chromaOpts) {
+  if (!chromaOpts || !chromaOpts.enabled || w <= 0 || h <= 0) return;
+  const key = hexToRgbColor(chromaOpts.color || '#00ff00');
+  const tol = Math.max(0, Math.min(220, Number(chromaOpts.tolerance ?? 38)));
+  const feather = Math.max(0, Math.min(60, Number(chromaOpts.feather ?? 12)));
+  const maxDist = tol + feather;
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const dr = d[i] - key.r;
+    const dg = d[i + 1] - key.g;
+    const db = d[i + 2] - key.b;
+    const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    if (dist <= tol) {
+      d[i + 3] = 0;
+    } else if (feather > 0 && dist < maxDist) {
+      const ratio = (dist - tol) / feather;
+      d[i + 3] = Math.round(d[i + 3] * ratio);
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
 /**
  * Slices a loaded HTMLImageElement (spritesheet) into individual PNG data URLs
- * for a given row (or across all cells if rowIndex < 0).
+ * for a given row (or across all cells if rowIndex < 0), with optional Chroma Key removal.
  */
-function sliceSpritesheetToFrames(img, cols, rows, rowIndex, maxFrames) {
+function sliceSpritesheetToFrames(img, cols, rows, rowIndex, maxFrames, chromaOpts) {
   if (!img || !img.naturalWidth || !img.naturalHeight) return [];
   const c = Math.max(1, Math.min(32, parseInt(cols, 10) || 4));
   const r = Math.max(1, Math.min(32, parseInt(rows, 10) || 1));
@@ -215,6 +275,9 @@ function sliceSpritesheetToFrames(img, cols, rows, rowIndex, maxFrames) {
       if (out.length >= limit) break;
       octx.clearRect(0, 0, cellW, cellH);
       octx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, cellW, cellH);
+      if (chromaOpts && chromaOpts.enabled) {
+        applyChromaKeyToCanvas(octx, cellW, cellH, chromaOpts);
+      }
       out.push(off.toDataURL('image/png'));
     }
   }

@@ -7,6 +7,14 @@ let spriteAnimUi = {
   subTab: 'appearance', // 'appearance' | 'sprites'
   activeCycle: 'walk_right',
   promptLayout: 'walk_4dir', // 'walk_4dir' (4x4) | 'full_sheet' (4x6) | 'active_cycle' (Nx1)
+  promptBgMode: 'transparent', // 'transparent' | 'chroma_green' | 'chroma_magenta'
+  chromaKey: {
+    enabled: false,
+    color: '#00ff00',
+    tolerance: 38,
+    feather: 12,
+    pipetteActive: false
+  },
   playing: true,
   previewRaf: null,
   sheetDataUrl: null,
@@ -58,7 +66,8 @@ function getActiveSaeSpritesheetPrompt() {
     ? buildAdaptedPointClickPrompt(kind, fullDesc, charGen?.meta?.name || 'Character', {
       lang,
       cycleId: spriteAnimUi.activeCycle || 'walk_right',
-      cols: spriteAnimUi.sheetCols || 4
+      cols: spriteAnimUi.sheetCols || 4,
+      bgMode: spriteAnimUi.promptBgMode || 'transparent'
     })
     : fullDesc;
 }
@@ -70,6 +79,13 @@ function updateSaeSpritesheetPromptPreview() {
     btn.className = active
       ? 'px-2 py-1 rounded text-[11px] font-semibold border bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
       : 'px-2 py-1 rounded text-[11px] font-medium border bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]';
+  });
+  const bgMode = spriteAnimUi.promptBgMode || 'transparent';
+  document.querySelectorAll('[data-sae-bg-mode]').forEach(btn => {
+    const active = btn.dataset.saeBgMode === bgMode;
+    btn.className = active
+      ? 'px-2 py-0.5 rounded text-[11px] font-semibold border bg-[#065f46] text-[#ecfdf5] border-[#10b981]'
+      : 'px-2 py-0.5 rounded text-[11px] font-medium border bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)]';
   });
   const badge = document.getElementById('sae-prompt-source-badge');
   if (badge) {
@@ -86,6 +102,19 @@ function saeSetPromptLayout(layout) {
   if (!['walk_4dir', 'full_sheet', 'active_cycle'].includes(layout)) layout = 'walk_4dir';
   spriteAnimUi.promptLayout = layout;
   updateSaeSpritesheetPromptPreview();
+}
+
+function saeSetPromptBgMode(mode) {
+  if (!['transparent', 'chroma_green', 'chroma_magenta'].includes(mode)) mode = 'transparent';
+  spriteAnimUi.promptBgMode = mode;
+  if (mode === 'chroma_green') spriteAnimUi.chromaKey.color = '#00ff00';
+  else if (mode === 'chroma_magenta') spriteAnimUi.chromaKey.color = '#ff00ff';
+  const colInp = document.getElementById('sae-chroma-color');
+  if (colInp) colInp.value = spriteAnimUi.chromaKey.color;
+  const hexLbl = document.getElementById('sae-chroma-hex');
+  if (hexLbl) hexLbl.textContent = spriteAnimUi.chromaKey.color.toUpperCase();
+  updateSaeSpritesheetPromptPreview();
+  if (spriteAnimUi.chromaKey.enabled) drawSaeSpritesheetGrid();
 }
 
 function saeSyncGridToPromptLayout() {
@@ -316,6 +345,13 @@ function renderSpriteAnimEditor() {
           <button type="button" data-sae-prompt-layout="active_cycle" onclick="saeSetPromptLayout('active_cycle')" class="px-2 py-1 rounded text-[11px] border">🎞 Bande cycle actif (${spriteAnimUi.sheetCols}×1)</button>
         </div>
 
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] text-[var(--muted-foreground)] font-semibold uppercase tracking-wider">Fond :</span>
+          <button type="button" data-sae-bg-mode="transparent" onclick="saeSetPromptBgMode('transparent')" class="px-2 py-0.5 rounded text-[11px] border">🏁 Transparent PNG</button>
+          <button type="button" data-sae-bg-mode="chroma_green" onclick="saeSetPromptBgMode('chroma_green')" class="px-2 py-0.5 rounded text-[11px] border">🟩 Chroma #00FF00</button>
+          <button type="button" data-sae-bg-mode="chroma_magenta" onclick="saeSetPromptBgMode('chroma_magenta')" class="px-2 py-0.5 rounded text-[11px] border">🟪 Chroma #FF00FF</button>
+        </div>
+
         <textarea id="sae-spritesheet-prompt-preview" rows="3" readonly class="w-full px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px] leading-snug"></textarea>
 
         <div class="flex flex-wrap gap-1.5">
@@ -328,12 +364,12 @@ function renderSpriteAnimEditor() {
         </div>
       </div>
 
-      <!-- SPRITESHEET SLICER -->
+      <!-- SPRITESHEET SLICER + CHROMA KEY PIPETTE -->
       <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="font-bold text-[var(--foreground)]">🧩 Découpeur de Feuille de Sprites (Spritesheet)</div>
-            <div class="text-[11px] text-[var(--muted-foreground)]">Importez une grille PNG/WebP et découpez une ligne, 4 directions (4×4) ou la feuille complète (4×6).</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Importez une grille PNG/WebP, détourage Chroma Key à la pipette, puis découpez en 1 clic.</div>
           </div>
           <label class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer hover:border-[var(--primary)]">
             📂 Charger spritesheet
@@ -356,9 +392,42 @@ function renderSpriteAnimEditor() {
           </label>
         </div>
 
+        <!-- CHROMA KEY & PIPETTE BAR -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-md p-2 space-y-2" id="sae-chromakey-bar">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--foreground)]">
+              <input id="sae-chroma-enabled" type="checkbox" ${spriteAnimUi.chromaKey.enabled ? 'checked' : ''} onchange="saeSetChromaProp('enabled', this.checked)" class="accent-[#10b981]" />
+              <span>🪄 Détourage Chroma Key</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="sae-chroma-color" type="color" value="${spriteAnimUi.chromaKey.color}" oninput="saeSetChromaProp('color', this.value)" class="w-6 h-6 rounded border border-[var(--border)] cursor-pointer" title="Couleur de fond à rendre transparente" />
+              <span id="sae-chroma-hex" class="font-mono text-[10px] text-[var(--muted-foreground)]">${spriteAnimUi.chromaKey.color.toUpperCase()}</span>
+              <button type="button" id="sae-btn-pipette" onclick="saeTogglePipette()" class="px-2 py-0.5 rounded text-[11px] font-semibold border ${spriteAnimUi.chromaKey.pipetteActive ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}" title="Cliquer puis cliquer sur la couleur du fond dans la spritesheet">
+                🧪 Pipette${spriteAnimUi.chromaKey.pipetteActive ? ' (active)' : ''}
+              </button>
+              <button type="button" onclick="saeAutoPickChromaCorner()" class="px-2 py-0.5 rounded text-[11px] bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]" title="Échantillonner automatiquement la couleur du coin haut-gauche">
+                🎯 Auto (coin)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <label class="sm:col-span-7 flex flex-col gap-0.5">
+              <span class="text-[10px] text-[var(--muted-foreground)]">Tolérance Chroma : <strong id="sae-chroma-tol-val">${spriteAnimUi.chromaKey.tolerance}</strong></span>
+              <input id="sae-chroma-tol" type="range" min="0" max="140" step="2" value="${spriteAnimUi.chromaKey.tolerance}" oninput="saeSetChromaProp('tolerance', parseInt(this.value, 10))" class="accent-[#10b981]" />
+            </label>
+            <div class="sm:col-span-5 flex justify-end">
+              <button type="button" onclick="saeApplyChromaKeyToActiveCycle()" class="w-full px-2 py-1 rounded text-[11px] font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]" title="Applique ce Chroma Key aux images déjà présentes dans le cycle actif">
+                🪄 Détourer cycle actif
+              </button>
+            </div>
+          </div>
+        </div>
+
         ${spriteAnimUi.sheetDataUrl ? `
-          <div class="rounded border border-[var(--border)] bg-[#0c111d] p-1.5 flex justify-center">
-            <canvas id="sae-sheet-canvas" width="280" height="140" class="max-w-full h-auto block pixelated"></canvas>
+          <div class="rounded border ${spriteAnimUi.chromaKey.pipetteActive ? 'border-[var(--primary)]' : 'border-[var(--border)]'} bg-[#0c111d] p-1.5 flex flex-col items-center gap-1">
+            <canvas id="sae-sheet-canvas" width="280" height="140" onclick="saePickChromaFromSheetCanvas(event)" class="max-w-full h-auto block pixelated ${spriteAnimUi.chromaKey.pipetteActive ? 'cursor-crosshair' : 'cursor-pointer'}" title="Cliquez sur le fond de la spritesheet pour pipeter la couleur Chroma Key"></canvas>
+            <span class="text-[10px] text-[#94a3b8]">${spriteAnimUi.chromaKey.pipetteActive ? '🧪 Mode pipette actif : cliquez sur le fond à effacer' : 'Astuce : cliquez directement sur le fond de l\'aperçu pour pipeter la couleur'}</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="saeSliceRowToActiveCycle()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
@@ -518,6 +587,107 @@ function saeSetSheetGrid(field, val) {
   renderSpriteAnimEditor();
 }
 
+function saeSetChromaProp(prop, val) {
+  spriteAnimUi.chromaKey[prop] = val;
+  if (prop === 'color') {
+    spriteAnimUi.chromaKey.enabled = true;
+    const chk = document.getElementById('sae-chroma-enabled');
+    if (chk) chk.checked = true;
+    const hexLbl = document.getElementById('sae-chroma-hex');
+    if (hexLbl) hexLbl.textContent = String(val).toUpperCase();
+  } else if (prop === 'tolerance') {
+    const tLbl = document.getElementById('sae-chroma-tol-val');
+    if (tLbl) tLbl.textContent = String(val);
+  }
+  drawSaeSpritesheetGrid();
+}
+
+function saeTogglePipette() {
+  spriteAnimUi.chromaKey.pipetteActive = !spriteAnimUi.chromaKey.pipetteActive;
+  renderSpriteAnimEditor();
+  if (spriteAnimUi.chromaKey.pipetteActive) {
+    showToast('🧪 Pipette active : cliquez sur la couleur du fond dans la spritesheet.');
+  }
+}
+
+function saeAutoPickChromaCorner() {
+  const img = spriteAnimUi.sheetImg;
+  if (!img || !img.complete || !img.naturalWidth) {
+    // Fallback: sample corner of first frame of active cycle if no spritesheet loaded
+    const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+    const firstUrl = sa.cycles[spriteAnimUi.activeCycle]?.frames?.[0];
+    if (!firstUrl) {
+      showToast('Chargez d\'abord une spritesheet ou une image dans le cycle actif.');
+      return;
+    }
+    const tmp = new Image();
+    tmp.onload = () => {
+      const hex = sampleImagePixelHex(tmp, 0, 0);
+      spriteAnimUi.chromaKey.color = hex;
+      spriteAnimUi.chromaKey.enabled = true;
+      spriteAnimUi.chromaKey.pipetteActive = false;
+      renderSpriteAnimEditor();
+      showToast(`🎯 Couleur coin haut-gauche détectée : ${hex.toUpperCase()}`);
+    };
+    tmp.src = firstUrl;
+    return;
+  }
+  const hex = sampleImagePixelHex(img, 0, 0);
+  spriteAnimUi.chromaKey.color = hex;
+  spriteAnimUi.chromaKey.enabled = true;
+  spriteAnimUi.chromaKey.pipetteActive = false;
+  renderSpriteAnimEditor();
+  showToast(`🎯 Couleur coin haut-gauche détectée : ${hex.toUpperCase()}`);
+}
+
+function saePickChromaFromSheetCanvas(evt) {
+  const cv = document.getElementById('sae-sheet-canvas');
+  const img = spriteAnimUi.sheetImg;
+  if (!cv || !img || !img.complete || !img.naturalWidth) return;
+  const rect = cv.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const rx = (evt.clientX - rect.left) / rect.width;
+  const ry = (evt.clientY - rect.top) / rect.height;
+  const px = Math.floor(rx * img.naturalWidth);
+  const py = Math.floor(ry * img.naturalHeight);
+  const hex = sampleImagePixelHex(img, px, py);
+  spriteAnimUi.chromaKey.color = hex;
+  spriteAnimUi.chromaKey.enabled = true;
+  spriteAnimUi.chromaKey.pipetteActive = false;
+  renderSpriteAnimEditor();
+  showToast(`🧪 Couleur pipetée : ${hex.toUpperCase()} — Chroma Key activé !`);
+}
+
+function saeApplyChromaKeyToActiveCycle() {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const cyc = sa.cycles[spriteAnimUi.activeCycle];
+  if (!cyc || !cyc.frames.length) {
+    showToast('Aucune image dans le cycle actif à détourer.');
+    return;
+  }
+  const opts = Object.assign({}, spriteAnimUi.chromaKey, { enabled: true });
+  Promise.all(cyc.frames.map(url => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || 64;
+      c.height = img.naturalHeight || 64;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      applyChromaKeyToCanvas(ctx, c.width, c.height, opts);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(url);
+    img.src = url;
+  }))).then(cleaned => {
+    cyc.frames = cleaned;
+    spriteAnimUi.chromaKey.enabled = true;
+    persistSpriteAnimChanges();
+    renderSpriteAnimEditor();
+    showToast(`🪄 Chroma Key (${opts.color.toUpperCase()}) appliqué aux ${cleaned.length} frames du cycle !`);
+  });
+}
+
 function drawSaeSpritesheetGrid() {
   const cv = document.getElementById('sae-sheet-canvas');
   const img = spriteAnimUi.sheetImg;
@@ -531,8 +701,28 @@ function drawSaeSpritesheetGrid() {
   cv.height = h;
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, w, h);
+
+  // Checkerboard backdrop so transparent / chroma-keyed pixels are immediately visible
+  const sq = 8;
+  for (let y = 0; y < h; y += sq) {
+    for (let x = 0; x < w; x += sq) {
+      ctx.fillStyle = ((x / sq + y / sq) % 2 === 0) ? '#1e293b' : '#0f172a';
+      ctx.fillRect(x, y, sq, sq);
+    }
+  }
+
+  // Draw spritesheet onto offscreen buffer first so Chroma Key preview doesn't alter checkerboard
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(img, 0, 0, w, h);
+  if (spriteAnimUi.chromaKey?.enabled && typeof applyChromaKeyToCanvas === 'function') {
+    applyChromaKeyToCanvas(octx, w, h, spriteAnimUi.chromaKey);
+  }
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, 0, 0, w, h);
+  ctx.drawImage(off, 0, 0);
 
   const cols = spriteAnimUi.sheetCols;
   const rows = spriteAnimUi.sheetRows;
@@ -540,7 +730,7 @@ function drawSaeSpritesheetGrid() {
   const ch = h / rows;
 
   // Highlight selected row
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
   ctx.fillRect(0, spriteAnimUi.sheetRowIdx * ch, w, ch);
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 2;
@@ -564,7 +754,8 @@ function saeSliceRowToActiveCycle() {
     spriteAnimUi.sheetCols,
     spriteAnimUi.sheetRows,
     spriteAnimUi.sheetRowIdx,
-    spriteAnimUi.sheetCols
+    spriteAnimUi.sheetCols,
+    spriteAnimUi.chromaKey
   );
   if (!frames.length) {
     showToast('Impossible de découper cette spritesheet.');
@@ -575,7 +766,7 @@ function saeSliceRowToActiveCycle() {
   sa.enabled = true;
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
-  showToast(`✂ ${frames.length} frames découpées dans « ${spriteAnimUi.activeCycle} » !`);
+  showToast(`✂ ${frames.length} frames découpées${spriteAnimUi.chromaKey.enabled ? ' (avec Chroma Key)' : ''} dans « ${spriteAnimUi.activeCycle} » !`);
 }
 
 function saeAutoSlice4Directions() {
@@ -585,7 +776,7 @@ function saeAutoSlice4Directions() {
   let total = 0;
   rowOrder.forEach((cycId, rIdx) => {
     if (rIdx >= spriteAnimUi.sheetRows) return;
-    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols);
+    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols, spriteAnimUi.chromaKey);
     if (frames.length) {
       sa.cycles[cycId].frames = frames;
       total += frames.length;
@@ -597,7 +788,7 @@ function saeAutoSlice4Directions() {
   sa.enabled = true;
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
-  showToast(`✂ ${total} frames découpées automatiquement sur 4 directions !`);
+  showToast(`✂ ${total} frames découpées automatiquement sur 4 directions${spriteAnimUi.chromaKey.enabled ? ' (Chroma Key actif)' : ''} !`);
 }
 
 function saeAutoSliceFullSheet() {
@@ -607,14 +798,14 @@ function saeAutoSliceFullSheet() {
   let total = 0;
   rowsMap.forEach((cycId, rIdx) => {
     if (rIdx >= spriteAnimUi.sheetRows) return;
-    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols);
+    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols, spriteAnimUi.chromaKey);
     if (frames.length) {
       sa.cycles[cycId].frames = frames;
       total += frames.length;
     }
   });
   if (spriteAnimUi.sheetRows >= 6) {
-    const row6 = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, 5, spriteAnimUi.sheetCols);
+    const row6 = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, 5, spriteAnimUi.sheetCols, spriteAnimUi.chromaKey);
     if (row6.length >= 2) {
       const half = Math.ceil(row6.length / 2);
       sa.cycles.talk.frames = row6.slice(0, half);
@@ -625,7 +816,7 @@ function saeAutoSliceFullSheet() {
   sa.enabled = true;
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
-  showToast(`✂ ${total} frames découpées (feuille complète 4×6 : Attente + 4 dir + Parole/Action) !`);
+  showToast(`✂ ${total} frames découpées (feuille complète 4×6${spriteAnimUi.chromaKey.enabled ? ' + Chroma Key' : ''}) !`);
 }
 
 /**

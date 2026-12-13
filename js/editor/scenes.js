@@ -150,9 +150,9 @@ function applyPromptEngineCalibration(body, engine, kind, lang) {
       char_portrait: 'text, watermark, UI, frame, cropped head',
       char_fullbody: 'text, watermark, cropped feet, cluttered background',
       char_video_inset: 'text, watermark, UI',
-      char_spritesheet_4dir: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
-      char_spritesheet_full: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
-      char_spritesheet_cycle: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background',
+      char_spritesheet_4dir: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
+      char_spritesheet_full: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
+      char_spritesheet_cycle: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
       item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
     };
     const ar = arMap[kind] || '1:1';
@@ -196,6 +196,23 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
   const styleTag = (isFr ? styleMapFr[art] : styleMapEn[art]) || (isFr ? styleMapFr.webgl_pbr : styleMapEn.webgl_pbr);
   const base = (rawPrompt || name || (isFr ? 'Scène de jeu d\'aventure' : 'Adventure scene')).trim().replace(/\.+$/, '');
 
+  const bgMode = cfg.bgMode || 'transparent';
+  const sheetBgDirective = (() => {
+    if (bgMode === 'chroma_green') {
+      return isFr
+        ? 'isolé sur fond vert Chroma Key uni parfaitement plat (#00FF00), sans dégradé, sans décor et sans ombre portée au sol, prêt pour détourage Chroma Key'
+        : 'isolated on a perfectly flat uniform chroma-key green background (#00FF00), zero gradient, no scenery, no cast ground shadow, ready for chroma-key transparency removal';
+    }
+    if (bgMode === 'chroma_magenta') {
+      return isFr
+        ? 'isolé sur fond magenta Chroma Key uni parfaitement plat (#FF00FF), sans dégradé, sans décor et sans ombre portée au sol, prêt pour détourage Chroma Key'
+        : 'isolated on a perfectly flat uniform chroma-key magenta background (#FF00FF), zero gradient, no scenery, no cast ground shadow, ready for chroma-key transparency removal';
+    }
+    return isFr
+      ? 'sur FOND 100 % TRANSPARENT (PNG avec canal alpha transparent, aucune couleur de fond, aucun faux damier gris/blanc, aucun décor ni ombre au sol)'
+      : 'on a 100% TRANSPARENT BACKGROUND (PNG with true alpha transparency channel, completely empty transparent backdrop, NO fake grey/white checkerboard pattern, NO scenery or ground shadow)';
+  })();
+
   let body = '';
   if (kind === 'scene_image') {
     body = isFr
@@ -220,12 +237,12 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
       : `${base}. Full-body standing character sprite for a point-and-click adventure game, ${styleTag}, 3/4 side view, head-to-toe visible with boots, isolated on clean solid neutral background for easy cutout, crisp silhouette, NO text.`;
   } else if (kind === 'char_spritesheet_4dir') {
     body = isFr
-      ? `${base}. Feuille de sprites (spritesheet) d'animation de jeu Point & Click en grille orthographique stricte de 4 colonnes × 4 lignes (16 poses en pied régulièrement espacées, format carré 1:1) : Ligne 1 = cycle de marche 4 temps vers le BAS (face caméra) ; Ligne 2 = cycle de marche 4 temps vers la GAUCHE (profil gauche) ; Ligne 3 = cycle de marche 4 temps vers la DROITE (profil droit) ; Ligne 4 = cycle de marche 4 temps vers le HAUT (vue de dos). Personnage rigoureusement identique sur les 16 cases (même taille, même ligne de sol aux pieds, mêmes couleurs et vêtements), ${styleTag}, isolé sur fond uni plat neutre sans décor pour détourage transparent, SANS traits de grille visibles, SANS bordure, SANS texte ni numéro.`
-      : `${base}. Game animation character sprite sheet arranged in a strict 4 columns × 4 rows orthographic grid (16 evenly spaced full-body frames, 1:1 square layout): Row 1 = 4-frame walk cycle facing DOWN (front view); Row 2 = 4-frame walk cycle facing LEFT (left side profile); Row 3 = 4-frame walk cycle facing RIGHT (right side profile); Row 4 = 4-frame walk cycle facing UP (back view). Strictly identical character height, centered feet baseline, exact same outfit and colors across all 16 frames, ${styleTag}, isolated on clean uniform solid flat background ready for transparent cutout, NO drawn grid lines, NO borders, NO text, NO labels or numbers.`;
+      ? `${base}. Feuille de sprites (spritesheet) d'animation de jeu Point & Click en grille orthographique stricte de 4 colonnes × 4 lignes (16 poses en pied régulièrement espacées, format carré 1:1) : Ligne 1 = cycle de marche 4 temps vers le BAS (face caméra) ; Ligne 2 = cycle de marche 4 temps vers la GAUCHE (profil gauche) ; Ligne 3 = cycle de marche 4 temps vers la DROITE (profil droit) ; Ligne 4 = cycle de marche 4 temps vers le HAUT (vue de dos). Personnage rigoureusement identique sur les 16 cases (même taille, même ligne de sol aux pieds, mêmes couleurs et vêtements), ${styleTag}, ${sheetBgDirective}, SANS traits de grille visibles, SANS bordure, SANS texte ni numéro.`
+      : `${base}. Game animation character sprite sheet arranged in a strict 4 columns × 4 rows orthographic grid (16 evenly spaced full-body frames, 1:1 square layout): Row 1 = 4-frame walk cycle facing DOWN (front view); Row 2 = 4-frame walk cycle facing LEFT (left side profile); Row 3 = 4-frame walk cycle facing RIGHT (right side profile); Row 4 = 4-frame walk cycle facing UP (back view). Strictly identical character height, centered feet baseline, exact same outfit and colors across all 16 frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text, NO labels or numbers.`;
   } else if (kind === 'char_spritesheet_full') {
     body = isFr
-      ? `${base}. Feuille de sprites (spritesheet) complète de personnage pour jeu Point & Click en grille orthographique stricte de 4 colonnes × 6 lignes (24 poses en pied régulièrement espacées, format 2:3) : Ligne 1 = Attente/Idle (4 frames respiration subtile et clignement) ; Ligne 2 = Marche vers le BAS (4 frames face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames dos) ; Ligne 6 = Parole expressive (2 frames bouche/gestes) puis Action prendre/utiliser (2 frames bras tendu). Personnage strictement cohérent sur les 24 cases (mêmes proportions, même alignement des pieds, mêmes vêtements), ${styleTag}, isolé sur fond uni plat sans décor pour détourage facile, SANS traits de grille, SANS cadre, SANS texte ni numéro.`
-      : `${base}. Complete point-and-click character animation sprite sheet arranged in a strict 4 columns × 6 rows orthographic grid (24 evenly spaced full-body frames, 2:3 layout): Row 1 = Idle breathing/blinking (4 frames); Row 2 = Walk cycle facing DOWN (4 frames front view); Row 3 = Walk cycle facing LEFT (4 frames left profile); Row 4 = Walk cycle facing RIGHT (4 frames right profile); Row 5 = Walk cycle facing UP (4 frames back view); Row 6 = Talking gestures (2 expressive frames) followed by Action reach/pickup pose (2 frames). Strictly consistent character height, foot baseline alignment, identical outfit and palette across all 24 frames, ${styleTag}, isolated on clean uniform flat background for transparent cutout, NO drawn grid lines, NO borders, NO text or numbers.`;
+      ? `${base}. Feuille de sprites (spritesheet) complète de personnage pour jeu Point & Click en grille orthographique stricte de 4 colonnes × 6 lignes (24 poses en pied régulièrement espacées, format 2:3) : Ligne 1 = Attente/Idle (4 frames respiration subtile et clignement) ; Ligne 2 = Marche vers le BAS (4 frames face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames dos) ; Ligne 6 = Parole expressive (2 frames bouche/gestes) puis Action prendre/utiliser (2 frames bras tendu). Personnage strictement cohérent sur les 24 cases (mêmes proportions, même alignement des pieds, mêmes vêtements), ${styleTag}, ${sheetBgDirective}, SANS traits de grille, SANS cadre, SANS texte ni numéro.`
+      : `${base}. Complete point-and-click character animation sprite sheet arranged in a strict 4 columns × 6 rows orthographic grid (24 evenly spaced full-body frames, 2:3 layout): Row 1 = Idle breathing/blinking (4 frames); Row 2 = Walk cycle facing DOWN (4 frames front view); Row 3 = Walk cycle facing LEFT (4 frames left profile); Row 4 = Walk cycle facing RIGHT (4 frames right profile); Row 5 = Walk cycle facing UP (4 frames back view); Row 6 = Talking gestures (2 expressive frames) followed by Action reach/pickup pose (2 frames). Strictly consistent character height, foot baseline alignment, identical outfit and palette across all 24 frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text or numbers.`;
   } else if (kind === 'char_spritesheet_cycle') {
     const cols = Math.max(2, Math.min(12, parseInt(cfg.cols, 10) || 4));
     const cycId = cfg.cycleId || 'walk_right';
@@ -249,8 +266,8 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
     };
     const desc = (isFr ? cycDescFr[cycId] : cycDescEn[cycId]) || (isFr ? cycDescFr.walk_right : cycDescEn.walk_right);
     body = isFr
-      ? `${base}. Bande horizontale de spritesheet d'animation (${cols} colonnes × 1 ligne, ${cols} poses en pied régulièrement espacées côte à côte) pour jeu Point & Click — ${desc}. Personnage strictement identique sur les ${cols} cases (même taille, pieds alignés sur la même ligne de sol, tenue et couleurs constantes), ${styleTag}, isolé sur fond uni plat sans décor pour détourage transparent, SANS traits de grille, SANS texte ni numéro.`
-      : `${base}. Horizontal game animation sprite strip (${cols} columns × 1 row, ${cols} evenly spaced full-body frames side by side) for a point-and-click adventure game — ${desc}. Strictly identical character height, centered foot baseline, exact same outfit and colors across all ${cols} frames, ${styleTag}, isolated on clean uniform flat background ready for transparent cutout, NO drawn grid lines, NO borders, NO text or numbers.`;
+      ? `${base}. Bande horizontale de spritesheet d'animation (${cols} colonnes × 1 ligne, ${cols} poses en pied régulièrement espacées côte à côte) pour jeu Point & Click — ${desc}. Personnage strictement identique sur les ${cols} cases (même taille, pieds alignés sur la même ligne de sol, tenue et couleurs constantes), ${styleTag}, ${sheetBgDirective}, SANS traits de grille, SANS texte ni numéro.`
+      : `${base}. Horizontal game animation sprite strip (${cols} columns × 1 row, ${cols} evenly spaced full-body frames side by side) for a point-and-click adventure game — ${desc}. Strictly identical character height, centered foot baseline, exact same outfit and colors across all ${cols} frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text or numbers.`;
   } else if (kind === 'char_video_inset') {
     body = isFr
       ? `${base}. Boucle vidéo portrait parlant (4 à 6 secondes) pour encart de dialogue Point & Click (format 4:3), ${styleTag}, clignements d'yeux subtils, mouvements de lèvres et légers hochements de tête expressifs, éclairage studio en contre-jour, sans texte.`
