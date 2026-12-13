@@ -9,6 +9,7 @@ let charGen = {
   targetSceneId: null,
   targetHotspotId: null,
   anim: 'idle', // 'idle' | 'walk' | 'talk'
+  promptMode: 'turnaround', // 'turnaround' | 'portrait' | 'fullbody'
   facing: 1,
   spin3d: false,
   yaw: 0.48,
@@ -30,6 +31,7 @@ function initCharacterGeneratorTab() {
   renderCharGenCastList();
   syncCharGenFormInputs();
   renderCharGenPreview();
+  if (typeof syncPromptControlBars === 'function') syncPromptControlBars();
 }
 
 function renderCharGenStaticControls() {
@@ -84,6 +86,7 @@ function syncCharGenFormInputs() {
   setVal('cg-speech-color', charGen.meta.speechColor || '#ffcf6b');
   setVal('cg-look-text', charGen.meta.lookText);
   setVal('cg-greeting', charGen.meta.greeting);
+  setVal('cg-image-prompt', charGen.meta.imagePrompt || '');
   setVal('chargen-backdrop', charGen.backdrop);
 
   const scSel = document.getElementById('cg-target-scene');
@@ -106,6 +109,7 @@ function syncCharGenFormInputs() {
   }
 
   renderCharGenOptionPills();
+  updateCharGenPromptPreview();
 }
 
 function renderCharGenCastList() {
@@ -119,7 +123,7 @@ function renderCharGenCastList() {
       <img src="${heroThumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
       <div class="min-w-0 flex-1">
         <div class="text-xs font-bold truncate">🦸 ${escHtml(project.hero?.name || 'Héros')}</div>
-        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable</div>
+        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable${project.hero?.imagePrompt ? ' · ✨ Prompt' : ''}</div>
       </div>
     </button>
   `;
@@ -129,12 +133,14 @@ function renderCharGenCastList() {
       const cfg = charConfigFromNpc(npc);
       const thumb = npc.spriteDataUrl || renderCharacterToDataUrl(cfg);
       const isSel = charGen.mode === 'npc' && charGen.targetHotspotId === npc.id;
+      const dlg = (project.dialogues || []).find(d => d.id === npc.dialogueId);
+      const hasPrompt = !!(npc.imagePrompt || dlg?.imagePrompt);
       html += `
         <button type="button" onclick="openCharacterGeneratorForNpc('${sc.id}', '${npc.id}')" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${isSel ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
           <img src="${thumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
           <div class="min-w-0 flex-1">
             <div class="text-xs font-semibold truncate">${escHtml(npc.name)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}${hasPrompt ? ' · ✨' : ''}</div>
           </div>
         </button>
       `;
@@ -154,7 +160,9 @@ function openCharacterGeneratorForHero() {
     goal: project.meta?.introLine || "Accomplir l'aventure",
     speechColor: project.hero?.speechColor || '#ffffff',
     lookText: `C'est ${project.hero?.name || 'moi'}, prêt pour l'aventure !`,
-    greeting: project.meta?.introLine || "Je suis prêt à explorer !"
+    greeting: project.meta?.introLine || "Je suis prêt à explorer !",
+    imagePrompt: project.hero?.imagePrompt || '',
+    videoPrompt: project.hero?.videoPrompt || ''
   };
   charGen.config = charConfigFromHero(project.hero);
   setEditorTab('characters');
@@ -177,7 +185,9 @@ function openCharacterGeneratorForNpc(sceneId, hotspotId) {
     goal: npc.happyGoal || dlg?.nodes?.[0]?.choices?.[0]?.npcReply || '',
     speechColor: npc.speechColor || '#ffcf6b',
     lookText: lookAct?.text || `${npc.name} semble avoir une histoire à raconter.`,
-    greeting: dlg?.nodes?.[0]?.npcText || `Salut ! Moi c'est ${npc.name}.`
+    greeting: dlg?.nodes?.[0]?.npcText || `Salut ! Moi c'est ${npc.name}.`,
+    imagePrompt: npc.imagePrompt || dlg?.imagePrompt || '',
+    videoPrompt: npc.videoPrompt || dlg?.videoPrompt || ''
   };
   charGen.config = charConfigFromNpc(npc);
   setEditorTab('characters');
@@ -195,7 +205,7 @@ function charGenLoadPreset(presetId) {
   if (!p) return;
   charGen.config = JSON.parse(JSON.stringify(p.config));
   if (charGen.mode === 'new') {
-    charGen.meta = JSON.parse(JSON.stringify(p.meta));
+    charGen.meta = Object.assign({ imagePrompt: '', videoPrompt: '' }, JSON.parse(JSON.stringify(p.meta)));
   }
   syncCharGenFormInputs();
   renderCharGenPreview();
@@ -206,11 +216,33 @@ function charGenSetProp(key, val) {
   charGen.config[key] = val;
   renderCharGenOptionPills();
   renderCharGenPreview();
+  updateCharGenPromptPreview();
 }
 
 function charGenUpdateMeta(key, val) {
   charGen.meta[key] = val;
+  if (key === 'imagePrompt' || key === 'videoPrompt') {
+    // Persist live to active Hero or NPC so HappyScenar prompt edits are never lost
+    if (charGen.mode === 'hero' && project.hero) {
+      project.hero[key] = val;
+      saveProject();
+    } else if (charGen.mode === 'npc' && charGen.targetHotspotId) {
+      for (const s of project.scenes) {
+        const found = (s.hotspots || []).find(h => h.id === charGen.targetHotspotId);
+        if (found) {
+          found[key] = val;
+          const dlg = (project.dialogues || []).find(d => d.id === found.dialogueId);
+          if (dlg) dlg[key] = val;
+          saveProject();
+          break;
+        }
+      }
+    }
+  }
   if (key === 'speechColor' || key === 'greeting' || key === 'name') renderCharGenPreview();
+  if (key === 'name' || key === 'archetype' || key === 'goal' || key === 'lookText' || key === 'imagePrompt') {
+    updateCharGenPromptPreview();
+  }
 }
 
 function charGenSetAnim(anim) {
@@ -281,6 +313,8 @@ function charGenApplyAsHero() {
     hairColor: cfg.hairColor,
     coatColor: cfg.primaryColor,
     pantsColor: cfg.pantsColor,
+    imagePrompt: charGen.meta.imagePrompt || '',
+    videoPrompt: charGen.meta.videoPrompt || '',
     charConfig: cfg
   };
   charGen.mode = 'hero';
@@ -303,6 +337,8 @@ function charGenApplyAsNpc() {
   const lookText = (charGen.meta.lookText || `${name}, un personnage intrigant.`).trim();
   const greeting = (charGen.meta.greeting || `Salut ! Moi c'est ${name}.`).trim();
   const goal = (charGen.meta.goal || '').trim();
+  const imgPrompt = (charGen.meta.imagePrompt || '').trim();
+  const vidPrompt = (charGen.meta.videoPrompt || '').trim();
 
   if (charGen.mode === 'npc' && charGen.targetHotspotId) {
     // Update existing NPC
@@ -318,6 +354,8 @@ function charGenApplyAsNpc() {
       existing.spriteDataUrl = '';
       existing.happyArchetype = charGen.meta.archetype || 'Allié';
       existing.happyGoal = goal;
+      existing.imagePrompt = imgPrompt;
+      existing.videoPrompt = vidPrompt;
       if (oldSc && oldSc.id !== targetSc.id) {
         oldSc.hotspots = oldSc.hotspots.filter(h => h.id !== existing.id);
         targetSc.hotspots.push(existing);
@@ -333,6 +371,8 @@ function charGenApplyAsNpc() {
         dlg.name = name;
         dlg.speakerName = name;
         dlg.speakerColor = color;
+        dlg.imagePrompt = imgPrompt;
+        dlg.videoPrompt = vidPrompt;
         if (dlg.nodes?.[0]) dlg.nodes[0].npcText = greeting;
       }
       charGen.targetSceneId = targetSc.id;
@@ -378,6 +418,8 @@ function charGenApplyAsNpc() {
     name,
     speakerName: name,
     speakerColor: color,
+    imagePrompt: imgPrompt,
+    videoPrompt: vidPrompt,
     startNodeId: 'n_root',
     nodes: [{ id: 'n_root', npcText: greeting, choices }]
   });
@@ -398,6 +440,8 @@ function charGenApplyAsNpc() {
     dialogueId: dlgId,
     happyArchetype: charGen.meta.archetype || 'Allié',
     happyGoal: goal,
+    imagePrompt: imgPrompt,
+    videoPrompt: vidPrompt,
     x: nx, y: ny, w: 22, h: 38,
     walkTo: { x: Math.max(24, nx - 22), y: Math.min(138, ny + 36) },
     visible: true,
@@ -427,4 +471,104 @@ function charGenSendToPixelArt() {
   drawCustomCharacterSprite(bctx, 12, 31, 0.78, charGen.facing, 0, false, charGen.config, 0);
   renderPixelArtCanvas();
   showToast('Sprite chargé dans l\'Atelier Pixel Art (24×32) !');
+}
+
+// --- AI PROMPTS « JEU » POUR PERSONNAGES (TURNAROUND / PORTRAIT / EN PIED) ---
+function describeCharConfigForPrompt(cfg, meta, lang) {
+  const isFr = lang === 'fr';
+  const c = cfg || {};
+  const m = meta || {};
+  const mapEn = {
+    bodyType: { normal: 'medium build', tall: 'tall slender build', stocky: 'stocky broad-shouldered build', small: 'petite build', calavera: 'skeleton Calavera figure', ghost: 'translucent glowing ghost figure' },
+    hairStyle: { ponytail: 'ponytail hair', spiky: 'spiky messy hair', long: 'long flowing hair', bob: 'bob haircut', curly: 'curly hair', mohawk: 'mohawk hair', bald: 'bald head' },
+    hatStyle: { tricorn: 'pirate tricorn hat', captain_plume: 'feathered captain hat', bandana: 'bandana', voodoo: 'ornate voodoo top hat', hood: 'mysterious hood', crown: 'royal crown', helmet: 'protective helmet', straw: 'woven straw hat' },
+    faceExtra: { beard_full: 'full beard', beard_long: 'long flowing beard', mustache: 'expressive mustache', goatee: 'goatee', eyepatch: 'eyepatch', glasses: 'glasses', scar: 'facial scar' },
+    outfitStyle: { pirate: 'adventure pirate shirt and sash', coat: 'long tailored captain coat', robe: 'mystical robe and cape', vest: 'seafarer vest', armor: 'armored tunic', suit_checkered: 'checkered vintage jacket suit', stillsuit: 'sci-fi desert stillsuit' },
+    prop: { cutlass: 'holding a cutlass blade', mug: 'holding a grog mug', staff: 'holding a mystical voodoo staff', lantern: 'holding a glowing lantern', map: 'holding a rolled treasure map', hook: 'with a metal hook hand', parrot: 'with a colorful parrot perched on the shoulder' }
+  };
+  const mapFr = {
+    bodyType: { normal: 'carrure équilibrée', tall: 'silhouette grande et élancée', stocky: 'carrure robuste et large d\'épaules', small: 'petite taille', calavera: 'personnage squelette Calavera', ghost: 'silhouette fantomatique translucide et luminescente' },
+    hairStyle: { ponytail: 'cheveux en queue de cheval', spiky: 'cheveux hirsutes', long: 'cheveux longs', bob: 'coupe au carré', curly: 'cheveux bouclés', mohawk: 'crête punk', bald: 'crâne chauve' },
+    hatStyle: { tricorn: 'chapeau tricorne de pirate', captain_plume: 'chapeau de capitaine à plume', bandana: 'bandana', voodoo: 'haut-de-forme vaudou orné', hood: 'capuche mystérieuse', crown: 'couronne royale', helmet: 'casque', straw: 'chapeau de paille' },
+    faceExtra: { beard_full: 'barbe fournie', beard_long: 'longue barbe', mustache: 'moustache expressive', goatee: 'bouc', eyepatch: 'cache-œil', glasses: 'lunettes', scar: 'cicatrice au visage' },
+    outfitStyle: { pirate: 'chemise d\'aventurier pirate', coat: 'long manteau de capitaine', robe: 'robe et cape mystique', vest: 'gilet marin', armor: 'armure légère', suit_checkered: 'veste vintage à carreaux', stillsuit: 'combinaison distille sci-fi' },
+    prop: { cutlass: 'tenant un sabre', mug: 'tenant une chope de grog', staff: 'tenant un bâton vaudou', lantern: 'tenant une lanterne allumée', map: 'tenant une carte au trésor roulée', hook: 'avec un crochet métallique', parrot: 'avec un perroquet coloré sur l\'épaule' }
+  };
+  const dict = isFr ? mapFr : mapEn;
+  const parts = [];
+  const charName = (m.name || (isFr ? 'Personnage d\'aventure' : 'Adventure character')).trim();
+  const role = (m.archetype || '').trim();
+  parts.push(role ? `${charName} (${role})` : charName);
+  if (dict.bodyType[c.bodyType]) parts.push(dict.bodyType[c.bodyType]);
+  if (dict.hairStyle[c.hairStyle]) parts.push(dict.hairStyle[c.hairStyle]);
+  if (c.hatStyle && c.hatStyle !== 'none' && dict.hatStyle[c.hatStyle]) {
+    parts.push((isFr ? 'portant un ' : 'wearing a ') + dict.hatStyle[c.hatStyle]);
+  }
+  if (c.faceExtra && c.faceExtra !== 'none' && dict.faceExtra[c.faceExtra]) {
+    parts.push((isFr ? 'avec ' : 'with ') + dict.faceExtra[c.faceExtra]);
+  }
+  if (dict.outfitStyle[c.outfitStyle]) {
+    parts.push((isFr ? 'vêtu de : ' : 'wearing ') + dict.outfitStyle[c.outfitStyle]);
+  }
+  if (c.prop && c.prop !== 'none' && dict.prop[c.prop]) {
+    parts.push(dict.prop[c.prop]);
+  }
+  if (m.lookText && m.lookText.trim()) {
+    parts.push(m.lookText.trim().replace(/\.+$/, ''));
+  }
+  return parts.join(', ');
+}
+
+function charGenSetPromptMode(mode) {
+  if (!['turnaround', 'portrait', 'fullbody'].includes(mode)) mode = 'turnaround';
+  charGen.promptMode = mode;
+  updateCharGenPromptPreview();
+}
+
+function getActiveCharGenPrompt() {
+  const lang = typeof getPromptLang === 'function' ? getPromptLang() : 'en';
+  const imported = (charGen.meta?.imagePrompt || '').trim();
+  const baseDesc = imported || describeCharConfigForPrompt(charGen.config, charGen.meta, lang);
+  const mode = charGen.promptMode || 'turnaround';
+  const kind = mode === 'portrait' ? 'char_portrait' : (mode === 'fullbody' ? 'char_fullbody' : 'char_turnaround');
+  return buildAdaptedPointClickPrompt(kind, baseDesc, charGen.meta?.name || 'Character', { lang });
+}
+
+function updateCharGenPromptPreview() {
+  const mode = charGen.promptMode || 'turnaround';
+  document.querySelectorAll('.cg-prompt-mode-btn').forEach(btn => {
+    const active = btn.dataset.cgpromptmode === mode;
+    btn.className = active
+      ? 'cg-prompt-mode-btn px-2 py-1 rounded text-[11px] font-semibold border bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+      : 'cg-prompt-mode-btn px-2 py-1 rounded text-[11px] font-medium border bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]';
+  });
+
+  const hasImported = !!(charGen.meta?.imagePrompt && charGen.meta.imagePrompt.trim());
+  const badge = document.getElementById('cg-prompt-source-badge');
+  if (badge) {
+    badge.textContent = hasImported
+      ? '✨ Prompt HappyScenar / personnalisé réutilisé'
+      : '⚙️ Généré automatiquement depuis l\'apparence';
+  }
+
+  const preview = document.getElementById('cg-prompt-preview');
+  if (preview && typeof buildAdaptedPointClickPrompt === 'function') {
+    preview.value = getActiveCharGenPrompt();
+  }
+}
+
+function copyCharGenPrompt() {
+  const txt = getActiveCharGenPrompt();
+  const preview = document.getElementById('cg-prompt-preview');
+  if (preview) preview.value = txt;
+  const modeLabels = {
+    turnaround: 'Turnaround (Face/Profil/Dos)',
+    portrait: 'Portrait Dialogue',
+    fullbody: 'Sprite En Pied'
+  };
+  const label = modeLabels[charGen.promptMode] || 'Turnaround / Portrait';
+  const langTag = (typeof getPromptLang === 'function' ? getPromptLang() : 'en').toUpperCase();
+  const engNames = { nanobanana: 'Nano Banana', midjourney: 'Midjourney', flux: 'Flux' };
+  const engTag = engNames[typeof getPromptEngine === 'function' ? getPromptEngine() : 'nanobanana'] || 'Nano Banana';
+  copyTextWithFeedback(txt, `📋 Prompt ${label} (${engTag} · ${langTag}) copié !`);
 }

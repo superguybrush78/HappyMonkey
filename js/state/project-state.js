@@ -48,6 +48,7 @@ function setArtStyle(style) {
   if (appMode === 'editor') {
     if (editorTab === 'scenes') renderEditorCanvas();
     if (editorTab === 'characters') { renderCharGenCastList(); renderCharGenPreview(); }
+    if (typeof syncPromptControlBars === 'function') syncPromptControlBars();
   } else if (playState) {
     updateTwpHeroCard();
   }

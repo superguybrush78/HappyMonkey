@@ -57,9 +57,16 @@ function renderDialoguesTab() {
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-2 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-bold">📹 Encart Vidéo / Portrait de Conversation (PiP)</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="copyAdaptedDialoguePrompt('inset')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🎬 Copier Prompt Encart Vidéo</button>
-            <button type="button" onclick="copyAdaptedDialoguePrompt('fullbody')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🧑 Copier Prompt Sprite En Pied</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select data-prompt-engine-select onchange="setPromptEngine(this.value)" class="px-1.5 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[11px] font-medium" title="Calibrer les prompts pour ce moteur IA">
+              <option value="nanobanana">🍌 Nano Banana</option>
+              <option value="midjourney">🎨 Midjourney v6.1</option>
+              <option value="flux">⚡ Flux</option>
+            </select>
+            <button type="button" data-prompt-lang-toggle onclick="togglePromptLang()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-semibold text-[11px]">🇬🇧 EN → FR</button>
+            <button type="button" onclick="copyAdaptedDialoguePrompt('portrait')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🖼️ Portrait</button>
+            <button type="button" onclick="copyAdaptedDialoguePrompt('inset')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🎬 Encart Vidéo</button>
+            <button type="button" onclick="copyAdaptedDialoguePrompt('fullbody')" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[11px]">🧑 Sprite En Pied</button>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -141,6 +148,7 @@ function renderDialoguesTab() {
       </div>
     </div>
   `;
+  if (typeof syncPromptControlBars === 'function') syncPromptControlBars();
 }
 
 function selectDialogue(id) { activeDialogueId = id; renderDialoguesTab(); }
@@ -169,13 +177,14 @@ function uploadDialogueMedia(field, evt) {
 function copyAdaptedDialoguePrompt(mode) {
   const d = project.dialogues.find(x => x.id === activeDialogueId);
   if (!d) return;
-  const raw = d.videoPrompt || d.imagePrompt || d.speakerName || d.name;
-  const txt = buildAdaptedPointClickPrompt(mode === 'fullbody' ? 'char_fullbody' : 'char_video_inset', raw, d.speakerName || d.name);
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(txt).then(() => showToast(`✨ Prompt ${mode === 'fullbody' ? 'Sprite En Pied' : 'Encart Vidéo'} copié !`));
-  } else {
-    prompt('Copiez ce prompt adapté :', txt);
-  }
+  const raw = mode === 'inset'
+    ? (d.videoPrompt || d.imagePrompt || d.speakerName || d.name)
+    : (d.imagePrompt || d.videoPrompt || d.speakerName || d.name);
+  const kind = mode === 'fullbody' ? 'char_fullbody' : (mode === 'portrait' ? 'char_portrait' : 'char_video_inset');
+  const label = mode === 'fullbody' ? 'Sprite En Pied' : (mode === 'portrait' ? 'Portrait Dialogue' : 'Encart Vidéo');
+  const txt = buildAdaptedPointClickPrompt(kind, raw, d.speakerName || d.name);
+  const langTag = (typeof getPromptLang === 'function' ? getPromptLang() : 'en').toUpperCase();
+  copyTextWithFeedback(txt, `✨ Prompt ${label} (${langTag}) copié !`);
 }
 function addNewDialogue() {
   const nid = uid('n');

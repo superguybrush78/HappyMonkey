@@ -44,32 +44,185 @@ function refreshSceneEditor() {
   }
   renderInspector();
   renderEditorCanvas();
+  syncPromptControlBars();
 }
 
-function buildAdaptedPointClickPrompt(kind, rawPrompt, name) {
+const HM_PROMPT_LANG_KEY = 'happymonkey_prompt_lang';
+const HM_PROMPT_ENGINE_KEY = 'happymonkey_prompt_engine';
+
+function getPromptLang() {
+  try {
+    const v = localStorage.getItem(HM_PROMPT_LANG_KEY);
+    if (v === 'fr' || v === 'en') return v;
+  } catch (e) {}
+  return 'en';
+}
+
+function setPromptLang(lang) {
+  const clean = lang === 'fr' ? 'fr' : 'en';
+  try { localStorage.setItem(HM_PROMPT_LANG_KEY, clean); } catch (e) {}
+  syncPromptControlBars();
+  showToast(clean === 'fr' ? '🌐 Prompts IA basculés en Français (FR)' : '🌐 AI Prompts switched to English (EN)');
+}
+
+function togglePromptLang() {
+  setPromptLang(getPromptLang() === 'fr' ? 'en' : 'fr');
+}
+
+function getPromptEngine() {
+  try {
+    const v = localStorage.getItem(HM_PROMPT_ENGINE_KEY);
+    if (v === 'nanobanana' || v === 'midjourney' || v === 'flux') return v;
+  } catch (e) {}
+  return 'nanobanana';
+}
+
+function setPromptEngine(engine) {
+  const clean = ['nanobanana', 'midjourney', 'flux'].includes(engine) ? engine : 'nanobanana';
+  try { localStorage.setItem(HM_PROMPT_ENGINE_KEY, clean); } catch (e) {}
+  syncPromptControlBars();
+}
+
+function syncPromptControlBars() {
+  const lang = getPromptLang();
+  const engine = getPromptEngine();
+  document.querySelectorAll('[data-prompt-lang-toggle]').forEach(btn => {
+    btn.textContent = lang === 'fr' ? '🇫🇷 FR → EN' : '🇬🇧 EN → FR';
+    btn.title = lang === 'fr'
+      ? 'Langue des prompts : Français (cliquer pour passer en Anglais)'
+      : 'Langue des prompts : Anglais (cliquer pour passer en Français)';
+    btn.dataset.lang = lang;
+  });
+  document.querySelectorAll('[data-prompt-engine-select]').forEach(sel => {
+    if (sel.value !== engine) sel.value = engine;
+  });
+  if (typeof updateCharGenPromptPreview === 'function') updateCharGenPromptPreview();
+  if (typeof refreshItemPromptPreviews === 'function') refreshItemPromptPreviews();
+}
+
+function copyTextWithFeedback(txt, toastMsg) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(txt).then(
+      () => showToast(toastMsg),
+      () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(toastMsg);
+        } catch (e) {
+          prompt('Copiez ce prompt adapté :', txt);
+        }
+      }
+    );
+  } else {
+    prompt('Copiez ce prompt adapté :', txt);
+  }
+}
+
+function applyPromptEngineCalibration(body, engine, kind, lang) {
+  const eng = engine || getPromptEngine();
+  const isFr = lang === 'fr';
+  if (eng === 'midjourney') {
+    const arMap = {
+      scene_image: '16:9',
+      scene_video: '16:9',
+      char_turnaround: '3:2',
+      char_portrait: '1:1',
+      char_fullbody: '2:3',
+      char_video_inset: '4:3',
+      item_icon: '1:1'
+    };
+    const noMap = {
+      scene_image: 'characters, people, text, UI, watermark',
+      scene_video: 'text, watermark, UI',
+      char_turnaround: 'text, watermark, cropped limbs, extra limbs, busy background',
+      char_portrait: 'text, watermark, UI, frame, cropped head',
+      char_fullbody: 'text, watermark, cropped feet, cluttered background',
+      char_video_inset: 'text, watermark, UI',
+      item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
+    };
+    const ar = arMap[kind] || '1:1';
+    const no = noMap[kind] || 'text, watermark';
+    return `${body} --ar ${ar} --style raw --v 6.1 --no ${no}`;
+  }
+  if (eng === 'flux') {
+    const suffix = isFr
+      ? 'Mise au point ultra-nette, séparation propre des contours, textures riches, contraste équilibré, zéro artefact.'
+      : 'Ultra-sharp focus, crisp edge separation, rich micro-textures, balanced contrast, zero artifacts.';
+    return `${body} ${suffix}`;
+  }
+  // Default: Nano Banana
+  const nbSuffix = isFr
+    ? 'Rendu studio cohérent Nano Banana, design constant, silhouette immédiatement lisible, asset prêt pour la production jeu.'
+    : 'Coherent Nano Banana studio rendering, consistent visual identity, crisp readable silhouette, game-ready asset.';
+  return `${body} ${nbSuffix}`;
+}
+
+function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
+  const cfg = opts || {};
+  const lang = cfg.lang || getPromptLang();
+  const engine = cfg.engine || getPromptEngine();
+  const isFr = lang === 'fr';
   const art = getArtStyle();
-  const styleMap = {
+
+  const styleMapEn = {
     webgl_pbr: 'cinematic 3D PBR diorama lighting, film noir volumetric shadows, realistic textures',
     grim_25d: 'Grim Fandango Remastered Art Deco film noir style, dramatic high-contrast lighting',
     mi3_hd: 'The Curse of Monkey Island (MI3) hand-painted 2D cel-shaded cartoon illustration, vibrant painterly brushwork',
     thimbleweed_neo: 'Thimbleweed Park neo-pixel art 320x148 style, crisp retro 1987 pixel edges with modern dynamic twilight lighting and neon bloom',
     retro_pixel: 'classic 1991 LucasArts VGA 320x148 pixel art, crisp dithering, 256-color palette'
   };
-  const styleTag = styleMap[art] || styleMap.webgl_pbr;
-  const base = (rawPrompt || name || 'Adventure scene').trim();
+  const styleMapFr = {
+    webgl_pbr: 'éclairage diorama 3D PBR cinématographique, ombres volumétriques film noir, textures réalistes',
+    grim_25d: 'style Art Déco film noir façon Grim Fandango Remastered, éclairage dramatique très contrasté',
+    mi3_hd: 'illustration 2D peinte à la main façon The Curse of Monkey Island (MI3), cel-shading expressif et coups de pinceau vibrants',
+    thimbleweed_neo: 'néo-pixel art 320x148 façon Thimbleweed Park, pixels nets rétro 1987 avec éclairages dynamiques crépusculaires et halo néon',
+    retro_pixel: 'pixel art classique LucasArts VGA 320x148 de 1991, tramage net, palette 256 couleurs'
+  };
+  const styleTag = (isFr ? styleMapFr[art] : styleMapEn[art]) || (isFr ? styleMapFr.webgl_pbr : styleMapEn.webgl_pbr);
+  const base = (rawPrompt || name || (isFr ? 'Scène de jeu d\'aventure' : 'Adventure scene')).trim().replace(/\.+$/, '');
+
+  let body = '';
   if (kind === 'scene_image') {
-    return `${base}. Point-and-click adventure game background, ${styleTag}, wide fixed horizontal establishing camera (21:9 aspect ratio), clear open foreground floor space for character walking (walkbox), atmospheric depth, NO characters, NO people, NO text, NO UI.`;
+    body = isFr
+      ? `${base}. Décor de jeu d'aventure Point & Click, ${styleTag}, plan large fixe horizontal (format 16:9), sol dégagé au premier plan pour la marche du personnage (walkbox), profondeur atmosphérique, SANS personnage, SANS foule, SANS texte, SANS interface.`
+      : `${base}. Point-and-click adventure game background, ${styleTag}, wide fixed horizontal establishing camera (16:9 aspect ratio), clear open foreground floor space for character walking (walkbox), atmospheric depth, NO characters, NO people, NO text, NO UI.`;
+  } else if (kind === 'scene_video') {
+    body = isFr
+      ? `${base}. Cinématique d'introduction Point & Click fluide de 5 secondes, ${styleTag}, lent travelling avant atmosphérique, mouvements d'ambiance subtils, cadrage cinémascope, sans texte incrusté.`
+      : `${base}. Smooth 5-second cinematic point-and-click game intro cut-scene, ${styleTag}, slow atmospheric camera push-in, subtle ambient motion, widescreen letterbox framing, no text overlay.`;
+    return body;
+  } else if (kind === 'char_turnaround') {
+    body = isFr
+      ? `${base}. Planche turnaround complète de personnage pour jeu d'aventure Point & Click (3 vues alignées côte à côte : vue de face, vue de profil, vue de dos), posture neutre debout de la tête aux pieds avec chaussures visibles, mêmes proportions et même tenue exactes sur les 3 vues, ${styleTag}, isolé sur fond uni neutre pour détourage facile, silhouette nette, SANS texte.`
+      : `${base}. Complete character turnaround reference sheet for a point-and-click adventure game (3 aligned full-body views side by side: front view, side profile view, back view), upright neutral standing pose head-to-toe with footwear visible, identical outfit and proportions across all 3 views, ${styleTag}, isolated on clean solid neutral background for easy cutout, crisp silhouette, NO text.`;
+  } else if (kind === 'char_portrait') {
+    body = isFr
+      ? `${base}. Portrait buste de dialogue (tête et épaules) pour encart de conversation de jeu Point & Click, visage expressif, cadrage carré 1:1 centré, ${styleTag}, éclairage studio dramatique avec léger contre-jour, tenue et coiffure cohérentes, fond sobre et lisible, SANS texte ni cadre UI.`
+      : `${base}. Expressive character dialogue portrait (head and shoulders bust shot) for a point-and-click adventure conversation box, centered 1:1 framing, ${styleTag}, dramatic studio lighting with subtle rim light, consistent outfit and facial features, clean uncluttered backdrop, NO text, NO UI frame.`;
+  } else if (kind === 'char_fullbody') {
+    body = isFr
+      ? `${base}. Sprite de personnage en pied pour jeu d'aventure Point & Click, ${styleTag}, vue de trois-quarts, visible de la tête aux pieds avec chaussures, isolé sur fond uni neutre pour détourage facile, silhouette nette, SANS texte.`
+      : `${base}. Full-body standing character sprite for a point-and-click adventure game, ${styleTag}, 3/4 side view, head-to-toe visible with boots, isolated on clean solid neutral background for easy cutout, crisp silhouette, NO text.`;
+  } else if (kind === 'char_video_inset') {
+    body = isFr
+      ? `${base}. Boucle vidéo portrait parlant (4 à 6 secondes) pour encart de dialogue Point & Click (format 4:3), ${styleTag}, clignements d'yeux subtils, mouvements de lèvres et légers hochements de tête expressifs, éclairage studio en contre-jour, sans texte.`
+      : `${base}. Talking head portrait loop (4-6 seconds) for a point-and-click dialogue video inset box (4:3 framing), ${styleTag}, subtle expressive eye blinks, lip movement and head gestures, moody backlit studio rim light, no text.`;
+    return body;
+  } else {
+    // item_icon (default)
+    body = isFr
+      ? `${base}. Icône d'objet d'inventaire isolée pour jeu d'aventure Point & Click, objet unique centré, silhouette forte et immédiatement lisible en petite taille, ${styleTag}, isolé sur fond uni neutre prêt pour détourage transparent, éclairage propre, SANS main, SANS personnage, SANS texte ni interface.`
+      : `${base}. Isolated single point-and-click inventory item icon, centered object, bold immediately readable silhouette even at small icon size, ${styleTag}, clean solid/transparent-ready background for effortless cutout, crisp studio lighting, NO hands, NO characters, NO text, NO UI.`;
   }
-  if (kind === 'scene_video') {
-    return `${base}. Smooth 5-second cinematic point-and-click game intro cut-scene, ${styleTag}, slow atmospheric camera push-in, subtle ambient motion, widescreen letterbox framing, no text overlay.`;
-  }
-  if (kind === 'char_fullbody') {
-    return `${base}. Full-body standing character sprite for a point-and-click adventure game, ${styleTag}, 3/4 side view, head-to-toe visible with boots, isolated on clean solid neutral background for easy cutout, crisp silhouette, no text.`;
-  }
-  if (kind === 'char_video_inset') {
-    return `${base}. Talking head portrait loop (4-6 seconds) for a point-and-click dialogue video inset box (4:3 framing), ${styleTag}, subtle expressive eye blinks, lip movement and head gestures, moody backlit studio rim light, no text.`;
-  }
-  return `${base}. Isolated point-and-click inventory item icon, ${styleTag}, centered, clean transparent background, bold readable silhouette.`;
+
+  return applyPromptEngineCalibration(body, engine, kind, lang);
 }
 
 function copyAdaptedScenePrompt(mode) {
@@ -78,11 +231,8 @@ function copyAdaptedScenePrompt(mode) {
   const txt = mode === 'video'
     ? buildAdaptedPointClickPrompt('scene_video', sc.videoPrompt || sc.imagePrompt || sc.happyDescription, sc.name)
     : buildAdaptedPointClickPrompt('scene_image', sc.imagePrompt || sc.happyDescription, sc.name);
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(txt).then(() => showToast(`✨ Prompt ${mode === 'video' ? 'Cut-scene Vidéo' : 'Décor Point & Click'} copié !`));
-  } else {
-    prompt('Copiez ce prompt adapté :', txt);
-  }
+  const langTag = getPromptLang().toUpperCase();
+  copyTextWithFeedback(txt, `✨ Prompt ${mode === 'video' ? 'Cut-scene Vidéo' : 'Décor Point & Click'} (${langTag}) copié !`);
 }
 
 function uploadSceneIntroCutscene(evt) {

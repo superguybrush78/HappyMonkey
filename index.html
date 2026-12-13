@@ -194,6 +194,17 @@
                 <span class="text-[11px] font-mono text-[var(--muted-foreground)] hidden group-open:inline">Masquer ▴</span>
               </summary>
               <div class="mt-2.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Calibration Prompts IA « Jeu » :</span>
+                  <div class="flex items-center gap-1.5">
+                    <select data-prompt-engine-select onchange="setPromptEngine(this.value)" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[11px] font-medium" title="Calibrer les prompts pour ce moteur IA">
+                      <option value="nanobanana">🍌 Nano Banana</option>
+                      <option value="midjourney">🎨 Midjourney v6.1</option>
+                      <option value="flux">⚡ Flux</option>
+                    </select>
+                    <button type="button" data-prompt-lang-toggle onclick="togglePromptLang()" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-[11px] font-semibold">🇬🇧 EN → FR</button>
+                  </div>
+                </div>
                 <div class="space-y-1">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[var(--muted-foreground)]">Prompt Image Décor (HappyScenar)</span>
@@ -237,12 +248,20 @@
       <section id="tab-items" class="hidden flex-1 p-4 overflow-y-auto custom-scroll">
         <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-sm font-bold">Objets d'inventaire</h2>
                 <p class="text-xs text-[var(--muted-foreground)]">Définissez les objets que le joueur peut ramasser, examiner, donner ou utiliser.</p>
               </div>
-              <button type="button" onclick="addNewItem()" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Nouvel objet</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select data-prompt-engine-select onchange="setPromptEngine(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium" title="Calibrer les prompts d'icônes pour ce moteur IA">
+                  <option value="nanobanana">🍌 Nano Banana</option>
+                  <option value="midjourney">🎨 Midjourney v6.1</option>
+                  <option value="flux">⚡ Flux</option>
+                </select>
+                <button type="button" data-prompt-lang-toggle onclick="togglePromptLang()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold">🇬🇧 EN → FR</button>
+                <button type="button" onclick="addNewItem()" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Nouvel objet</button>
+              </div>
             </div>
             <div id="items-editor-list" class="space-y-2"></div>
           </div>
@@ -455,6 +474,44 @@
               </div>
               <div id="chargen-presets-grid" class="grid grid-cols-2 gap-1.5"></div>
             </div>
+
+            <!-- AI PROMPTS « JEU » : TURNAROUND / PORTRAIT -->
+            <div id="cg-ai-prompt-card" class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[var(--border)]">
+                <div class="min-w-0">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">✨ Prompts IA « Jeu »</h3>
+                  <span id="cg-prompt-source-badge" class="inline-block text-[10px] font-mono text-[var(--primary)]">Auto depuis l'apparence</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <select data-prompt-engine-select onchange="setPromptEngine(this.value)" class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[11px] font-medium" title="Calibrer le prompt pour ce moteur IA">
+                    <option value="nanobanana">🍌 Nano Banana</option>
+                    <option value="midjourney">🎨 Midjourney v6.1</option>
+                    <option value="flux">⚡ Flux</option>
+                  </select>
+                  <button type="button" data-prompt-lang-toggle onclick="togglePromptLang()" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] text-[11px] font-semibold">🇬🇧 EN → FR</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-cgpromptmode="turnaround" onclick="charGenSetPromptMode('turnaround')" class="cg-prompt-mode-btn px-2 py-1 rounded text-[11px] font-semibold border">🔄 Turnaround</button>
+                <button type="button" data-cgpromptmode="portrait" onclick="charGenSetPromptMode('portrait')" class="cg-prompt-mode-btn px-2 py-1 rounded text-[11px] font-medium border">🖼️ Portrait</button>
+                <button type="button" data-cgpromptmode="fullbody" onclick="charGenSetPromptMode('fullbody')" class="cg-prompt-mode-btn px-2 py-1 rounded text-[11px] font-medium border">🧍 En pied</button>
+              </div>
+
+              <button id="cg-btn-copy-prompt" type="button" onclick="copyCharGenPrompt()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs">
+                📋 Prompt Turnaround / Portrait
+              </button>
+
+              <label class="flex flex-col gap-1">
+                <span class="text-[11px] text-[var(--muted-foreground)]">Base HappyScenar / Description libre</span>
+                <textarea id="cg-image-prompt" rows="2" placeholder="Prompt HappyScenar réutilisé automatiquement si présent..." oninput="charGenUpdateMeta('imagePrompt', this.value)" class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px]"></textarea>
+              </label>
+
+              <label class="flex flex-col gap-1">
+                <span class="text-[11px] text-[var(--muted-foreground)]">Aperçu calibré (prêt à copier)</span>
+                <textarea id="cg-prompt-preview" rows="3" readonly class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px] select-all"></textarea>
+              </label>
+            </div>
           </div>
 
           <!-- CENTER: LIVE ANIMATED PREVIEW & NARRATIVE IDENTITY -->
@@ -575,85 +632,87 @@
             </div>
           </div>
 
-          <!-- RIGHT: MODULAR APPEARANCE STUDIO -->
-          <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
-              <div>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Atelier d'Apparence Modulaire</h2>
-                <p class="text-[11px] text-[var(--muted-foreground)]">Combinez morphologie, coiffure, chapeau, tenue et accessoire.</p>
+          <!-- RIGHT: MODULAR APPEARANCE STUDIO + AI PROMPTS -->
+          <div class="lg:col-span-5 space-y-3">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+                <div>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Atelier d'Apparence Modulaire</h2>
+                  <p class="text-[11px] text-[var(--muted-foreground)]">Combinez morphologie, coiffure, chapeau, tenue et accessoire.</p>
+                </div>
+                <button type="button" onclick="charGenRandomizeLook()" class="px-2.5 py-1 rounded font-semibold bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">🎲 Look aléatoire</button>
               </div>
-              <button type="button" onclick="charGenRandomizeLook()" class="px-2.5 py-1 rounded font-semibold bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">🎲 Look aléatoire</button>
-            </div>
 
-            <!-- BODY & SKIN -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <span class="text-[var(--muted-foreground)] font-medium block">Gabarit / Morphologie</span>
-                <div id="cg-opt-bodyType" class="flex flex-wrap gap-1"></div>
+              <!-- BODY & SKIN -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <span class="text-[var(--muted-foreground)] font-medium block">Gabarit / Morphologie</span>
+                  <div id="cg-opt-bodyType" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[var(--muted-foreground)] font-medium">Teint / Peau</span>
+                    <input id="cg-col-skinColor" type="color" oninput="charGenSetProp('skinColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                  </div>
+                  <div id="cg-swatches-skinColor" class="flex flex-wrap gap-1"></div>
+                </div>
               </div>
-              <div class="space-y-1">
+
+              <!-- HAIR -->
+              <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
                 <div class="flex items-center justify-between">
-                  <span class="text-[var(--muted-foreground)] font-medium">Teint / Peau</span>
-                  <input id="cg-col-skinColor" type="color" oninput="charGenSetProp('skinColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                  <span class="text-[var(--muted-foreground)] font-medium">Coiffure &amp; Couleur</span>
+                  <div class="flex items-center gap-1.5">
+                    <div id="cg-swatches-hairColor" class="flex gap-1"></div>
+                    <input id="cg-col-hairColor" type="color" oninput="charGenSetProp('hairColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                  </div>
                 </div>
-                <div id="cg-swatches-skinColor" class="flex flex-wrap gap-1"></div>
+                <div id="cg-opt-hairStyle" class="flex flex-wrap gap-1"></div>
               </div>
-            </div>
 
-            <!-- HAIR -->
-            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
-              <div class="flex items-center justify-between">
-                <span class="text-[var(--muted-foreground)] font-medium">Coiffure &amp; Couleur</span>
-                <div class="flex items-center gap-1.5">
-                  <div id="cg-swatches-hairColor" class="flex gap-1"></div>
-                  <input id="cg-col-hairColor" type="color" oninput="charGenSetProp('hairColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+              <!-- HAT -->
+              <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--muted-foreground)] font-medium">Chapeau / Coiffe</span>
+                  <div class="flex items-center gap-1.5">
+                    <div id="cg-swatches-hatColor" class="flex gap-1"></div>
+                    <input id="cg-col-hatColor" type="color" oninput="charGenSetProp('hatColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
+                  </div>
+                </div>
+                <div id="cg-opt-hatStyle" class="flex flex-wrap gap-1"></div>
+              </div>
+
+              <!-- FACE & BEARD -->
+              <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)] font-medium block">Visage, Barbe &amp; Signe distinctif</span>
+                <div id="cg-opt-faceExtra" class="flex flex-wrap gap-1"></div>
+              </div>
+
+              <!-- OUTFIT & COLORS -->
+              <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)] font-medium block">Tenue &amp; Costume</span>
+                <div id="cg-opt-outfitStyle" class="flex flex-wrap gap-1"></div>
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                    <span class="text-[11px] text-[var(--muted-foreground)]">Couleur tenue</span>
+                    <input id="cg-col-primaryColor" type="color" oninput="charGenSetProp('primaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                  </label>
+                  <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                    <span class="text-[11px] text-[var(--muted-foreground)]">Chemise / Accent</span>
+                    <input id="cg-col-secondaryColor" type="color" oninput="charGenSetProp('secondaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                  </label>
+                  <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
+                    <span class="text-[11px] text-[var(--muted-foreground)]">Pantalon</span>
+                    <input id="cg-col-pantsColor" type="color" oninput="charGenSetProp('pantsColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
+                  </label>
                 </div>
               </div>
-              <div id="cg-opt-hairStyle" class="flex flex-wrap gap-1"></div>
-            </div>
 
-            <!-- HAT -->
-            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
-              <div class="flex items-center justify-between">
-                <span class="text-[var(--muted-foreground)] font-medium">Chapeau / Coiffe</span>
-                <div class="flex items-center gap-1.5">
-                  <div id="cg-swatches-hatColor" class="flex gap-1"></div>
-                  <input id="cg-col-hatColor" type="color" oninput="charGenSetProp('hatColor', this.value)" class="w-6 h-5 rounded border border-[var(--border)] cursor-pointer" />
-                </div>
+              <!-- PROP / ACCESSORY -->
+              <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)] font-medium block">Accessoire tenu / Compagnon</span>
+                <div id="cg-opt-prop" class="flex flex-wrap gap-1"></div>
               </div>
-              <div id="cg-opt-hatStyle" class="flex flex-wrap gap-1"></div>
-            </div>
-
-            <!-- FACE & BEARD -->
-            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
-              <span class="text-[var(--muted-foreground)] font-medium block">Visage, Barbe &amp; Signe distinctif</span>
-              <div id="cg-opt-faceExtra" class="flex flex-wrap gap-1"></div>
-            </div>
-
-            <!-- OUTFIT & COLORS -->
-            <div class="space-y-2 pt-2 border-t border-[var(--border)]">
-              <span class="text-[var(--muted-foreground)] font-medium block">Tenue &amp; Costume</span>
-              <div id="cg-opt-outfitStyle" class="flex flex-wrap gap-1"></div>
-              <div class="grid grid-cols-3 gap-2 pt-1">
-                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
-                  <span class="text-[11px] text-[var(--muted-foreground)]">Couleur tenue</span>
-                  <input id="cg-col-primaryColor" type="color" oninput="charGenSetProp('primaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
-                </label>
-                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
-                  <span class="text-[11px] text-[var(--muted-foreground)]">Chemise / Accent</span>
-                  <input id="cg-col-secondaryColor" type="color" oninput="charGenSetProp('secondaryColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
-                </label>
-                <label class="flex flex-col gap-1 bg-[var(--background)] p-1.5 rounded border border-[var(--border)]">
-                  <span class="text-[11px] text-[var(--muted-foreground)]">Pantalon</span>
-                  <input id="cg-col-pantsColor" type="color" oninput="charGenSetProp('pantsColor', this.value)" class="w-full h-6 rounded border border-[var(--border)] cursor-pointer" />
-                </label>
-              </div>
-            </div>
-
-            <!-- PROP / ACCESSORY -->
-            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
-              <span class="text-[var(--muted-foreground)] font-medium block">Accessoire tenu / Compagnon</span>
-              <div id="cg-opt-prop" class="flex flex-wrap gap-1"></div>
             </div>
           </div>
 

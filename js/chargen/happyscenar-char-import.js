@@ -82,6 +82,7 @@ function buildHappyMonkeyCharFromHs(ch, idx) {
     ? lines[0].slice(0, 150)
     : (ch.want ? ch.want.slice(0, 145) : `Bonjour, je suis ${ch.name}.`);
   const lookText = `${ch.name}${ch.archetype ? ' (' + ch.archetype + ')' : ''}. ${(ch.appearance || ch.psychProfile || '').slice(0, 130)}`;
+  const validImg = (typeof ch.image === 'string' && (ch.image.startsWith('data:') || ch.image.startsWith('http'))) ? ch.image : '';
   return {
     name: ch.name || `Personnage ${idx + 1}`,
     archetype: ch.archetype || ch.role || 'Allié',
@@ -91,6 +92,10 @@ function buildHappyMonkeyCharFromHs(ch, idx) {
     lookText,
     greeting,
     extraLine: lines[1] ? lines[1].slice(0, 160) : '',
+    imagePrompt: ch.imagePrompt || '',
+    videoPrompt: ch.videoPrompt || '',
+    videoUrl: ch.videoUrl || '',
+    portraitUrl: validImg,
     config: cfg,
     hasSpStudio: !!(ch.spStudioConfig && typeof ch.spStudioConfig === 'object')
   };
@@ -117,7 +122,7 @@ function renderHsCharPickerGrid() {
             <strong class="text-xs truncate">${escHtml(built.name)}</strong>
             ${built.hasSpStudio ? '<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)] font-mono">spStudio ✓</span>' : ''}
           </div>
-          <div class="text-[11px] text-[var(--muted-foreground)] truncate">${escHtml(built.archetype)} · ${escHtml(built.config.outfitStyle)}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate">${escHtml(built.archetype)} · ${escHtml(built.config.outfitStyle)}${built.imagePrompt ? ' · ✨ Prompt' : ''}</div>
           ${built.goal ? `<p class="text-[11px] text-[var(--muted-foreground)] line-clamp-2">${escHtml(built.goal)}</p>` : ''}
           <div class="flex flex-wrap gap-1 pt-1">
             <button type="button" onclick="importHsCharToEditor(${idx})" class="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]">✏️ Éditer</button>
@@ -143,7 +148,9 @@ function importHsCharToEditor(idx) {
     goal: built.goal,
     speechColor: built.speechColor,
     lookText: built.lookText,
-    greeting: built.greeting
+    greeting: built.greeting,
+    imagePrompt: built.imagePrompt,
+    videoPrompt: built.videoPrompt
   };
   charGen.config = JSON.parse(JSON.stringify(built.config));
   closeHsCharImportModal();
@@ -162,6 +169,11 @@ function importHsCharAsHero(idx) {
     hairColor: built.config.hairColor,
     coatColor: built.config.primaryColor,
     pantsColor: built.config.pantsColor,
+    imagePrompt: built.imagePrompt || project.hero?.imagePrompt || '',
+    videoPrompt: built.videoPrompt || project.hero?.videoPrompt || '',
+    videoUrl: built.videoUrl || project.hero?.videoUrl || '',
+    portraitUrl: built.portraitUrl || project.hero?.portraitUrl || '',
+    happyCharId: ch.id || project.hero?.happyCharId || null,
     charConfig: JSON.parse(JSON.stringify(built.config))
   };
   saveProject();
@@ -196,6 +208,10 @@ function importHsCharAsNpc(idx, silent) {
     name: built.name,
     speakerName: built.name,
     speakerColor: built.speechColor,
+    portraitUrl: built.portraitUrl || '',
+    videoUrl: built.videoUrl || '',
+    imagePrompt: built.imagePrompt || '',
+    videoPrompt: built.videoPrompt || '',
     startNodeId: 'n_root',
     nodes: [{ id: 'n_root', npcText: built.greeting, choices }]
   });
@@ -212,6 +228,10 @@ function importHsCharAsNpc(idx, silent) {
     facing: nx > 160 ? -1 : 1,
     speechColor: built.speechColor,
     spriteDataUrl: '',
+    happyPortraitUrl: built.portraitUrl || '',
+    videoUrl: built.videoUrl || '',
+    imagePrompt: built.imagePrompt || '',
+    videoPrompt: built.videoPrompt || '',
     dialogueId: dlgId,
     happyCharId: ch.id || null,
     happyArchetype: built.archetype,
