@@ -42,6 +42,7 @@ function refreshSceneEditor() {
     if (pVid) pVid.value = scene.videoPrompt || '';
     if (pCut) pCut.value = scene.introCutsceneUrl || '';
     if (typeof syncSceneAudioControls === 'function') syncSceneAudioControls(scene);
+    if (typeof syncSceneDepthControls === 'function') syncSceneDepthControls(scene);
   }
   if (typeof renderSceneVisualStatesPanel === 'function') renderSceneVisualStatesPanel();
   if (typeof renderSceneCutsceneLinkBox === 'function') renderSceneCutsceneLinkBox();
@@ -619,4 +620,78 @@ function previewSceneMusic() {
   SoundEngine.transitionSceneMusic(sc, { crossfadeMs: 250, forceEnable: true, forceRestart: true });
   syncSceneAudioControls(sc);
   showToast(`🎵 Aperçu musique : ${spec?.label || 'Scène'}`);
+}
+
+// --- WALK-BEHINDS, WIDE SCENE & PARALLAX ---
+function syncSceneDepthControls(sc) {
+  if (!sc) return;
+  const wInp = document.getElementById('inp-scene-width');
+  const pFar = document.getElementById('inp-scene-parallax-far');
+  const pNear = document.getElementById('inp-scene-parallax-near');
+  const cnt = document.getElementById('scene-wb-count');
+  const list = document.getElementById('scene-walkbehinds-list');
+  if (wInp) wInp.value = sc.sceneWidth || 320;
+  if (pFar) pFar.value = sc.parallaxFarUrl || '';
+  if (pNear) pNear.value = sc.parallaxNearUrl || '';
+  const wbs = Array.isArray(sc.walkBehinds) ? sc.walkBehinds : [];
+  if (cnt) cnt.textContent = `(${wbs.length})`;
+  if (!list) return;
+  if (!wbs.length) {
+    list.innerHTML = '<div class="text-[11px] text-[var(--muted-foreground)] font-mono">Aucun walk-behind défini.</div>';
+    return;
+  }
+  list.innerHTML = wbs.map((wb, i) => `
+    <div class="bg-[var(--background)] border border-[var(--border)] rounded p-2 grid grid-cols-12 gap-1.5 items-center text-[11px]">
+      <input type="text" value="${escHtml(wb.name || 'Plan ' + (i + 1))}" oninput="updateSceneWalkBehind(${i}, 'name', this.value)" class="col-span-3 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" title="Nom" />
+      <label class="col-span-2 flex items-center gap-1">X<input type="number" value="${wb.x || 0}" onchange="updateSceneWalkBehind(${i}, 'x', +this.value||0)" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+      <label class="col-span-2 flex items-center gap-1">Y<input type="number" value="${wb.y || 0}" onchange="updateSceneWalkBehind(${i}, 'y', +this.value||0)" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+      <label class="col-span-1 flex items-center gap-0.5">L<input type="number" value="${wb.w || 40}" onchange="updateSceneWalkBehind(${i}, 'w', Math.max(4,+this.value||40))" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+      <label class="col-span-1 flex items-center gap-0.5">H<input type="number" value="${wb.h || 40}" onchange="updateSceneWalkBehind(${i}, 'h', Math.max(4,+this.value||40))" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+      <label class="col-span-2 flex items-center gap-1 text-cyan-400">BaseY<input type="number" value="${wb.baselineY ?? ((wb.y || 0) + (wb.h || 40))}" onchange="updateSceneWalkBehind(${i}, 'baselineY', +this.value||0)" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-cyan-500/40 font-mono" /></label>
+      <button type="button" onclick="deleteSceneWalkBehind(${i})" class="col-span-1 text-rose-400 font-bold text-center" title="Supprimer">✕</button>
+    </div>
+  `).join('');
+}
+
+function updateSceneDepthField(field, val) {
+  const sc = getActiveScene();
+  if (!sc) return;
+  sc[field] = val;
+  saveProject();
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+function addSceneWalkBehind() {
+  const sc = getActiveScene();
+  if (!sc) return;
+  if (!Array.isArray(sc.walkBehinds)) sc.walkBehinds = [];
+  sc.walkBehinds.push({
+    id: uid('wb'),
+    name: `Pilier ${sc.walkBehinds.length + 1}`,
+    x: 135,
+    y: 62,
+    w: 36,
+    h: 72,
+    baselineY: 134
+  });
+  saveProject();
+  syncSceneDepthControls(sc);
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+function updateSceneWalkBehind(idx, field, val) {
+  const sc = getActiveScene();
+  if (!sc?.walkBehinds?.[idx]) return;
+  sc.walkBehinds[idx][field] = val;
+  saveProject();
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+function deleteSceneWalkBehind(idx) {
+  const sc = getActiveScene();
+  if (!sc?.walkBehinds) return;
+  sc.walkBehinds.splice(idx, 1);
+  saveProject();
+  syncSceneDepthControls(sc);
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
 }

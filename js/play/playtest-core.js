@@ -100,6 +100,7 @@ function startPlaytest(opts = {}) {
   const startScene = project.scenes.find(s => s.id === project.meta.startSceneId) || project.scenes[0];
   playState = {
     sceneId: startScene.id,
+    cameraX: 0,
     flags: JSON.parse(JSON.stringify(project.flags || {})),
     inventory: project.items.filter(i => i.startOwned).map(i => i.id),
     visibility: {},

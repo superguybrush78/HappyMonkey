@@ -236,6 +236,36 @@
               </div>
             </details>
 
+            <!-- DEPTH: WALK-BEHINDS, WIDE SCENE & PARALLAX -->
+            <details id="scene-depth-box" class="border-t border-[var(--border)] pt-2.5 text-xs group">
+              <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
+                <span>🧱 Profondeur (Walk-behinds), Scène large &amp; Parallaxe <span id="scene-wb-count" class="font-mono text-[11px] text-[var(--muted-foreground)]">(0)</span></span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] group-open:hidden">Afficher ▾</span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] hidden group-open:inline">Masquer ▴</span>
+              </summary>
+              <div class="mt-2.5 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label class="flex flex-col gap-1">
+                    <span class="text-[var(--muted-foreground)]">Largeur scène (px, 320–960)</span>
+                    <input id="inp-scene-width" type="number" min="320" max="960" step="20" value="320" onchange="updateSceneDepthField('sceneWidth', Math.max(320, Math.min(960, +this.value || 320)))" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono" />
+                  </label>
+                  <label class="flex flex-col gap-1">
+                    <span class="text-[var(--muted-foreground)]">Parallaxe arrière (URL)</span>
+                    <input id="inp-scene-parallax-far" type="text" placeholder="https://... (0.45x)" oninput="updateSceneDepthField('parallaxFarUrl', this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" />
+                  </label>
+                  <label class="flex flex-col gap-1">
+                    <span class="text-[var(--muted-foreground)]">Parallaxe avant (URL)</span>
+                    <input id="inp-scene-parallax-near" type="text" placeholder="https://... (1.25x)" oninput="updateSceneDepthField('parallaxNearUrl', this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" />
+                  </label>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Zones Walk-behind (le héros passe derrière si Y ≤ ligne de base)</span>
+                  <button type="button" onclick="addSceneWalkBehind()" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Walk-behind</button>
+                </div>
+                <div id="scene-walkbehinds-list" class="space-y-1.5"></div>
+              </div>
+            </details>
+
             <!-- HAPPYSCENAR PROMPTS & SCENE INTRO CUT-SCENE -->
             <details class="border-t border-[var(--border)] pt-2.5 text-xs group">
               <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">

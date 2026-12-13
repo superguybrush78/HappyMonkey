@@ -142,8 +142,15 @@ function playLoop() {
     skipCurrentSpeech();
   }
 
+  const maxCamX = Math.max(0, (sc?.sceneWidth || GAME_W) - GAME_W);
+  const targetCamX = Math.max(0, Math.min(maxCamX, (playState.hero.x || 0) - GAME_W / 2));
+  playState.cameraX = maxCamX > 0 ? ((playState.cameraX || 0) + (targetCamX - (playState.cameraX || 0)) * 0.14) : 0;
+  const camX = Math.round(playState.cameraX);
+
   ctx.save();
   ctx.scale(mult, mult);
+  ctx.save();
+  if (camX > 0) ctx.translate(-camX, 0);
 
   if (sc) {
     const scVis = typeof resolveSceneVisual === 'function'
@@ -301,10 +308,35 @@ function playLoop() {
         }
       });
 
+      (sc.walkBehinds || []).forEach(wb => {
+        const by = wb.baselineY ?? ((wb.y || 0) + (wb.h || 40));
+        drawables.push({
+          y: by,
+          draw: () => {
+            if (scVis.bgPreset === 'custom' && scVis.bgDataUrl && typeof bgImgCache !== 'undefined' && bgImgCache[scVis.bgDataUrl]?.complete) {
+              const img = bgImgCache[scVis.bgDataUrl];
+              const sw = sc.sceneWidth || GAME_W;
+              const sx = (wb.x / sw) * img.naturalWidth;
+              const sy = (wb.y / GAME_H) * img.naturalHeight;
+              const sW = (wb.w / sw) * img.naturalWidth;
+              const sH = (wb.h / GAME_H) * img.naturalHeight;
+              ctx.drawImage(img, sx, sy, sW, sH, wb.x, wb.y, wb.w, wb.h);
+            } else {
+              ctx.save();
+              ctx.fillStyle = 'rgba(20, 24, 38, 0.88)';
+              ctx.fillRect(wb.x, wb.y, wb.w, wb.h);
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+              ctx.strokeRect(wb.x + 0.5, wb.y + 0.5, wb.w - 1, wb.h - 1);
+              ctx.restore();
+            }
+          }
+        });
+      });
+
       drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
     }
 
-    drawEngineBadge(ctx, artStyle, useWebgl, scVis.bgPreset === 'custom' && !!scVis.bgDataUrl, GAME_W);
+    drawEngineBadge(ctx, artStyle, useWebgl, scVis.bgPreset === 'custom' && !!scVis.bgDataUrl, GAME_W + camX);
 
     if (playState.hoveredTarget && !playState.dialogue && !playState.chestOpen && !playState.cutsceneActive) {
       const h = playState.hoveredTarget;
@@ -346,6 +378,8 @@ function playLoop() {
       ctx.restore();
     }
   }
+
+  ctx.restore();
 
   if (playState.speech) {
     drawSpeechText(ctx, playState.speech, artStyle);

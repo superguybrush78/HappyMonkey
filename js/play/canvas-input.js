@@ -23,6 +23,7 @@ function initPlayCanvasEvents() {
     const sc = project.scenes.find(s => s.id === playState.sceneId);
     if (!sc) return;
     const p = getCanvasCoords(canvas, e);
+    p.x += Math.round(playState.cameraX || 0);
     let found = null;
     for (let i = sc.hotspots.length - 1; i >= 0; i--) {
       const h = sc.hotspots[i];
@@ -65,6 +66,7 @@ function initPlayCanvasEvents() {
     if (playState.cutsceneActive || playState.busy || playState.dialogue || playState.chestOpen) return;
 
     const p = getCanvasCoords(canvas, e);
+    p.x += Math.round(playState.cameraX || 0);
     const hs = playState.hoveredTarget;
 
     // MONKEY ISLAND 3 INTERACTION FLOW
