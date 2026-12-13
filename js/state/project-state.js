@@ -77,6 +77,7 @@ function saveProject() {
   } catch (e) { /* quota fallback */ }
   const titleEl = document.getElementById('header-project-title');
   if (titleEl) titleEl.textContent = project.meta.title || 'Sans titre';
+  if (typeof updatePuzzleTabBadge === 'function') updatePuzzleTabBadge();
 }
 
 function getActiveScene() {

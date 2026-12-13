@@ -63,6 +63,7 @@
     <button data-tab="characters" onclick="setEditorTab('characters')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🧑 Personnages</button>
     <button data-tab="items" onclick="setEditorTab('items')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎒 Inventaire &amp; Combos</button>
     <button data-tab="dialogues" onclick="setEditorTab('dialogues')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">💬 Dialogues</button>
+    <button data-tab="puzzles" onclick="setEditorTab('puzzles')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🧩 Graphe d'énigmes <span id="tab-puzzles-badge"></span></button>
     <button data-tab="pixelart" onclick="setEditorTab('pixelart')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎨 Atelier Pixel Art</button>
     <button data-tab="settings" onclick="setEditorTab('settings')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">⚙ Jeu &amp; Verbes</button>
   </nav>
@@ -718,6 +719,72 @@
 
         </div>
       </section>
+
+      <!-- TAB 7: GRAPHE D'ÉNIGMES (PUZZLE DEPENDENCY CHART À LA RON GILBERT) -->
+      <section id="tab-puzzles" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+        <!-- MAIN GRAPH CANVAS AREA -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col min-h-0 bg-[var(--background)]">
+          <!-- TOOLBAR -->
+          <div class="bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex items-center gap-1.5 mr-1">
+                <span class="text-sm font-bold">🧩 Graphe d'énigmes</span>
+                <span class="hidden sm:inline text-[11px] text-[var(--muted-foreground)]">(Puzzle Dependency Chart)</span>
+              </div>
+              <div id="pdc-stats-strip" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-pdc-filter="scene" onclick="togglePuzzleGraphFilter('scene')" class="px-2 py-1 rounded text-[11px] font-semibold border">🗺 Scènes</button>
+              <button type="button" data-pdc-filter="item" onclick="togglePuzzleGraphFilter('item')" class="px-2 py-1 rounded text-[11px] font-semibold border">🎒 Objets</button>
+              <button type="button" data-pdc-filter="flag" onclick="togglePuzzleGraphFilter('flag')" class="px-2 py-1 rounded text-[11px] font-semibold border">🚩 Flags</button>
+              <button type="button" data-pdc-filter="interaction" onclick="togglePuzzleGraphFilter('interaction')" class="px-2 py-1 rounded text-[11px] font-semibold border">⚙ Règles</button>
+              <button type="button" data-pdc-filter="onlyIssues" onclick="togglePuzzleGraphFilter('onlyIssues')" class="px-2 py-1 rounded text-[11px] font-medium border" title="Afficher uniquement les nœuds concernés par un softlock">⚠ Softlocks</button>
+
+              <div class="flex items-center gap-0.5 ml-1 bg-[var(--background)] border border-[var(--border)] rounded p-0.5">
+                <button type="button" onclick="zoomPuzzleGraph(-0.15)" class="px-1.5 py-0.5 rounded text-xs font-mono hover:bg-[var(--secondary)]" title="Zoom arrière">−</button>
+                <span id="pdc-zoom-label" class="px-1.5 text-[11px] font-mono text-[var(--muted-foreground)]">100%</span>
+                <button type="button" onclick="zoomPuzzleGraph(0.15)" class="px-1.5 py-0.5 rounded text-xs font-mono hover:bg-[var(--secondary)]" title="Zoom avant">+</button>
+                <button type="button" onclick="zoomPuzzleGraph(0)" class="px-1.5 py-0.5 rounded text-xs font-mono hover:bg-[var(--secondary)]" title="Réinitialiser la vue">⊡</button>
+              </div>
+
+              <button type="button" onclick="renderPuzzleGraphTab()" class="px-2 py-1 rounded text-[11px] font-medium bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)]" title="Ré-analyser le graphe">↻ Analyser</button>
+              <button type="button" onclick="exportPuzzleGraphSvg()" class="px-2 py-1 rounded text-[11px] font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90" title="Exporter le graphe en image vectorielle SVG">⬇ SVG</button>
+            </div>
+          </div>
+
+          <!-- SVG STAGE -->
+          <div id="pdc-svg-stage" class="flex-1 min-h-[420px] bg-[#0c111d] overflow-hidden relative"></div>
+
+          <!-- LEGEND BAR -->
+          <div class="bg-[var(--card)] border-t border-[var(--border)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#4f46e5]"></span> Scène</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#d97706]"></span> Objet</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#059669]"></span> Flag</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#475569]"></span> Interaction / Combo</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#ca8a04]"></span> Victoire</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#dc2626]"></span> Softlock / Impasse</span>
+            </div>
+            <span class="hidden sm:inline">Glisser le fond pour déplacer · Cliquer un nœud pour tracer ses dépendances</span>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: SOFTLOCK DIAGNOSTICS + NODE INSPECTOR -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-[var(--sidebar)] border-t lg:border-t-0 lg:border-l border-[var(--border)] p-3 flex flex-col gap-3 overflow-y-auto custom-scroll">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Diagnostic &amp; Softlocks</h2>
+            </div>
+            <div id="pdc-issues-list" class="space-y-2"></div>
+          </div>
+
+          <div class="border-t border-[var(--border)] pt-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-2">Inspecteur de nœud</h2>
+            <div id="pdc-node-inspector" class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5"></div>
+          </div>
+        </aside>
+      </section>
     </div>
 
     <!-- ==================== PLAYTEST VIEW ==================== -->
@@ -1214,6 +1281,7 @@
   <script defer src="js/editor/hotspot-inspector.js"></script>
   <script defer src="js/editor/inventory.js"></script>
   <script defer src="js/editor/dialogues.js"></script>
+  <script defer src="js/editor/puzzle-graph.js"></script>
   <script defer src="js/editor/pixel-art.js"></script>
   <script defer src="js/editor/settings.js"></script>
   <script defer src="js/chargen/chargen-data.js"></script>

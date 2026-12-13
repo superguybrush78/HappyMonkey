@@ -30,8 +30,9 @@ function setAppMode(mode) {
 
 function setEditorTab(tab) {
   editorTab = tab;
-  ['scenes', 'characters', 'items', 'dialogues', 'pixelart', 'settings'].forEach(t => {
-    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+  ['scenes', 'characters', 'items', 'dialogues', 'puzzles', 'pixelart', 'settings'].forEach(t => {
+    const sec = document.getElementById('tab-' + t);
+    if (sec) sec.classList.toggle('hidden', t !== tab);
   });
   document.querySelectorAll('.editor-tab-btn').forEach(btn => {
     const active = btn.dataset.tab === tab;
@@ -43,11 +44,13 @@ function setEditorTab(tab) {
   if (tab === 'characters') initCharacterGeneratorTab();
   if (tab === 'items') renderItemsTab();
   if (tab === 'dialogues') renderDialoguesTab();
+  if (tab === 'puzzles' && typeof renderPuzzleGraphTab === 'function') renderPuzzleGraphTab();
   if (tab === 'pixelart') initPixelArtTab();
   if (tab === 'settings') renderSettingsTab();
 }
 
 function refreshEditorUI() {
   document.getElementById('header-project-title').textContent = project.meta.title;
+  if (typeof updatePuzzleTabBadge === 'function') updatePuzzleTabBadge();
   setEditorTab(editorTab);
 }
