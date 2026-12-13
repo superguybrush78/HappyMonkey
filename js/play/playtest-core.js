@@ -108,10 +108,12 @@ function startPlaytest() {
       targetX: startScene.spawn?.x ?? 160,
       targetY: startScene.spawn?.y ?? 124,
       facing: 1,
+      dir: 'right',
       yaw: 0.45,
       walking: false,
       walkFrame: 0,
       walkTick: 0,
+      actionUntil: 0,
       onArrive: null
     },
     selectedVerb: null,

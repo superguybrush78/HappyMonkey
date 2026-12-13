@@ -113,7 +113,9 @@ function renderCharGenPreview() {
   const talking = charGen.anim === 'talk';
   const yaw = charGen.spin3d ? ((now / 950) % (Math.PI * 2)) : (charGen.facing >= 0 ? 0.48 : -0.48);
 
-  const useWebglPortrait = style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+  const activeTarget = typeof getSpriteAnimTargetObject === 'function' ? getSpriteAnimTargetObject() : null;
+  const hasCustomCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(activeTarget);
+  const useWebglPortrait = !hasCustomCycle && style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
   if (useWebglPortrait) {
     const glCv = HM_WEBGL.renderPortrait(charGen.backdrop || 'tavern', charGen.config, yaw, wf, talking, now, cv.width, cv.height);
     if (glCv) ctx.drawImage(glCv, 0, 0, 160, 110);
@@ -132,7 +134,11 @@ function renderCharGenPreview() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 160, 110);
 
-    if (style === 'mi3_hd') {
+    if (hasCustomCycle) {
+      const stateName = talking ? 'talk' : (charGen.anim === 'walk' ? 'walk' : 'idle');
+      const dir = charGen.facing < 0 ? 'left' : 'right';
+      drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, charGen.facing, now);
+    } else if (style === 'mi3_hd') {
       drawMi3HdCharacter(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
     } else if (style === 'thimbleweed_neo') {
       drawThimbleweedCharacter(ctx, 80, 96, 1.85, charGen.facing, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');

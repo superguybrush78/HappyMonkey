@@ -28,12 +28,21 @@ function renderEditorCanvas() {
   ctx.save();
   ctx.scale(mult, mult);
 
+  const previewFlags = typeof getEditorPreviewFlags === 'function' ? getEditorPreviewFlags() : (project.flags || {});
+  const scVis = typeof resolveSceneVisual === 'function'
+    ? resolveSceneVisual(scene, previewFlags)
+    : { bgPreset: scene.bgPreset || 'dock', bgDataUrl: scene.bgDataUrl || null };
+  const heroHasCustomCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(project.hero);
+
   const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
   const use3dPbr = artStyle === 'webgl_pbr';
   if (use3dPbr) {
     const chars = [];
     scene.hotspots.forEach(h => {
-      if (h.type === 'npc' && !h.spriteDataUrl) {
+      const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, previewFlags) : { visible: h.visible !== false, spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
+      if (!hVis.visible) return;
+      const npcHasCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h);
+      if (h.type === 'npc' && !hVis.spriteDataUrl && !npcHasCycle) {
         const footY = h.y + h.h;
         chars.push({
           x: h.x + h.w / 2, y: footY, scale: calcScaleForY(footY, scene),
@@ -43,15 +52,15 @@ function renderEditorCanvas() {
         });
       }
     });
-    if (scene.spawn) {
+    if (scene.spawn && !heroHasCustomCycle) {
       chars.push({
         x: scene.spawn.x, y: scene.spawn.y, scale: calcScaleForY(scene.spawn.y, scene),
         yaw: 0.45, walkFrame: 0, talking: false,
         cfg: resolveHeroCharCfg(project.hero)
       });
     }
-    if (scene.bgPreset === 'custom' && scene.bgDataUrl) {
-      drawSceneBackground(ctx, scene, now, 'grim_25d');
+    if (scVis.bgPreset === 'custom' && scVis.bgDataUrl) {
+      drawSceneBackground(ctx, scene, now, 'grim_25d', previewFlags);
       if (useWebgl) {
         const glCv = HM_WEBGL.renderCharactersOverlay(chars, now, canvas.width, canvas.height, GAME_W, GAME_H, scene.happyLightMood || 'desert');
         if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
@@ -60,41 +69,52 @@ function renderEditorCanvas() {
       }
     } else {
       if (useWebgl) {
-        const glCv = HM_WEBGL.renderScene(scene.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
+        const glCv = HM_WEBGL.renderScene(scVis.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
         if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
       } else {
-        HM_SOFT3D.renderScene(ctx, scene.bgPreset || 'dock', chars, now, GAME_W, GAME_H);
+        HM_SOFT3D.renderScene(ctx, scVis.bgPreset || 'dock', chars, now, GAME_W, GAME_H);
       }
     }
-    // Layer any 2D item icons or custom sprite overlays cleanly on top
+    // Layer any 2D item icons, conditional sprites, or custom animated sprite cycles on top
     scene.hotspots.forEach(h => {
-      if (h.type === 'npc' && h.spriteDataUrl) {
-        const img = getCachedImage(h.spriteDataUrl);
+      const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, previewFlags) : { visible: h.visible !== false, spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
+      if (!hVis.visible) return;
+      if (h.type === 'npc' && typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h)) {
+        const footX = h.x + h.w / 2;
+        const footY = h.y + h.h;
+        drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, scene), h.npcPreset || 'captain', h.facing || -1, now, false, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim);
+      } else if (hVis.spriteDataUrl) {
+        const img = getCachedImage(hVis.spriteDataUrl);
         if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
-      } else if (h.type !== 'npc' && h.spriteDataUrl) {
-        const img = getCachedImage(h.spriteDataUrl);
-        if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
-      } else if (h.type !== 'npc' && h.iconSprite) {
-        const img = getCachedImage(renderItemIconDataUrl(h.iconSprite));
+        else if (img) img.onload = () => renderEditorCanvas();
+      } else if (h.type !== 'npc' && hVis.iconSprite) {
+        const img = getCachedImage(renderItemIconDataUrl(hVis.iconSprite));
         if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
         else img.onload = () => renderEditorCanvas();
       }
     });
+    if (scene.spawn && heroHasCustomCycle) {
+      const sc = calcScaleForY(scene.spawn.y, scene);
+      drawHeroSprite(ctx, scene.spawn.x, scene.spawn.y, sc, 1, 0, false, project.hero, artStyle, undefined, scVis.bgPreset, 'right', false);
+    }
   } else {
-    drawSceneBackground(ctx, scene, now, artStyle);
+    drawSceneBackground(ctx, scene, now, artStyle, previewFlags);
 
-    // Draw Hotspot Icon Sprites & NPCs
+    // Draw Hotspot Icon Sprites & NPCs (resolving conditional visual states)
     scene.hotspots.forEach(h => {
+      const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, previewFlags) : { visible: h.visible !== false, spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
+      if (!hVis.visible) return;
       if (h.type === 'npc') {
         const footX = h.x + h.w / 2;
         const footY = h.y + h.h;
         const sc = calcScaleForY(footY, scene);
-        drawNpcSprite(ctx, footX, footY, sc, h.npcPreset || 'captain', h.facing || -1, now, false, h.spriteDataUrl, h.charConfig, artStyle, undefined, scene.bgPreset);
-      } else if (h.spriteDataUrl) {
-        const img = getCachedImage(h.spriteDataUrl);
+        drawNpcSprite(ctx, footX, footY, sc, h.npcPreset || 'captain', h.facing || -1, now, false, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim);
+      } else if (hVis.spriteDataUrl) {
+        const img = getCachedImage(hVis.spriteDataUrl);
         if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
-      } else if (h.iconSprite) {
-        const img = getCachedImage(renderItemIconDataUrl(h.iconSprite));
+        else if (img) img.onload = () => renderEditorCanvas();
+      } else if (hVis.iconSprite) {
+        const img = getCachedImage(renderItemIconDataUrl(hVis.iconSprite));
         if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
         else img.onload = () => renderEditorCanvas();
       }
@@ -103,11 +123,11 @@ function renderEditorCanvas() {
     // Draw Hero Spawn Preview
     if (scene.spawn) {
       const sc = calcScaleForY(scene.spawn.y, scene);
-      drawHeroSprite(ctx, scene.spawn.x, scene.spawn.y, sc, 1, 0, false, project.hero, artStyle, undefined, scene.bgPreset);
+      drawHeroSprite(ctx, scene.spawn.x, scene.spawn.y, sc, 1, 0, false, project.hero, artStyle, undefined, scVis.bgPreset, 'right', false);
     }
   }
 
-  drawEngineBadge(ctx, artStyle, useWebgl, scene.bgPreset === 'custom' && !!scene.bgDataUrl, GAME_W);
+  drawEngineBadge(ctx, artStyle, useWebgl, scVis.bgPreset === 'custom' && !!scVis.bgDataUrl, GAME_W);
 
   if (!document.getElementById('chk-show-overlays')?.checked) {
     ctx.restore();

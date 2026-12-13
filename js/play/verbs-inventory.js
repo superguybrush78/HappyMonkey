@@ -142,6 +142,10 @@ function updatePlaySentence() {
   const hovHs = playState.hoveredTarget;
   const isTwp = getUiStyle() === 'thimbleweed';
 
+  const hovHsName = hovHs
+    ? (typeof getHotspotDisplayName === 'function' ? getHotspotDisplayName(hovHs, playState.flags) : hovHs.name)
+    : '';
+
   // MI3 floating caption
   const cap = document.getElementById('mi3-hover-caption');
   if (cap) {
@@ -151,12 +155,12 @@ function updatePlaySentence() {
       if (hovHs) {
         const vId = resolveMi3ItemVerb(hovHs, selIt.id);
         const prep = vId === 'give' ? 'à' : 'avec';
-        cap.textContent = `${getVerbLabel(vId)} ${selIt.name} ${prep} ${hovHs.name}`;
+        cap.textContent = `${getVerbLabel(vId)} ${selIt.name} ${prep} ${hovHsName}`;
       } else {
         cap.textContent = `Utiliser ${selIt.name} avec...`;
       }
     } else if (hovHs) {
-      cap.textContent = hovHs.type === 'exit' ? `➜ ${hovHs.name}` : hovHs.name;
+      cap.textContent = hovHs.type === 'exit' ? `➜ ${hovHsName}` : hovHsName;
     } else {
       cap.textContent = '';
     }
@@ -176,9 +180,9 @@ function updatePlaySentence() {
     if (hovHs) {
       if (isTwp) {
         const smartV = resolveTwpSmartVerb(hovHs);
-        text = `Aller vers ${hovHs.name}  ·  [Clic droit : ${getVerbLabel(smartV)}]`;
+        text = `Aller vers ${hovHsName}  ·  [Clic droit : ${getVerbLabel(smartV)}]`;
       } else {
-        text = `Aller vers ${hovHs.name}`;
+        text = `Aller vers ${hovHsName}`;
       }
     } else if (hovIt) {
       text = isTwp ? `Utiliser ${hovIt.name}  ·  [Clic droit : Examiner]` : `Examiner / Utiliser ${hovIt.name}`;
@@ -190,10 +194,10 @@ function updatePlaySentence() {
     if (selIt) {
       const prep = vObj.id === 'give' ? 'à' : 'avec';
       text += ` ${selIt.name} ${prep}`;
-      if (hovHs) text += ` ${hovHs.name}`;
+      if (hovHs) text += ` ${hovHsName}`;
       else if (hovIt && hovIt.id !== selIt.id) text += ` ${hovIt.name}`;
     } else {
-      if (hovHs) text += ` ${hovHs.name}`;
+      if (hovHs) text += ` ${hovHsName}`;
       else if (hovIt) text += ` ${hovIt.name}`;
     }
   }

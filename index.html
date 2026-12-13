@@ -187,6 +187,26 @@
               </div>
             </div>
 
+            <!-- CONDITIONAL BACKGROUND VISUAL STATES BY FLAGS -->
+            <details id="scene-visual-states-box" class="border-t border-[var(--border)] pt-2.5 text-xs group">
+              <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
+                <span>🎭 États visuels du décor par flags <span id="scene-bg-states-count" class="font-mono text-[11px] text-[var(--muted-foreground)]">(0)</span></span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] group-open:hidden">Afficher ▾</span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] hidden group-open:inline">Masquer ▴</span>
+              </summary>
+              <div class="mt-2.5 space-y-2.5">
+                <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1">
+                  <div class="text-[11px] font-semibold text-[var(--muted-foreground)]">Simuler les flags sur le canevas d'édition :</div>
+                  <div id="editor-flag-preview-bar" class="flex flex-wrap items-center gap-1"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Variantes conditionnelles du décor (priorité de haut en bas)</span>
+                  <button type="button" onclick="addSceneBgVisualState()" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ État décor</button>
+                </div>
+                <div id="scene-bg-states-list" class="space-y-2"></div>
+              </div>
+            </details>
+
             <!-- HAPPYSCENAR PROMPTS & SCENE INTRO CUT-SCENE -->
             <details class="border-t border-[var(--border)] pt-2.5 text-xs group">
               <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
@@ -633,8 +653,14 @@
             </div>
           </div>
 
-          <!-- RIGHT: MODULAR APPEARANCE STUDIO + AI PROMPTS -->
+          <!-- RIGHT: MODULAR APPEARANCE STUDIO + SPRITE ANIMATION CYCLES -->
           <div class="lg:col-span-5 space-y-3">
+            <div class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-1.5">
+              <button type="button" data-cg-subtab="appearance" onclick="setCharGenRightPanel('appearance')" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">🎨 Apparence Modulaire</button>
+              <button type="button" data-cg-subtab="sprites" onclick="setCharGenRightPanel('sprites')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]">🎞 Cycles de Sprites Animés</button>
+            </div>
+            <div id="chargen-sprite-anim-panel" class="hidden space-y-3"></div>
+            <div id="chargen-appearance-panel" class="space-y-3">
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
               <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
                 <div>
@@ -714,6 +740,7 @@
                 <span class="text-[var(--muted-foreground)] font-medium block">Accessoire tenu / Compagnon</span>
                 <div id="cg-opt-prop" class="flex flex-wrap gap-1"></div>
               </div>
+            </div>
             </div>
           </div>
 
@@ -1267,6 +1294,7 @@
   <script defer src="js/render/characters/grim-3d.js"></script>
   <script defer src="js/render/characters/custom-sprite.js"></script>
   <script defer src="js/render/characters/thimbleweed.js"></script>
+  <script defer src="js/render/characters/sprite-animator.js"></script>
   <script defer src="js/render/characters/sprites.js"></script>
   <script defer src="js/render/characters/item-icons.js"></script>
   <script defer src="js/render/engines/webgl-engine.js"></script>
@@ -1274,10 +1302,12 @@
   <script defer src="js/render/engines/engine-badge.js"></script>
   <script defer src="js/data/demo-project.js"></script>
   <script defer src="js/state/project-state.js"></script>
+  <script defer src="js/state/visual-states.js"></script>
   <script defer src="js/ui/navigation.js"></script>
   <script defer src="js/ui/suite-modal.js"></script>
   <script defer src="js/editor/scenes.js"></script>
   <script defer src="js/editor/scene-canvas.js"></script>
+  <script defer src="js/editor/visual-states-ui.js"></script>
   <script defer src="js/editor/hotspot-inspector.js"></script>
   <script defer src="js/editor/inventory.js"></script>
   <script defer src="js/editor/dialogues.js"></script>
@@ -1288,6 +1318,7 @@
   <script defer src="js/chargen/chargen-convert.js"></script>
   <script defer src="js/chargen/chargen-studio.js"></script>
   <script defer src="js/chargen/chargen-preview.js"></script>
+  <script defer src="js/editor/sprite-anim-editor.js"></script>
   <script defer src="js/chargen/happyscenar-char-import.js"></script>
   <script defer src="js/play/playtest-core.js"></script>
   <script defer src="js/play/mi3-coin-chest.js"></script>

@@ -72,6 +72,9 @@ function renderInspector() {
         <button type="button" onclick="openCharacterGeneratorForNpc('${activeSceneId}', '${h.id}')" class="col-span-2 px-2 py-1.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
           🧑 Personnaliser dans le Générateur de Personnages
         </button>
+        <button type="button" onclick="openSpriteAnimEditorForNpc('${activeSceneId}', '${h.id}')" class="col-span-2 px-2 py-1.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">
+          🎞 Cycles de sprites animés ${typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h) ? '(Actifs ✓)' : '(Optionnel)'}
+        </button>
       </div>
     ` : `
       <div class="grid grid-cols-2 gap-2 text-xs bg-[var(--background)] p-2.5 rounded border border-[var(--border)]">
@@ -105,6 +108,8 @@ function renderInspector() {
         <input type="number" value="${h.walkTo?.y ?? 120}" onchange="updateHotspotWalkTo('y', parseInt(this.value)||0)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono" />
       </label>
     </div>
+
+    ${typeof renderHotspotVisualStatesHtml === 'function' ? renderHotspotVisualStatesHtml(h) : ''}
 
     <!-- INTERACTION RULES -->
     <div class="pt-3 border-t border-[var(--border)] space-y-2.5">

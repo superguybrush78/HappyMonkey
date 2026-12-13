@@ -73,6 +73,11 @@ function playLoop() {
       playState.hero.x += (dx / dist) * speed;
       playState.hero.y += (dy / dist) * speed;
       if (Math.abs(dx) > 0.2) playState.hero.facing = dx >= 0 ? 1 : -1;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        playState.hero.dir = dy < 0 ? 'up' : 'down';
+      } else {
+        playState.hero.dir = dx >= 0 ? 'right' : 'left';
+      }
       // Smooth 360° 3D heading for Grim Fandango 2.5D mode
       const targetYaw = Math.atan2(dx, dy);
       let diff = targetYaw - (playState.hero.yaw || 0);
@@ -92,13 +97,22 @@ function playLoop() {
   ctx.scale(mult, mult);
 
   if (sc) {
+    const scVis = typeof resolveSceneVisual === 'function'
+      ? resolveSceneVisual(sc, playState.flags)
+      : { bgPreset: sc.bgPreset || 'dock', bgDataUrl: sc.bgDataUrl || null };
+    const heroHasCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(project.hero);
+    const heroActionActive = !!(playState.hero.actionUntil && now < playState.hero.actionUntil);
+    const heroDir = playState.hero.dir || (playState.hero.facing < 0 ? 'left' : 'right');
+
     const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
     const use3dPbr = artStyle === 'webgl_pbr';
     if (use3dPbr) {
       const chars = [];
       sc.hotspots.forEach(h => {
-        if (playState.visibility[h.id] === false) return;
-        if (h.type === 'npc' && !h.spriteDataUrl) {
+        if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) return;
+        const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
+        const npcHasCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h);
+        if (h.type === 'npc' && !hVis.spriteDataUrl && !npcHasCycle) {
           const footX = h.x + h.w / 2;
           const footY = h.y + h.h;
           const npcTalking = playState.speech && !playState.speech.isHero;
@@ -109,15 +123,17 @@ function playLoop() {
           });
         }
       });
-      chars.push({
-        x: playState.hero.x, y: playState.hero.y, scale: calcScaleForY(playState.hero.y, sc),
-        yaw: typeof playState.hero.yaw === 'number' ? playState.hero.yaw : (playState.hero.facing >= 0 ? 0.52 : -0.52),
-        walkFrame: playState.hero.walkFrame,
-        talking: playState.speech && playState.speech.isHero,
-        cfg: resolveHeroCharCfg(project.hero)
-      });
-      if (sc.bgPreset === 'custom' && sc.bgDataUrl) {
-        drawSceneBackground(ctx, sc, now, 'grim_25d');
+      if (!heroHasCycle) {
+        chars.push({
+          x: playState.hero.x, y: playState.hero.y, scale: calcScaleForY(playState.hero.y, sc),
+          yaw: typeof playState.hero.yaw === 'number' ? playState.hero.yaw : (playState.hero.facing >= 0 ? 0.52 : -0.52),
+          walkFrame: playState.hero.walkFrame,
+          talking: playState.speech && playState.speech.isHero,
+          cfg: resolveHeroCharCfg(project.hero)
+        });
+      }
+      if (scVis.bgPreset === 'custom' && scVis.bgDataUrl) {
+        drawSceneBackground(ctx, sc, now, 'grim_25d', playState.flags);
         if (useWebgl) {
           const glCv = HM_WEBGL.renderCharactersOverlay(chars, now, canvas.width, canvas.height, GAME_W, GAME_H, sc.happyLightMood || 'desert');
           if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
@@ -126,29 +142,61 @@ function playLoop() {
         }
       } else {
         if (useWebgl) {
-          const glCv = HM_WEBGL.renderScene(sc.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
+          const glCv = HM_WEBGL.renderScene(scVis.bgPreset || 'dock', chars, now, canvas.width, canvas.height, GAME_W, GAME_H);
           if (glCv) ctx.drawImage(glCv, 0, 0, GAME_W, GAME_H);
         } else {
-          HM_SOFT3D.renderScene(ctx, sc.bgPreset || 'dock', chars, now, GAME_W, GAME_H);
+          HM_SOFT3D.renderScene(ctx, scVis.bgPreset || 'dock', chars, now, GAME_W, GAME_H);
         }
       }
-      // Layer 2D item hotspots & custom sprite overlays on top
+      // Layer 2D item hotspots, conditional sprites, and custom sprite animation cycles on top
+      const overlays = [];
       sc.hotspots.forEach(h => {
-        if (playState.visibility[h.id] === false) return;
-        if (h.spriteDataUrl) {
-          const img = getCachedImage(h.spriteDataUrl);
-          if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
-        } else if (h.type !== 'npc' && h.iconSprite) {
-          const img = getCachedImage(renderItemIconDataUrl(h.iconSprite));
-          if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
+        if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) return;
+        const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
+        if (h.type === 'npc' && typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h)) {
+          const footX = h.x + h.w / 2;
+          const footY = h.y + h.h;
+          const npcTalking = playState.speech && !playState.speech.isHero;
+          overlays.push({
+            y: footY,
+            draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim)
+          });
+        } else if (hVis.spriteDataUrl) {
+          overlays.push({
+            y: h.y + h.h,
+            draw: () => {
+              const img = getCachedImage(hVis.spriteDataUrl);
+              if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
+            }
+          });
+        } else if (h.type !== 'npc' && hVis.iconSprite) {
+          overlays.push({
+            y: h.y + h.h,
+            draw: () => {
+              const img = getCachedImage(renderItemIconDataUrl(hVis.iconSprite));
+              if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
+            }
+          });
         }
       });
+      if (heroHasCycle) {
+        overlays.push({
+          y: playState.hero.y,
+          draw: () => {
+            const s = calcScaleForY(playState.hero.y, sc);
+            const heroTalking = playState.speech && playState.speech.isHero;
+            drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroActionActive);
+          }
+        });
+      }
+      overlays.sort((a, b) => a.y - b.y).forEach(d => d.draw());
     } else {
-      drawSceneBackground(ctx, sc, now, artStyle);
+      drawSceneBackground(ctx, sc, now, artStyle, playState.flags);
 
       const drawables = [];
       sc.hotspots.forEach(h => {
-        if (playState.visibility[h.id] === false) return;
+        if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) return;
+        const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
         if (h.type === 'npc') {
           drawables.push({
             y: h.y + h.h,
@@ -157,26 +205,25 @@ function playLoop() {
               const footY = h.y + h.h;
               const s = calcScaleForY(footY, sc);
               const npcTalking = playState.speech && !playState.speech.isHero;
-              // In Grim Fandango 3D mode, NPCs subtly turn to face the Hero!
               const npcYaw = (artStyle === 'grim_25d' || artStyle === 'webgl_pbr')
                 ? Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26))
                 : undefined;
-              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, h.spriteDataUrl, h.charConfig, artStyle, npcYaw, sc.bgPreset);
+              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, npcYaw, scVis.bgPreset, h.spriteAnim);
             }
           });
-        } else if (h.spriteDataUrl) {
+        } else if (hVis.spriteDataUrl) {
           drawables.push({
             y: h.y + h.h,
             draw: () => {
-              const img = getCachedImage(h.spriteDataUrl);
+              const img = getCachedImage(hVis.spriteDataUrl);
               if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
             }
           });
-        } else if (h.iconSprite) {
+        } else if (hVis.iconSprite) {
           drawables.push({
             y: h.y + h.h,
             draw: () => {
-              const img = getCachedImage(renderItemIconDataUrl(h.iconSprite));
+              const img = getCachedImage(renderItemIconDataUrl(hVis.iconSprite));
               if (img && img.complete) ctx.drawImage(img, h.x, h.y, h.w, h.h);
             }
           });
@@ -188,14 +235,14 @@ function playLoop() {
         draw: () => {
           const s = calcScaleForY(playState.hero.y, sc);
           const heroTalking = playState.speech && playState.speech.isHero;
-          drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walkFrame, heroTalking, project.hero, artStyle, playState.hero.yaw, sc.bgPreset);
+          drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroActionActive);
         }
       });
 
       drawables.sort((a, b) => a.y - b.y).forEach(d => d.draw());
     }
 
-    drawEngineBadge(ctx, artStyle, useWebgl, sc.bgPreset === 'custom' && !!sc.bgDataUrl, GAME_W);
+    drawEngineBadge(ctx, artStyle, useWebgl, scVis.bgPreset === 'custom' && !!scVis.bgDataUrl, GAME_W);
 
     if (playState.hoveredTarget && !playState.dialogue && !playState.chestOpen) {
       const h = playState.hoveredTarget;

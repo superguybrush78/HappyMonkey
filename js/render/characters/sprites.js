@@ -38,7 +38,14 @@ function renderCharacterToDataUrl(cfg, artStyle) {
   return typeof c.toDataURL === 'function' ? c.toDataURL() : '';
 }
 
-function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, artStyle, yawRad, sceneBg) {
+function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, artStyle, yawRad, sceneBg, animDir, actionActive) {
+  if (typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(heroCfg)) {
+    const stateName = actionActive ? 'action' : (talking ? 'talk' : (walkFrame > 0 ? 'walk' : 'idle'));
+    const dir = animDir || (facing < 0 ? 'left' : 'right');
+    if (drawAnimatedSpriteCycle(ctx, x, y, scale, heroCfg.spriteAnim, stateName, dir, facing, Date.now())) {
+      return;
+    }
+  }
   const style = artStyle || 'retro_pixel';
   if (style === 'mi3_hd') {
     drawMi3HdCharacter(ctx, x, y, scale, facing, walkFrame, talking, resolveHeroCharCfg(heroCfg), Date.now());
@@ -117,7 +124,14 @@ function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, a
   ctx.restore();
 }
 
-function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg) {
+function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg, spriteAnim) {
+  if (spriteAnim && spriteAnim.enabled && typeof drawAnimatedSpriteCycle === 'function') {
+    const stateName = talking ? 'talk' : 'idle';
+    const dir = facing < 0 ? 'left' : 'right';
+    if (drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs || Date.now())) {
+      return;
+    }
+  }
   if (customDataUrl) {
     const img = getCachedImage(customDataUrl);
     if (img && img.complete && img.naturalWidth > 0) {

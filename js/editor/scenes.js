@@ -42,6 +42,7 @@ function refreshSceneEditor() {
     if (pVid) pVid.value = scene.videoPrompt || '';
     if (pCut) pCut.value = scene.introCutsceneUrl || '';
   }
+  if (typeof renderSceneVisualStatesPanel === 'function') renderSceneVisualStatesPanel();
   renderInspector();
   renderEditorCanvas();
   syncPromptControlBars();

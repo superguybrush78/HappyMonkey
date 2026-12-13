@@ -62,6 +62,10 @@ async function executeInteraction(hs, verbId, itemId) {
   }
   const centerX = hs.x + hs.w / 2;
   playState.hero.facing = centerX >= playState.hero.x ? 1 : -1;
+  playState.hero.dir = playState.hero.facing >= 0 ? 'right' : 'left';
+  if (['pick', 'open', 'close', 'push', 'pull', 'use', 'give'].includes(verbId)) {
+    playState.hero.actionUntil = Date.now() + 560;
+  }
 
   const rules = hs.interactions || [];
   let match = rules.find(r =>

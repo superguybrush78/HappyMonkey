@@ -1,0 +1,222 @@
+/**
+ * HappyMonkey — Moteur de cycles de sprites animés (4 directions, attente, parole, action).
+ * Fichier : js/render/characters/sprite-animator.js
+ */
+
+const SPRITE_CYCLE_DEFS = [
+  { id: 'idle',       icon: '🧍', label: 'Attente (Idle)',    defaultFps: 4,  loop: true  },
+  { id: 'walk_right', icon: '→',  label: 'Marche Droite',     defaultFps: 8,  loop: true  },
+  { id: 'walk_left',  icon: '←',  label: 'Marche Gauche',     defaultFps: 8,  loop: true  },
+  { id: 'walk_up',    icon: '↑',  label: 'Marche Haut (Dos)', defaultFps: 8,  loop: true  },
+  { id: 'walk_down',  icon: '↓',  label: 'Marche Bas (Face)', defaultFps: 8,  loop: true  },
+  { id: 'talk',       icon: '💬', label: 'Parole (Talk)',     defaultFps: 7,  loop: true  },
+  { id: 'action',     icon: '⚡', label: 'Action (Prendre)',  defaultFps: 10, loop: false }
+];
+
+function createDefaultSpriteAnim() {
+  const cycles = {};
+  SPRITE_CYCLE_DEFS.forEach(d => {
+    cycles[d.id] = { fps: d.defaultFps, loop: d.loop, flipX: false, frames: [] };
+  });
+  return {
+    enabled: false,
+    fps: 8,
+    pixelated: true,
+    scale: 1.0,
+    anchorY: 1.0,
+    cycles
+  };
+}
+
+function ensureSpriteAnim(obj) {
+  if (!obj) return createDefaultSpriteAnim();
+  if (!obj.spriteAnim || typeof obj.spriteAnim !== 'object') {
+    obj.spriteAnim = createDefaultSpriteAnim();
+  }
+  const sa = obj.spriteAnim;
+  if (typeof sa.enabled !== 'boolean') sa.enabled = false;
+  if (typeof sa.fps !== 'number' || Number.isNaN(sa.fps)) sa.fps = 8;
+  if (typeof sa.pixelated !== 'boolean') sa.pixelated = true;
+  if (typeof sa.scale !== 'number' || Number.isNaN(sa.scale)) sa.scale = 1.0;
+  if (typeof sa.anchorY !== 'number' || Number.isNaN(sa.anchorY)) sa.anchorY = 1.0;
+  if (!sa.cycles || typeof sa.cycles !== 'object') sa.cycles = {};
+  SPRITE_CYCLE_DEFS.forEach(d => {
+    if (!sa.cycles[d.id] || typeof sa.cycles[d.id] !== 'object') {
+      sa.cycles[d.id] = { fps: d.defaultFps, loop: d.loop, flipX: false, frames: [] };
+    }
+    if (!Array.isArray(sa.cycles[d.id].frames)) sa.cycles[d.id].frames = [];
+    if (typeof sa.cycles[d.id].fps !== 'number') sa.cycles[d.id].fps = d.defaultFps;
+    if (typeof sa.cycles[d.id].loop !== 'boolean') sa.cycles[d.id].loop = d.loop;
+  });
+  return sa;
+}
+
+function countTotalSpriteFrames(spriteAnim) {
+  if (!spriteAnim || !spriteAnim.cycles) return 0;
+  let total = 0;
+  SPRITE_CYCLE_DEFS.forEach(d => {
+    const arr = spriteAnim.cycles[d.id]?.frames;
+    if (Array.isArray(arr)) total += arr.length;
+  });
+  return total;
+}
+
+function hasActiveSpriteAnim(charObj) {
+  const sa = charObj?.spriteAnim;
+  if (!sa || !sa.enabled) return false;
+  return countTotalSpriteFrames(sa) > 0;
+}
+
+/**
+ * Selects the best available cycle & frame for the requested character state.
+ * Supports automatic horizontal mirroring between walk_right <-> walk_left
+ * and clean fallback to idle if a secondary cycle has no frames.
+ */
+function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
+  if (!spriteAnim || !spriteAnim.enabled || !spriteAnim.cycles) return null;
+  const cycles = spriteAnim.cycles;
+  const hasFrames = (k) => Array.isArray(cycles[k]?.frames) && cycles[k].frames.length > 0;
+
+  let chosenKey = null;
+  let autoFlip = false;
+  const dirClean = dir || (facing < 0 ? 'left' : 'right');
+
+  if (stateName === 'action' && hasFrames('action')) {
+    chosenKey = 'action';
+    autoFlip = facing < 0;
+  } else if (stateName === 'talk' && hasFrames('talk')) {
+    chosenKey = 'talk';
+    autoFlip = facing < 0;
+  } else if (stateName === 'walk') {
+    const exact = 'walk_' + dirClean;
+    if (hasFrames(exact)) {
+      chosenKey = exact;
+    } else if (dirClean === 'left' && hasFrames('walk_right')) {
+      chosenKey = 'walk_right';
+      autoFlip = true;
+    } else if (dirClean === 'right' && hasFrames('walk_left')) {
+      chosenKey = 'walk_left';
+      autoFlip = true;
+    } else if (hasFrames('walk_right')) {
+      chosenKey = 'walk_right';
+      autoFlip = facing < 0;
+    } else if (hasFrames('walk_left')) {
+      chosenKey = 'walk_left';
+      autoFlip = facing >= 0;
+    } else if (hasFrames('walk_down')) {
+      chosenKey = 'walk_down';
+    } else if (hasFrames('walk_up')) {
+      chosenKey = 'walk_up';
+    }
+  } else if (stateName && stateName.startsWith('walk_')) {
+    if (hasFrames(stateName)) {
+      chosenKey = stateName;
+    } else if (stateName === 'walk_left' && hasFrames('walk_right')) {
+      chosenKey = 'walk_right';
+      autoFlip = true;
+    } else if (stateName === 'walk_right' && hasFrames('walk_left')) {
+      chosenKey = 'walk_left';
+      autoFlip = true;
+    }
+  }
+
+  // Fallback to idle, then to first non-empty cycle
+  if (!chosenKey) {
+    if (hasFrames('idle')) {
+      chosenKey = 'idle';
+      autoFlip = facing < 0;
+    } else {
+      for (let i = 0; i < SPRITE_CYCLE_DEFS.length; i++) {
+        const k = SPRITE_CYCLE_DEFS[i].id;
+        if (hasFrames(k)) {
+          chosenKey = k;
+          autoFlip = (k === 'walk_right' && facing < 0) || (k === 'walk_left' && facing >= 0);
+          break;
+        }
+      }
+    }
+  }
+
+  if (!chosenKey) return null;
+  const cyc = cycles[chosenKey];
+  const frames = cyc.frames;
+  const fps = Math.max(1, Math.min(30, Number(cyc.fps || spriteAnim.fps || 8)));
+  const elapsedIdx = Math.floor((timeMs || Date.now()) / (1000 / fps));
+  const frameIdx = cyc.loop !== false
+    ? (elapsedIdx % frames.length)
+    : Math.min(frames.length - 1, elapsedIdx % frames.length);
+  const flipX = Boolean(autoFlip) !== Boolean(cyc.flipX);
+
+  return {
+    cycleKey: chosenKey,
+    frameIdx,
+    frameUrl: frames[frameIdx],
+    flipX
+  };
+}
+
+/**
+ * Draws an animated custom sprite frame anchored at feet (x, y) in 320x148 world coordinates.
+ * Returns true if drawn, false if image not ready or no frame available (caller can fall back).
+ */
+function drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs) {
+  const res = resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs);
+  if (!res || !res.frameUrl) return false;
+  const img = getCachedImage(res.frameUrl);
+  if (!img || !img.complete || img.naturalWidth <= 0) return false;
+
+  const baseH = 36 * (spriteAnim.scale || 1.0);
+  const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const drawH = baseH;
+  const drawW = Math.max(10, Math.min(64, drawH * aspect));
+  const anchorY = typeof spriteAnim.anchorY === 'number' ? spriteAnim.anchorY : 1.0;
+
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+
+  // Soft ground contact shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(0, -1, Math.max(6, drawW * 0.34), 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (res.flipX) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = !spriteAnim.pixelated;
+  ctx.drawImage(img, -drawW / 2, -drawH * anchorY, drawW, drawH);
+  ctx.restore();
+  return true;
+}
+
+/**
+ * Slices a loaded HTMLImageElement (spritesheet) into individual PNG data URLs
+ * for a given row (or across all cells if rowIndex < 0).
+ */
+function sliceSpritesheetToFrames(img, cols, rows, rowIndex, maxFrames) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return [];
+  const c = Math.max(1, Math.min(32, parseInt(cols, 10) || 4));
+  const r = Math.max(1, Math.min(32, parseInt(rows, 10) || 1));
+  const cellW = Math.floor(img.naturalWidth / c);
+  const cellH = Math.floor(img.naturalHeight / r);
+  if (cellW < 2 || cellH < 2) return [];
+
+  const out = [];
+  const limit = maxFrames > 0 ? maxFrames : c * r;
+  const startRow = rowIndex >= 0 ? Math.min(r - 1, rowIndex) : 0;
+  const endRow = rowIndex >= 0 ? startRow : r - 1;
+
+  const off = document.createElement('canvas');
+  off.width = cellW;
+  off.height = cellH;
+  const octx = off.getContext('2d');
+
+  for (let row = startRow; row <= endRow; row++) {
+    for (let col = 0; col < c; col++) {
+      if (out.length >= limit) break;
+      octx.clearRect(0, 0, cellW, cellH);
+      octx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, cellW, cellH);
+      out.push(off.toDataURL('image/png'));
+    }
+  }
+  return out;
+}

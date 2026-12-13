@@ -32,6 +32,10 @@ function initCharacterGeneratorTab() {
   syncCharGenFormInputs();
   renderCharGenPreview();
   if (typeof syncPromptControlBars === 'function') syncPromptControlBars();
+  if (typeof spriteAnimUi !== 'undefined' && spriteAnimUi.subTab === 'sprites' && typeof renderSpriteAnimEditor === 'function') {
+    renderSpriteAnimEditor();
+    startSpriteAnimPreviewLoop();
+  }
 }
 
 function renderCharGenStaticControls() {
@@ -110,6 +114,9 @@ function syncCharGenFormInputs() {
 
   renderCharGenOptionPills();
   updateCharGenPromptPreview();
+  if (typeof spriteAnimUi !== 'undefined' && spriteAnimUi.subTab === 'sprites' && typeof renderSpriteAnimEditor === 'function') {
+    renderSpriteAnimEditor();
+  }
 }
 
 function renderCharGenCastList() {
@@ -118,12 +125,13 @@ function renderCharGenCastList() {
   const heroCfg = charConfigFromHero(project.hero);
   const heroThumb = renderCharacterToDataUrl(heroCfg);
   const heroActive = charGen.mode === 'hero';
+  const heroHasAnim = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(project.hero);
   let html = `
     <button type="button" onclick="openCharacterGeneratorForHero()" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${heroActive ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
       <img src="${heroThumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
       <div class="min-w-0 flex-1">
         <div class="text-xs font-bold truncate">🦸 ${escHtml(project.hero?.name || 'Héros')}</div>
-        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable${project.hero?.imagePrompt ? ' · ✨ Prompt' : ''}</div>
+        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable${project.hero?.imagePrompt ? ' · ✨ Prompt' : ''}${heroHasAnim ? ' · 🎞 Sprites' : ''}</div>
       </div>
     </button>
   `;
@@ -135,12 +143,13 @@ function renderCharGenCastList() {
       const isSel = charGen.mode === 'npc' && charGen.targetHotspotId === npc.id;
       const dlg = (project.dialogues || []).find(d => d.id === npc.dialogueId);
       const hasPrompt = !!(npc.imagePrompt || dlg?.imagePrompt);
+      const hasAnim = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(npc);
       html += `
         <button type="button" onclick="openCharacterGeneratorForNpc('${sc.id}', '${npc.id}')" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${isSel ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
           <img src="${thumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
           <div class="min-w-0 flex-1">
             <div class="text-xs font-semibold truncate">${escHtml(npc.name)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}${hasPrompt ? ' · ✨' : ''}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}${hasPrompt ? ' · ✨' : ''}${hasAnim ? ' · 🎞' : ''}</div>
           </div>
         </button>
       `;
@@ -306,6 +315,9 @@ function charGenRandomizeAll() {
 
 function charGenApplyAsHero() {
   const cfg = JSON.parse(JSON.stringify(charGen.config));
+  const draftAnim = (charGen.mode === 'new' && charGen.spriteAnim && typeof countTotalSpriteFrames === 'function' && countTotalSpriteFrames(charGen.spriteAnim) > 0)
+    ? JSON.parse(JSON.stringify(charGen.spriteAnim))
+    : project.hero?.spriteAnim;
   project.hero = {
     ...project.hero,
     name: (charGen.meta.name || 'Héros').trim(),
@@ -315,7 +327,8 @@ function charGenApplyAsHero() {
     pantsColor: cfg.pantsColor,
     imagePrompt: charGen.meta.imagePrompt || '',
     videoPrompt: charGen.meta.videoPrompt || '',
-    charConfig: cfg
+    charConfig: cfg,
+    ...(draftAnim ? { spriteAnim: draftAnim } : {})
   };
   charGen.mode = 'hero';
   charGen.targetHotspotId = null;

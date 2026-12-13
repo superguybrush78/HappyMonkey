@@ -1,0 +1,587 @@
+/**
+ * HappyMonkey — Éditeur de cycles de sprites animés (spritesheets & images séquentielles).
+ * Fichier : js/editor/sprite-anim-editor.js
+ */
+
+let spriteAnimUi = {
+  subTab: 'appearance', // 'appearance' | 'sprites'
+  activeCycle: 'walk_right',
+  playing: true,
+  previewRaf: null,
+  sheetDataUrl: null,
+  sheetImg: null,
+  sheetCols: 4,
+  sheetRows: 4,
+  sheetRowIdx: 0
+};
+
+function getSpriteAnimTargetObject() {
+  if (typeof charGen === 'undefined') return project?.hero || null;
+  if (charGen.mode === 'hero') return project.hero;
+  if (charGen.mode === 'npc' && charGen.targetHotspotId) {
+    for (let i = 0; i < (project.scenes || []).length; i++) {
+      const found = (project.scenes[i].hotspots || []).find(h => h.id === charGen.targetHotspotId);
+      if (found) return found;
+    }
+  }
+  if (!charGen.spriteAnim) charGen.spriteAnim = createDefaultSpriteAnim();
+  return charGen;
+}
+
+function getSpriteAnimTargetLabel() {
+  if (typeof charGen === 'undefined') return 'Héros';
+  if (charGen.mode === 'hero') return `🦸 Héros (${project.hero?.name || 'Héros'})`;
+  if (charGen.mode === 'npc') return `🧑 PNJ (${charGen.meta?.name || 'PNJ'})`;
+  return `✨ Nouveau personnage (${charGen.meta?.name || 'Brouillon'})`;
+}
+
+function persistSpriteAnimChanges() {
+  if (charGen.mode === 'hero' || charGen.mode === 'npc') {
+    saveProject();
+    if (typeof renderCharGenCastList === 'function') renderCharGenCastList();
+    if (typeof renderEditorCanvas === 'function') renderEditorCanvas();
+  }
+  if (typeof renderCharGenPreview === 'function') renderCharGenPreview();
+}
+
+function setCharGenRightPanel(panel) {
+  spriteAnimUi.subTab = panel === 'sprites' ? 'sprites' : 'appearance';
+  const appEl = document.getElementById('chargen-appearance-panel');
+  const sprEl = document.getElementById('chargen-sprite-anim-panel');
+  if (appEl) appEl.classList.toggle('hidden', spriteAnimUi.subTab !== 'appearance');
+  if (sprEl) sprEl.classList.toggle('hidden', spriteAnimUi.subTab !== 'sprites');
+
+  document.querySelectorAll('[data-cg-subtab]').forEach(btn => {
+    const active = btn.dataset.cgSubtab === spriteAnimUi.subTab;
+    btn.className = active
+      ? 'px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+      : 'px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]';
+  });
+
+  if (spriteAnimUi.subTab === 'sprites') {
+    renderSpriteAnimEditor();
+    startSpriteAnimPreviewLoop();
+  } else {
+    stopSpriteAnimPreviewLoop();
+  }
+}
+
+function openSpriteAnimEditorForNpc(sceneId, hotspotId) {
+  openCharacterGeneratorForNpc(sceneId, hotspotId);
+  setCharGenRightPanel('sprites');
+}
+
+function openSpriteAnimEditorForHero() {
+  openCharacterGeneratorForHero();
+  setCharGenRightPanel('sprites');
+}
+
+function renderSpriteAnimEditor() {
+  const panel = document.getElementById('chargen-sprite-anim-panel');
+  if (!panel) return;
+  const target = getSpriteAnimTargetObject();
+  const sa = ensureSpriteAnim(target);
+  const cycKey = spriteAnimUi.activeCycle || 'idle';
+  const cyc = sa.cycles[cycKey] || sa.cycles.idle;
+  const totalFrames = countTotalSpriteFrames(sa);
+
+  const cycleButtonsHtml = SPRITE_CYCLE_DEFS.map(d => {
+    const cnt = sa.cycles[d.id]?.frames?.length || 0;
+    const active = d.id === cycKey;
+    const shortLbl = d.id.startsWith('walk_') ? (d.label.split(' ')[1] || d.label) : d.label.split(' ')[0];
+    return `
+      <button type="button" data-sae-cycle="${d.id}" onclick="saeSelectCycle('${d.id}')"
+        class="px-2 py-1 rounded text-[11px] border flex items-center gap-1 transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}">
+        <span>${d.icon}</span>
+        <span>${escHtml(shortLbl)}</span>
+        <span class="px-1 rounded text-[10px] font-mono ${cnt > 0 ? 'bg-black/25' : 'opacity-50'}">${cnt}</span>
+      </button>`;
+  }).join('');
+
+  const framesHtml = cyc.frames.length
+    ? cyc.frames.map((src, i) => `
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded p-1.5 flex flex-col items-center gap-1 w-[82px] shrink-0" data-sae-frame-idx="${i}">
+          <div class="w-14 h-14 flex items-center justify-center rounded bg-[#0c111d] overflow-hidden border border-[var(--border)]">
+            <img src="${src}" alt="Frame ${i + 1}" class="max-w-full max-h-full object-contain ${sa.pixelated ? 'pixelated' : ''}" />
+          </div>
+          <div class="text-[10px] font-mono text-[var(--muted-foreground)]">#${i + 1}</div>
+          <div class="flex items-center gap-0.5">
+            <button type="button" onclick="saeMoveFrame(${i}, -1)" class="px-1 py-0.5 rounded bg-[var(--secondary)] text-[10px] hover:opacity-80" title="Déplacer à gauche" ${i === 0 ? 'disabled' : ''}>◀</button>
+            <button type="button" onclick="saeDuplicateFrame(${i})" class="px-1 py-0.5 rounded bg-[var(--secondary)] text-[10px] hover:opacity-80" title="Dupliquer">⧉</button>
+            <button type="button" onclick="saeDeleteFrame(${i})" class="px-1 py-0.5 rounded bg-[var(--secondary)] text-[var(--error)] text-[10px] hover:opacity-80" title="Supprimer">✕</button>
+            <button type="button" onclick="saeMoveFrame(${i}, 1)" class="px-1 py-0.5 rounded bg-[var(--secondary)] text-[10px] hover:opacity-80" title="Déplacer à droite" ${i === cyc.frames.length - 1 ? 'disabled' : ''}>▶</button>
+          </div>
+        </div>
+      `).join('')
+    : `<div class="w-full py-4 text-center text-[11px] text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded">
+         Aucune frame dans ce cycle. Importez une feuille de sprites, des images séquentielles ou cliquez sur « ✨ Capturer 4 frames ».
+       </div>`;
+
+  const activeDef = SPRITE_CYCLE_DEFS.find(d => d.id === cycKey) || SPRITE_CYCLE_DEFS[0];
+
+  panel.innerHTML = `
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3 text-xs">
+      <!-- HEADER & MASTER TOGGLE -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">🎞 Cycles de Sprites Animés</h2>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Cible : <strong class="text-[var(--foreground)]">${escHtml(getSpriteAnimTargetLabel())}</strong> · ${totalFrames} frame${totalFrames > 1 ? 's' : ''}</p>
+        </div>
+        <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-md border ${sa.enabled ? 'border-[#10b981] bg-[#064e3b] text-[#ecfdf5]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'} cursor-pointer font-semibold">
+          <input id="sae-chk-enabled" type="checkbox" ${sa.enabled ? 'checked' : ''} onchange="saeSetEnabled(this.checked)" class="accent-[#10b981]" />
+          <span>${sa.enabled ? 'Cycles actifs' : 'Repli 5 moteurs'}</span>
+        </label>
+      </div>
+
+      <p class="text-[11px] text-[var(--muted-foreground)]">
+        Quand activé avec au moins 1 frame, le moteur joue vos cycles personnalisés (avec miroir auto Droite ↔ Gauche). Sinon, HappyMonkey se replie automatiquement sur les 5 moteurs graphiques intégrés.
+      </p>
+
+      <!-- CYCLE SELECTOR -->
+      <div class="flex flex-wrap gap-1.5" id="sae-cycle-bar">
+        ${cycleButtonsHtml}
+      </div>
+
+      <!-- LIVE PREVIEW + SETTINGS -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5">
+        <div class="sm:col-span-5 flex flex-col items-center gap-1.5">
+          <div class="w-full rounded overflow-hidden border border-[var(--border)] bg-[#0c111d]" style="aspect-ratio: 4/3;">
+            <canvas id="sae-preview-canvas" width="160" height="120" class="w-full h-full block"></canvas>
+          </div>
+          <div class="flex items-center gap-1.5 w-full">
+            <button type="button" onclick="saeTogglePlay()" class="flex-1 px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold hover:border-[var(--primary)]">
+              ${spriteAnimUi.playing ? '⏸ Pause' : '▶ Lecture'}
+            </button>
+            <button type="button" onclick="saeCaptureFromActiveEngine()" class="flex-1 px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90" title="Capture 4 frames animées depuis le moteur graphique actif pour tester ou retoucher">
+              ✨ Capturer 4 frames
+            </button>
+          </div>
+        </div>
+
+        <div class="sm:col-span-7 space-y-2">
+          <div class="font-semibold text-[var(--foreground)]">${activeDef.icon} ${escHtml(activeDef.label)}</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex flex-col gap-0.5">
+              <span class="text-[11px] text-[var(--muted-foreground)]">Vitesse : <strong id="sae-fps-val">${cyc.fps} FPS</strong></span>
+              <input id="sae-inp-fps" type="range" min="1" max="24" step="1" value="${cyc.fps}" oninput="saeUpdateCycleProp('fps', parseInt(this.value, 10))" class="accent-[var(--primary)]" />
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="text-[11px] text-[var(--muted-foreground)]">Échelle : <strong id="sae-scale-val">${(sa.scale || 1).toFixed(2)}×</strong></span>
+              <input id="sae-inp-scale" type="range" min="0.5" max="2.0" step="0.05" value="${sa.scale || 1}" oninput="saeUpdateRootProp('scale', parseFloat(this.value))" class="accent-[var(--primary)]" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 pt-0.5">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" ${cyc.loop !== false ? 'checked' : ''} onchange="saeUpdateCycleProp('loop', this.checked)" class="accent-[var(--primary)]" />
+              <span>Boucle</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" ${cyc.flipX ? 'checked' : ''} onchange="saeUpdateCycleProp('flipX', this.checked)" class="accent-[var(--primary)]" />
+              <span>Miroir H</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" ${sa.pixelated !== false ? 'checked' : ''} onchange="saeUpdateRootProp('pixelated', this.checked)" class="accent-[var(--primary)]" />
+              <span>Pixel Art net</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border)]">
+            <label class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--primary)] font-semibold cursor-pointer hover:opacity-90">
+              🖼 + Images séquentielles
+              <input id="sae-seq-input" type="file" accept="image/*" multiple class="hidden" onchange="saeImportSequentialImages(event)" />
+            </label>
+            <button type="button" onclick="saeClearCycle()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] hover:opacity-90">🗑 Vider cycle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FRAME TIMELINE STRIP -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Images du cycle « ${escHtml(activeDef.label)} » (${cyc.frames.length})</span>
+        </div>
+        <div id="sae-frames-strip" class="flex gap-2 overflow-x-auto pb-1 custom-scroll">
+          ${framesHtml}
+        </div>
+      </div>
+
+      <!-- SPRITESHEET SLICER -->
+      <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-[var(--foreground)]">🧩 Découpeur de Feuille de Sprites (Spritesheet)</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Importez une grille PNG/WebP et découpez une ligne ou les 4 directions en un clic.</div>
+          </div>
+          <label class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer hover:border-[var(--primary)]">
+            📂 Charger spritesheet
+            <input id="sae-sheet-input" type="file" accept="image/*" class="hidden" onchange="saeLoadSpritesheet(event)" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <label class="flex flex-col gap-0.5">
+            <span class="text-[11px] text-[var(--muted-foreground)]">Colonnes</span>
+            <input id="sae-sheet-cols" type="number" min="1" max="24" value="${spriteAnimUi.sheetCols}" onchange="saeSetSheetGrid('sheetCols', this.value)" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+          </label>
+          <label class="flex flex-col gap-0.5">
+            <span class="text-[11px] text-[var(--muted-foreground)]">Lignes</span>
+            <input id="sae-sheet-rows" type="number" min="1" max="24" value="${spriteAnimUi.sheetRows}" onchange="saeSetSheetGrid('sheetRows', this.value)" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+          </label>
+          <label class="flex flex-col gap-0.5">
+            <span class="text-[11px] text-[var(--muted-foreground)]">Ligne cible (0..)</span>
+            <input id="sae-sheet-rowidx" type="number" min="0" max="23" value="${spriteAnimUi.sheetRowIdx}" onchange="saeSetSheetGrid('sheetRowIdx', this.value)" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+          </label>
+        </div>
+
+        ${spriteAnimUi.sheetDataUrl ? `
+          <div class="rounded border border-[var(--border)] bg-[#0c111d] p-1.5 flex justify-center">
+            <canvas id="sae-sheet-canvas" width="280" height="140" class="max-w-full h-auto block pixelated"></canvas>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="saeSliceRowToActiveCycle()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+              ✂ Découper ligne ${spriteAnimUi.sheetRowIdx} → ${escHtml(activeDef.label.split(' ')[0])}
+            </button>
+            <button type="button" onclick="saeAutoSlice4Directions()" class="flex-1 px-2.5 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90" title="Découpe les 4 premières lignes en Bas / Gauche / Droite / Haut (standard RPG Maker / LPC)">
+              ✂ Auto-découper 4 directions
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  drawSaeSpritesheetGrid();
+  drawSaePreviewFrame();
+}
+
+function saeSelectCycle(cycleId) {
+  spriteAnimUi.activeCycle = cycleId;
+  renderSpriteAnimEditor();
+}
+
+function saeTogglePlay() {
+  spriteAnimUi.playing = !spriteAnimUi.playing;
+  renderSpriteAnimEditor();
+}
+
+function saeSetEnabled(val) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  sa.enabled = Boolean(val);
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(sa.enabled ? '🎞 Cycles de sprites personnalisés activés' : '🎨 Repli sur les 5 moteurs graphiques activé');
+}
+
+function saeUpdateRootProp(prop, val) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  sa[prop] = val;
+  const scLbl = document.getElementById('sae-scale-val');
+  if (prop === 'scale' && scLbl) scLbl.textContent = `${Number(val).toFixed(2)}×`;
+  persistSpriteAnimChanges();
+  if (prop !== 'scale') renderSpriteAnimEditor();
+}
+
+function saeUpdateCycleProp(prop, val) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const cyc = sa.cycles[spriteAnimUi.activeCycle];
+  if (!cyc) return;
+  cyc[prop] = val;
+  const fpsLbl = document.getElementById('sae-fps-val');
+  if (prop === 'fps' && fpsLbl) fpsLbl.textContent = `${val} FPS`;
+  persistSpriteAnimChanges();
+  if (prop !== 'fps') renderSpriteAnimEditor();
+}
+
+function saeMoveFrame(idx, delta) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const frames = sa.cycles[spriteAnimUi.activeCycle]?.frames;
+  if (!frames) return;
+  const targetIdx = idx + delta;
+  if (targetIdx < 0 || targetIdx >= frames.length) return;
+  const tmp = frames[idx];
+  frames[idx] = frames[targetIdx];
+  frames[targetIdx] = tmp;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+}
+
+function saeDuplicateFrame(idx) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const frames = sa.cycles[spriteAnimUi.activeCycle]?.frames;
+  if (!frames || !frames[idx]) return;
+  frames.splice(idx + 1, 0, frames[idx]);
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+}
+
+function saeDeleteFrame(idx) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const frames = sa.cycles[spriteAnimUi.activeCycle]?.frames;
+  if (!frames) return;
+  frames.splice(idx, 1);
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+}
+
+function saeClearCycle() {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const cyc = sa.cycles[spriteAnimUi.activeCycle];
+  if (!cyc) return;
+  cyc.frames = [];
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+}
+
+function saeImportSequentialImages(evt) {
+  const files = Array.from(evt?.target?.files || []);
+  if (!files.length) return;
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const cyc = sa.cycles[spriteAnimUi.activeCycle];
+  if (!cyc) return;
+
+  Promise.all(files.map(file => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  }))).then(urls => {
+    const valid = urls.filter(Boolean);
+    if (valid.length) {
+      cyc.frames.push(...valid);
+      sa.enabled = true;
+      persistSpriteAnimChanges();
+      renderSpriteAnimEditor();
+      showToast(`🎞 ${valid.length} image(s) ajoutée(s) au cycle ${spriteAnimUi.activeCycle}`);
+    }
+  });
+  evt.target.value = '';
+}
+
+function saeLoadSpritesheet(evt) {
+  const file = evt?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    spriteAnimUi.sheetDataUrl = reader.result;
+    const img = new Image();
+    img.onload = () => {
+      spriteAnimUi.sheetImg = img;
+      renderSpriteAnimEditor();
+      showToast(`🧩 Feuille de sprites chargée (${img.naturalWidth}×${img.naturalHeight} px)`);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
+}
+
+function saeSetSheetGrid(field, val) {
+  const n = parseInt(val, 10);
+  if (field === 'sheetRowIdx') {
+    spriteAnimUi.sheetRowIdx = Math.max(0, Math.min(spriteAnimUi.sheetRows - 1, Number.isNaN(n) ? 0 : n));
+  } else {
+    spriteAnimUi[field] = Math.max(1, Math.min(24, Number.isNaN(n) ? 4 : n));
+    if (spriteAnimUi.sheetRowIdx >= spriteAnimUi.sheetRows) {
+      spriteAnimUi.sheetRowIdx = Math.max(0, spriteAnimUi.sheetRows - 1);
+    }
+  }
+  renderSpriteAnimEditor();
+}
+
+function drawSaeSpritesheetGrid() {
+  const cv = document.getElementById('sae-sheet-canvas');
+  const img = spriteAnimUi.sheetImg;
+  if (!cv || !img || !img.complete || !img.naturalWidth) return;
+  const maxW = 320;
+  const maxH = 160;
+  const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
+  const w = Math.max(80, Math.round(img.naturalWidth * ratio));
+  const h = Math.max(60, Math.round(img.naturalHeight * ratio));
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const cols = spriteAnimUi.sheetCols;
+  const rows = spriteAnimUi.sheetRows;
+  const cw = w / cols;
+  const ch = h / rows;
+
+  // Highlight selected row
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+  ctx.fillRect(0, spriteAnimUi.sheetRowIdx * ch, w, ch);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, spriteAnimUi.sheetRowIdx * ch + 1, w - 2, ch - 2);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.lineWidth = 1;
+  for (let c = 1; c < cols; c++) {
+    ctx.beginPath(); ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, h); ctx.stroke();
+  }
+  for (let r = 1; r < rows; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r * ch); ctx.lineTo(w, r * ch); ctx.stroke();
+  }
+}
+
+function saeSliceRowToActiveCycle() {
+  if (!spriteAnimUi.sheetImg) return;
+  const frames = sliceSpritesheetToFrames(
+    spriteAnimUi.sheetImg,
+    spriteAnimUi.sheetCols,
+    spriteAnimUi.sheetRows,
+    spriteAnimUi.sheetRowIdx,
+    spriteAnimUi.sheetCols
+  );
+  if (!frames.length) {
+    showToast('Impossible de découper cette spritesheet.');
+    return;
+  }
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  sa.cycles[spriteAnimUi.activeCycle].frames = frames;
+  sa.enabled = true;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(`✂ ${frames.length} frames découpées dans « ${spriteAnimUi.activeCycle} » !`);
+}
+
+function saeAutoSlice4Directions() {
+  if (!spriteAnimUi.sheetImg) return;
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const rowOrder = ['walk_down', 'walk_left', 'walk_right', 'walk_up'];
+  let total = 0;
+  rowOrder.forEach((cycId, rIdx) => {
+    if (rIdx >= spriteAnimUi.sheetRows) return;
+    const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols);
+    if (frames.length) {
+      sa.cycles[cycId].frames = frames;
+      total += frames.length;
+    }
+  });
+  if (sa.cycles.walk_down.frames.length && !sa.cycles.idle.frames.length) {
+    sa.cycles.idle.frames = [sa.cycles.walk_down.frames[0]];
+  }
+  sa.enabled = true;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(`✂ ${total} frames découpées automatiquement sur 4 directions !`);
+}
+
+/**
+ * Generates 4 authentic animated PNG frames from the currently active graphic engine
+ * into the selected cycle so the author can preview, edit, or export a custom cycle immediately.
+ */
+function saeCaptureFromActiveEngine() {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const cycId = spriteAnimUi.activeCycle || 'walk_right';
+  const cfg = charGen?.config || resolveHeroCharCfg(project.hero);
+  const style = getArtStyle();
+  const frames = [];
+
+  for (let i = 0; i < 4; i++) {
+    const cv = document.createElement('canvas');
+    cv.width = 64;
+    cv.height = 84;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 64, 84);
+    ctx.imageSmoothingEnabled = style !== 'retro_pixel' && style !== 'thimbleweed_neo';
+
+    const facing = cycId === 'walk_left' ? -1 : 1;
+    const yaw = cycId === 'walk_up' ? Math.PI : (cycId === 'walk_down' ? 0 : (facing >= 0 ? 0.52 : -0.52));
+    const walkFrame = cycId.startsWith('walk_') ? i : (cycId === 'action' ? (i % 2) : 0);
+    const talking = cycId === 'talk' && (i % 2 === 1);
+    const tMs = i * 220;
+
+    if (style === 'mi3_hd') {
+      drawMi3HdCharacter(ctx, 32, 76, 1.85, facing, walkFrame, talking, cfg, tMs);
+    } else if (style === 'thimbleweed_neo') {
+      drawThimbleweedCharacter(ctx, 32, 76, 1.85, facing, walkFrame, talking, cfg, tMs, 'dock');
+    } else if (style === 'grim_25d' || style === 'webgl_pbr') {
+      drawGrim3dCharacter(ctx, 32, 76, 1.85, yaw, walkFrame, talking, cfg, tMs, 'dock');
+    } else {
+      drawCustomCharacterSprite(ctx, 32, 76, 1.85, facing, walkFrame, talking, cfg, tMs);
+    }
+    frames.push(cv.toDataURL('image/png'));
+  }
+
+  sa.cycles[cycId].frames = frames;
+  sa.enabled = true;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(`✨ 4 frames capturées dans le cycle « ${cycId} » !`);
+}
+
+function drawSaePreviewFrame() {
+  const cv = document.getElementById('sae-preview-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Subtle checkerboard
+  const sz = 10;
+  for (let y = 0; y < h; y += sz) {
+    for (let x = 0; x < w; x += sz) {
+      ctx.fillStyle = ((x / sz + y / sz) % 2 === 0) ? '#111827' : '#182235';
+      ctx.fillRect(x, y, sz, sz);
+    }
+  }
+  // Baseline
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+  ctx.beginPath(); ctx.moveTo(16, 102); ctx.lineTo(w - 16, 102); ctx.stroke();
+
+  const target = getSpriteAnimTargetObject();
+  const sa = ensureSpriteAnim(target);
+  const cycId = spriteAnimUi.activeCycle || 'idle';
+  const t = spriteAnimUi.playing ? Date.now() : 0;
+
+  if (sa.enabled && countTotalSpriteFrames(sa) > 0) {
+    const dir = cycId.startsWith('walk_') ? cycId.replace('walk_', '') : 'right';
+    const stateName = cycId.startsWith('walk_') ? 'walk' : cycId;
+    const facing = dir === 'left' ? -1 : 1;
+    const res = resolveSpriteAnimFrame(sa, stateName, dir, facing, t);
+    drawAnimatedSpriteCycle(ctx, w / 2, 102, 2.2, sa, stateName, dir, facing, t);
+    if (res) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(4, 4, w - 8, 15);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`${res.cycleKey} · frame ${res.frameIdx + 1}${res.flipX ? ' (miroir)' : ''}`, 8, 14);
+    }
+  } else {
+    // Fallback preview showing the active procedural engine
+    const cfg = charGen?.config || resolveHeroCharCfg(project.hero);
+    const wf = cycId.startsWith('walk_') ? Math.floor(t / 150) % 4 : 0;
+    const talking = cycId === 'talk';
+    const facing = cycId === 'walk_left' ? -1 : 1;
+    drawCustomCharacterSprite(ctx, w / 2, 102, 2.2, facing, wf, talking, cfg, t);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(4, 4, w - 8, 15);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9px monospace';
+    ctx.fillText('Repli moteur intégré (aucun cycle actif)', 8, 14);
+  }
+}
+
+function startSpriteAnimPreviewLoop() {
+  stopSpriteAnimPreviewLoop();
+  const tick = () => {
+    if (spriteAnimUi.subTab !== 'sprites' || editorTab !== 'characters' || appMode !== 'editor') {
+      spriteAnimUi.previewRaf = null;
+      return;
+    }
+    drawSaePreviewFrame();
+    spriteAnimUi.previewRaf = requestAnimationFrame(tick);
+  };
+  spriteAnimUi.previewRaf = requestAnimationFrame(tick);
+}
+
+function stopSpriteAnimPreviewLoop() {
+  if (spriteAnimUi.previewRaf) {
+    cancelAnimationFrame(spriteAnimUi.previewRaf);
+    spriteAnimUi.previewRaf = null;
+  }
+}

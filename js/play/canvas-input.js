@@ -26,7 +26,7 @@ function initPlayCanvasEvents() {
     let found = null;
     for (let i = sc.hotspots.length - 1; i >= 0; i--) {
       const h = sc.hotspots[i];
-      if (playState.visibility[h.id] === false) continue;
+      if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) continue;
       if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) {
         found = h; break;
       }
