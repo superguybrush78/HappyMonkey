@@ -49,6 +49,7 @@ const ACTION_TYPES = [
   { id: 'set_visible',  label: '👁 Afficher / Cacher un hotspot' },
   { id: 'sfx',          label: '🔊 Jouer un effet sonore' },
   { id: 'play_anim',    label: '🎞 Jouer une animation (cycle)' },
+  { id: 'play_choreo',  label: '🎭 Lancer Cinématique moteur' },
   { id: 'play_cutscene', label: '🎬 Lancer Cut-scene Vidéo' },
   { id: 'victory',      label: '🏆 Déclencher la victoire' }
 ];

@@ -125,10 +125,11 @@ function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, a
   ctx.restore();
 }
 
-function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg, spriteAnim, actionState) {
+function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg, spriteAnim, actionState, walkFrame, animDir) {
+  const wf = walkFrame || 0;
   if (spriteAnim && spriteAnim.enabled && typeof drawAnimatedSpriteCycle === 'function') {
-    const stateName = (typeof actionState === 'string' && actionState) ? actionState : (talking ? 'talk' : 'idle');
-    const dir = facing < 0 ? 'left' : 'right';
+    const stateName = (typeof actionState === 'string' && actionState) ? actionState : (talking ? 'talk' : (wf > 0 ? 'walk' : 'idle'));
+    const dir = animDir || (facing < 0 ? 'left' : 'right');
     if (drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs || Date.now())) {
       return;
     }
@@ -146,20 +147,20 @@ function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, custom
   }
   const style = artStyle || 'retro_pixel';
   if (style === 'mi3_hd') {
-    drawMi3HdCharacter(ctx, x, y, scale, facing, 0, talking, resolveNpcCharCfg(preset, charConfig), timeMs);
+    drawMi3HdCharacter(ctx, x, y, scale, facing, wf, talking, resolveNpcCharCfg(preset, charConfig), timeMs);
     return;
   }
   if (style === 'thimbleweed_neo') {
-    drawThimbleweedCharacter(ctx, x, y, scale, facing, 0, talking, resolveNpcCharCfg(preset, charConfig), timeMs, sceneBg);
+    drawThimbleweedCharacter(ctx, x, y, scale, facing, wf, talking, resolveNpcCharCfg(preset, charConfig), timeMs, sceneBg);
     return;
   }
   if (style === 'grim_25d' || style === 'webgl_pbr') {
     const yAng = typeof yawRad === 'number' ? yawRad : (facing >= 0 ? 0.52 : -0.52);
-    drawGrim3dCharacter(ctx, x, y, scale, yAng, 0, talking, resolveNpcCharCfg(preset, charConfig), timeMs, sceneBg);
+    drawGrim3dCharacter(ctx, x, y, scale, yAng, wf, talking, resolveNpcCharCfg(preset, charConfig), timeMs, sceneBg);
     return;
   }
   if (charConfig) {
-    drawCustomCharacterSprite(ctx, x, y, scale, facing, 0, talking, charConfig, timeMs);
+    drawCustomCharacterSprite(ctx, x, y, scale, facing, wf, talking, charConfig, timeMs);
     return;
   }
   ctx.save();

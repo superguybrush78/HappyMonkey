@@ -30,7 +30,7 @@ function setAppMode(mode) {
 
 function setEditorTab(tab) {
   editorTab = tab;
-  ['scenes', 'characters', 'items', 'dialogues', 'puzzles', 'pixelart', 'settings'].forEach(t => {
+  ['scenes', 'characters', 'items', 'dialogues', 'cutscenes', 'puzzles', 'pixelart', 'settings'].forEach(t => {
     const sec = document.getElementById('tab-' + t);
     if (sec) sec.classList.toggle('hidden', t !== tab);
   });
@@ -44,6 +44,7 @@ function setEditorTab(tab) {
   if (tab === 'characters') initCharacterGeneratorTab();
   if (tab === 'items') renderItemsTab();
   if (tab === 'dialogues') renderDialoguesTab();
+  if (tab === 'cutscenes' && typeof renderCutsceneEditorTab === 'function') renderCutsceneEditorTab();
   if (tab === 'puzzles' && typeof renderPuzzleGraphTab === 'function') renderPuzzleGraphTab();
   if (tab === 'pixelart') initPixelArtTab();
   if (tab === 'settings') renderSettingsTab();

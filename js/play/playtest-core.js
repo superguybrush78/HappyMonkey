@@ -115,6 +115,7 @@ function startPlaytest() {
       walkTick: 0,
       actionUntil: 0,
       actionKind: 'action',
+      walkSpeed: 1.65,
       onArrive: null
     },
     selectedVerb: null,
@@ -125,19 +126,23 @@ function startPlaytest() {
     busy: false,
     fadeAlpha: 1,
     fadeDir: -1,
+    choreoFade: null,
     dialogue: null,
     coin: null, // { kind: 'hotspot'|'item', target, openedAt, hoverAction }
     chestOpen: false,
     cutsceneActive: false,
+    choreoCutscene: null,
     seenCutscenes: {},
-    npcAnims: {}
+    seenChoreoCutscenes: {},
+    npcAnims: {},
+    npcPos: {}
   };
 
   project.scenes.forEach(sc => sc.hotspots.forEach(h => {
     playState.visibility[h.id] = h.visible !== false;
   }));
 
-  skipActiveCutscene();
+  skipActiveCutscene(true);
   hideVideoInset();
   document.getElementById('play-victory-overlay').classList.add('hidden');
   closeMi3Coin();
@@ -158,8 +163,17 @@ function startPlaytest() {
   playLoop();
 
   const speakIntro = () => {
-    if (project.meta.introLine && appMode === 'play' && playState) {
+    if (project.meta.introLine && appMode === 'play' && playState && !playState.cutsceneActive) {
       sayLine(project.meta.introLine, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#ffffff', true);
+    }
+  };
+
+  const runEntryChoreoOrIntro = async () => {
+    const playedChoreo = typeof triggerSceneEntryChoreo === 'function'
+      ? await triggerSceneEntryChoreo(startScene.id)
+      : false;
+    if (!playedChoreo && project.meta.introLine) {
+      setTimeout(speakIntro, 350);
     }
   };
 
@@ -174,16 +188,17 @@ function startPlaytest() {
       stillUrl: startScene.bgDataUrl || ''
     }).then(() => {
       if (playState) playState.busy = false;
+      if (typeof triggerSceneEntryChoreo === 'function') triggerSceneEntryChoreo(startScene.id);
     });
-  } else if (project.meta.introLine) {
-    setTimeout(speakIntro, 350);
+  } else {
+    runEntryChoreoOrIntro();
   }
 }
 
 function restartPlaytest() { startPlaytest(); }
 function stopPlayLoop() {
   if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; }
-  skipActiveCutscene();
+  skipActiveCutscene(true);
   hideVideoInset();
 }
 
@@ -195,6 +210,7 @@ function populatePlaySceneJump() {
 function playJumpToScene(sceneId) {
   const sc = project.scenes.find(s => s.id === sceneId);
   if (!sc || !playState) return;
+  skipActiveCutscene(true);
   closeMi3Coin();
   closeMi3Chest();
   playState.sceneId = sc.id;
@@ -203,6 +219,7 @@ function playJumpToScene(sceneId) {
   playState.hero.targetX = playState.hero.x;
   playState.hero.targetY = playState.hero.y;
   playState.hero.walking = false;
+  playState.npcPos = {};
   playState.speech = null;
   playState.dialogue = null;
   playState.hoveredTarget = null;

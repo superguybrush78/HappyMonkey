@@ -19,7 +19,7 @@ function initPlayCanvasEvents() {
   });
 
   canvas.addEventListener('mousemove', e => {
-    if (!playState || appMode !== 'play' || playState.chestOpen || playState.coin) return;
+    if (!playState || appMode !== 'play' || playState.chestOpen || playState.coin || playState.cutsceneActive) return;
     const sc = project.scenes.find(s => s.id === playState.sceneId);
     if (!sc) return;
     const p = getCanvasCoords(canvas, e);
@@ -27,7 +27,9 @@ function initPlayCanvasEvents() {
     for (let i = sc.hotspots.length - 1; i >= 0; i--) {
       const h = sc.hotspots[i];
       if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) continue;
-      if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) {
+      const hx = (h.type === 'npc' && playState.npcPos?.[h.id]) ? playState.npcPos[h.id].x - h.w / 2 : h.x;
+      const hy = (h.type === 'npc' && playState.npcPos?.[h.id]) ? playState.npcPos[h.id].y - h.h : h.y;
+      if (p.x >= hx && p.x <= hx + h.w && p.y >= hy && p.y <= hy + h.h) {
         found = h; break;
       }
     }
@@ -39,6 +41,7 @@ function initPlayCanvasEvents() {
     e.preventDefault();
     if (!playState || playState.dialogue) return;
     if (playState.speech) { skipCurrentSpeech(); return; }
+    if (playState.cutsceneActive) return;
 
     if (getUiStyle() === 'mi3') {
       if (playState.coin) { closeMi3Coin(); return; }
@@ -59,7 +62,7 @@ function initPlayCanvasEvents() {
   canvas.addEventListener('mousedown', e => {
     if (e.button !== 0 || !playState || appMode !== 'play') return;
     if (playState.speech) { skipCurrentSpeech(); return; }
-    if (playState.busy || playState.dialogue || playState.chestOpen) return;
+    if (playState.cutsceneActive || playState.busy || playState.dialogue || playState.chestOpen) return;
 
     const p = getCanvasCoords(canvas, e);
     const hs = playState.hoveredTarget;

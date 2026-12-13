@@ -60,12 +60,13 @@ function playLoop() {
     const dx = playState.hero.targetX - playState.hero.x;
     const dy = playState.hero.targetY - playState.hero.y;
     const dist = Math.hypot(dx, dy);
-    const speed = 1.65;
+    const speed = playState.hero.walkSpeed || 1.65;
     if (dist <= speed) {
       playState.hero.x = playState.hero.targetX;
       playState.hero.y = playState.hero.targetY;
       playState.hero.walking = false;
       playState.hero.walkFrame = 0;
+      playState.hero.walkSpeed = 1.65;
       const cb = playState.hero.onArrive;
       playState.hero.onArrive = null;
       if (cb) cb();
@@ -87,6 +88,42 @@ function playLoop() {
       playState.hero.walkTick++;
       if (playState.hero.walkTick % 6 === 0) playState.hero.walkFrame++;
     }
+  }
+
+  // Tick any choreographed walking NPCs
+  if (playState.npcPos) {
+    Object.values(playState.npcPos).forEach(pos => {
+      if (!pos || !pos.walking) return;
+      const dx = pos.targetX - pos.x;
+      const dy = pos.targetY - pos.y;
+      const dist = Math.hypot(dx, dy);
+      const speed = pos.speed || 1.65;
+      if (dist <= speed) {
+        pos.x = pos.targetX;
+        pos.y = pos.targetY;
+        pos.walking = false;
+        pos.walkFrame = 0;
+        const cb = pos.onArrive;
+        pos.onArrive = null;
+        if (cb) cb();
+      } else {
+        pos.x += (dx / dist) * speed;
+        pos.y += (dy / dist) * speed;
+        if (Math.abs(dx) > 0.2) pos.facing = dx >= 0 ? 1 : -1;
+        if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+          pos.dir = dy < 0 ? 'up' : 'down';
+        } else {
+          pos.dir = dx >= 0 ? 'right' : 'left';
+        }
+        const targetYaw = Math.atan2(dx, dy);
+        let diff = targetYaw - (pos.yaw || 0);
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        pos.yaw = (pos.yaw || 0) + diff * 0.22;
+        pos.walkTick = (pos.walkTick || 0) + 1;
+        if (pos.walkTick % 6 === 0) pos.walkFrame = (pos.walkFrame || 0) + 1;
+      }
+    });
   }
 
   if (playState.speech && now >= playState.speech.expiresAt) {
@@ -115,12 +152,17 @@ function playLoop() {
         const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
         const npcHasCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h);
         if (h.type === 'npc' && !hVis.spriteDataUrl && !npcHasCycle) {
-          const footX = h.x + h.w / 2;
-          const footY = h.y + h.h;
+          const nPos = typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(h) : { x: h.x + h.w / 2, y: h.y + h.h, walking: false, walkFrame: 0, yaw: undefined };
+          const footX = nPos.x;
+          const footY = nPos.y;
           const npcTalking = playState.speech && !playState.speech.isHero;
-          const npcYaw = Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26));
+          const npcYaw = nPos.walking && typeof nPos.yaw === 'number'
+            ? nPos.yaw
+            : Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26));
           chars.push({
-            x: footX, y: footY, scale: calcScaleForY(footY, sc), yaw: npcYaw, walkFrame: 0, talking: npcTalking,
+            x: footX, y: footY, scale: calcScaleForY(footY, sc), yaw: npcYaw,
+            walkFrame: nPos.walking ? Math.max(1, nPos.walkFrame || 1) : 0,
+            talking: npcTalking,
             cfg: resolveNpcCharCfg(h.npcPreset || 'captain', h.charConfig)
           });
         }
@@ -156,14 +198,15 @@ function playLoop() {
         if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) return;
         const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
         if (h.type === 'npc' && typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(h)) {
-          const footX = h.x + h.w / 2;
-          const footY = h.y + h.h;
+          const nPos = typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(h) : { x: h.x + h.w / 2, y: h.y + h.h, facing: h.facing || -1, dir: (h.facing || -1) < 0 ? 'left' : 'right', walking: false, walkFrame: 0 };
+          const footX = nPos.x;
+          const footY = nPos.y;
           const npcTalking = playState.speech && !playState.speech.isHero;
           const npcAnimRec = playState.npcAnims?.[h.id];
           const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
           overlays.push({
             y: footY,
-            draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim, npcActState)
+            draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', nPos.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim, npcActState, nPos.walking ? Math.max(1, nPos.walkFrame || 1) : 0, nPos.dir)
           });
         } else if (hVis.spriteDataUrl) {
           overlays.push({
@@ -202,19 +245,20 @@ function playLoop() {
         if (typeof isHotspotVisibleInPlay === 'function' ? !isHotspotVisibleInPlay(h) : playState.visibility[h.id] === false) return;
         const hVis = typeof resolveHotspotVisual === 'function' ? resolveHotspotVisual(h, playState.flags) : { spriteDataUrl: h.spriteDataUrl, iconSprite: h.iconSprite };
         if (h.type === 'npc') {
+          const nPos = typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(h) : { x: h.x + h.w / 2, y: h.y + h.h, facing: h.facing || -1, dir: (h.facing || -1) < 0 ? 'left' : 'right', walking: false, walkFrame: 0, yaw: undefined };
           drawables.push({
-            y: h.y + h.h,
+            y: nPos.y,
             draw: () => {
-              const footX = h.x + h.w / 2;
-              const footY = h.y + h.h;
+              const footX = nPos.x;
+              const footY = nPos.y;
               const s = calcScaleForY(footY, sc);
               const npcTalking = playState.speech && !playState.speech.isHero;
               const npcAnimRec = playState.npcAnims?.[h.id];
               const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
               const npcYaw = (artStyle === 'grim_25d' || artStyle === 'webgl_pbr')
-                ? Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26))
+                ? (nPos.walking && typeof nPos.yaw === 'number' ? nPos.yaw : Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26)))
                 : undefined;
-              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, npcYaw, scVis.bgPreset, h.spriteAnim, npcActState);
+              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', nPos.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, npcYaw, scVis.bgPreset, h.spriteAnim, npcActState, nPos.walking ? Math.max(1, nPos.walkFrame || 1) : 0, nPos.dir);
             }
           });
         } else if (hVis.spriteDataUrl) {
@@ -250,11 +294,13 @@ function playLoop() {
 
     drawEngineBadge(ctx, artStyle, useWebgl, scVis.bgPreset === 'custom' && !!scVis.bgDataUrl, GAME_W);
 
-    if (playState.hoveredTarget && !playState.dialogue && !playState.chestOpen) {
+    if (playState.hoveredTarget && !playState.dialogue && !playState.chestOpen && !playState.cutsceneActive) {
       const h = playState.hoveredTarget;
+      const rx = h.type === 'npc' && playState.npcPos?.[h.id] ? playState.npcPos[h.id].x - h.w / 2 : h.x;
+      const ry = h.type === 'npc' && playState.npcPos?.[h.id] ? playState.npcPos[h.id].y - h.h : h.y;
       ctx.strokeStyle = 'rgba(255, 226, 122, 0.52)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(h.x + 0.5, h.y + 0.5, h.w - 1, h.h - 1);
+      ctx.strokeRect(rx + 0.5, ry + 0.5, h.w - 1, h.h - 1);
     }
   }
 
@@ -262,7 +308,25 @@ function playLoop() {
     drawSpeechText(ctx, playState.speech, artStyle);
   }
 
-  if (playState.fadeAlpha > 0) {
+  // Choreographed cutscene black/white timed fade
+  if (playState.choreoFade) {
+    const cf = playState.choreoFade;
+    const elapsed = now - cf.startTime;
+    const t = Math.min(1, Math.max(0, elapsed / Math.max(1, cf.durationMs)));
+    cf.alpha = cf.fromAlpha + (cf.toAlpha - cf.fromAlpha) * t;
+    if (cf.alpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, cf.alpha));
+      ctx.fillStyle = cf.color || '#000000';
+      ctx.fillRect(0, 0, GAME_W, GAME_H);
+      ctx.restore();
+    }
+    if (t >= 1 && cf.resolve) {
+      const done = cf.resolve;
+      cf.resolve = null;
+      done();
+    }
+  } else if (playState.fadeAlpha > 0) {
     ctx.fillStyle = `rgba(0,0,0,${playState.fadeAlpha.toFixed(2)})`;
     ctx.fillRect(0, 0, GAME_W, GAME_H);
     playState.fadeAlpha = Math.max(0, playState.fadeAlpha - 0.06);

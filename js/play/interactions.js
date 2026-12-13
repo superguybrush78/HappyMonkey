@@ -34,7 +34,7 @@ function skipCurrentSpeech() {
   }
 }
 
-function walkHeroTo(x, y) {
+function walkHeroTo(x, y, speed) {
   return new Promise(resolve => {
     const sc = project.scenes.find(s => s.id === playState.sceneId);
     const clamped = clampToWalkbox(x, y, sc?.walkbox);
@@ -42,6 +42,7 @@ function walkHeroTo(x, y) {
     if (dist < 4) { resolve(); return; }
     playState.hero.targetX = clamped.x;
     playState.hero.targetY = clamped.y;
+    playState.hero.walkSpeed = Math.max(0.4, Math.min(6, Number(speed) || 1.65));
     playState.hero.walking = true;
     playState.hero.onArrive = resolve;
   });
@@ -60,7 +61,8 @@ async function executeInteraction(hs, verbId, itemId) {
   if (hs.walkTo) {
     await walkHeroTo(hs.walkTo.x, hs.walkTo.y);
   }
-  const centerX = hs.x + hs.w / 2;
+  const nPosInit = hs.type === 'npc' && typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(hs) : null;
+  const centerX = nPosInit ? nPosInit.x : (hs.x + hs.w / 2);
   playState.hero.facing = centerX >= playState.hero.x ? 1 : -1;
   playState.hero.dir = playState.hero.facing >= 0 ? 'right' : 'left';
   if (verbId === 'pick') {
@@ -103,8 +105,9 @@ async function executeInteraction(hs, verbId, itemId) {
     if (act.type === 'say_hero' && act.text) {
       await sayLine(act.text, playState.hero.x, playState.hero.y - 34, project.hero.speechColor || '#fff', true);
     } else if (act.type === 'say_npc' && act.text) {
-      const nx = hs.x + hs.w / 2;
-      const ny = Math.max(24, hs.y - 6);
+      const nPos = hs.type === 'npc' && typeof getLiveNpcPosition === 'function' ? getLiveNpcPosition(hs) : null;
+      const nx = nPos ? nPos.x : (hs.x + hs.w / 2);
+      const ny = nPos ? Math.max(24, nPos.y - 36) : Math.max(24, hs.y - 6);
       const npcDlg = project.dialogues.find(d => d.id === hs.dialogueId);
       showVideoInset({
         speakerName: hs.name,
@@ -141,6 +144,10 @@ async function executeInteraction(hs, verbId, itemId) {
         playState.npcAnims[act.target] = { cycleId: cycId, until: Date.now() + dur };
       }
       await new Promise(res => setTimeout(res, dur));
+    } else if (act.type === 'play_choreo' && act.target) {
+      if (typeof playChoreoCutscene === 'function') {
+        await playChoreoCutscene(act.target);
+      }
     } else if (act.type === 'play_cutscene') {
       const curSc = project.scenes.find(s => s.id === playState.sceneId);
       await playCutscene({
@@ -158,6 +165,7 @@ async function executeInteraction(hs, verbId, itemId) {
         playState.hero.y = act.y ?? nextSc.spawn?.y ?? 124;
         playState.hero.targetX = playState.hero.x;
         playState.hero.targetY = playState.hero.y;
+        playState.npcPos = {};
         playState.fadeAlpha = 1;
         playState.fadeDir = -1;
         playState.hoveredTarget = null;
@@ -174,6 +182,9 @@ async function executeInteraction(hs, verbId, itemId) {
             prompt: nextSc.videoPrompt || '',
             stillUrl: nextSc.bgDataUrl || ''
           });
+        }
+        if (typeof triggerSceneEntryChoreo === 'function') {
+          await triggerSceneEntryChoreo(nextSc.id);
         }
       }
     } else if (act.type === 'dialogue' && act.target) {

@@ -410,6 +410,26 @@ function createDemoProject() {
           }
         ]
       }
+    ],
+    cutscenes: [
+      {
+        id: 'cut_intro_quai',
+        name: "Arrivée sur le Quai de Mêlée",
+        sceneId: 'scene_dock',
+        triggerOnSceneEnter: false,
+        once: true,
+        condFlag: '',
+        letterbox: true,
+        skippable: true,
+        steps: [
+          { id: 'st_i1', type: 'fade', color: 'black', dir: 'in', durationMs: 700 },
+          { id: 'st_i2', type: 'sfx', value: 'fanfare' },
+          { id: 'st_i3', type: 'move', target: '__hero__', x: 158, y: 126, speed: 1.65 },
+          { id: 'st_i4', type: 'anim', target: '__hero__', cycleId: 'look', durationMs: 650 },
+          { id: 'st_i5', type: 'say', target: '__hero__', text: "Enfin sur l'Île de Mêlée ! Le Scumm Bar est juste là... et ce mystérieux Singe d'Or ne va pas se trouver tout seul.", color: '' },
+          { id: 'st_i6', type: 'face', target: '__hero__', dir: 'right' }
+        ]
+      }
     ]
   };
 }

@@ -225,6 +225,16 @@ function renderActionRowHtml(rIdx, aIdx, act) {
         <select onchange="updateActionField(${rIdx},${aIdx},'cycleId',this.value)" class="col-span-5 px-1.5 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${cycleOpts}</select>
         <input type="number" min="150" max="5000" step="50" value="${act.durationMs || 700}" title="Durée (ms)" onchange="updateActionField(${rIdx},${aIdx},'durationMs',Math.max(150, parseInt(this.value,10)||700))" class="col-span-2 px-1 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-[11px]" />
       </div>`;
+  } else if (act.type === 'play_choreo') {
+    const cuts = typeof ensureProjectCutscenes === 'function' ? ensureProjectCutscenes() : (project.cutscenes || []);
+    const opts = cuts.length
+      ? cuts.map(c => `<option value="${escHtml(c.id)}" ${act.target === c.id ? 'selected' : ''}>🎭 ${escHtml(c.name)} (${(c.steps || []).length} ét.)</option>`).join('')
+      : `<option value="">(Aucune cinématique créée)</option>`;
+    detail = `
+      <div class="flex gap-1">
+        <select onchange="updateActionField(${rIdx},${aIdx},'target',this.value)" class="flex-1 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${opts}</select>
+        <button type="button" onclick="${act.target ? `openCutsceneEditorForId('${escHtml(act.target)}')` : 'createCutsceneForActiveScene(false)'}" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] hover:border-[var(--primary)] shrink-0" title="Ouvrir l'éditeur de cinématiques">✎</button>
+      </div>`;
   } else if (act.type === 'play_cutscene') {
     detail = `
       <div class="space-y-1">
@@ -387,6 +397,7 @@ function changeActionType(rIdx, aIdx, newType) {
     set_visible: { type: 'set_visible', target: h.id, value: false },
     sfx: { type: 'sfx', value: 'pickup' },
     play_anim: { type: 'play_anim', target: '__hero__', cycleId: 'action', durationMs: 700 },
+    play_choreo: { type: 'play_choreo', target: (project.cutscenes && project.cutscenes[0]?.id) || '' },
     victory: { type: 'victory', title: 'Victoire !', text: 'Vous avez terminé cette aventure !' }
   };
   h.interactions[rIdx].actions[aIdx] = defaults[newType] || { type: newType };

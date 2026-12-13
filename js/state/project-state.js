@@ -9,6 +9,7 @@ let editorTab = 'scenes';
 let activeSceneId = project.scenes[0]?.id || null;
 let selectedHotspotId = null;
 let activeDialogueId = project.dialogues[0]?.id || null;
+let activeCutsceneId = (project.cutscenes && project.cutscenes[0]?.id) || null;
 let canvasTool = 'select'; // 'select' | 'hotspot' | 'npc' | 'walkbox' | 'spawn'
 
 function loadProject() {
@@ -20,11 +21,16 @@ function loadProject() {
         if (!parsed.meta) parsed.meta = {};
         if (!parsed.meta.uiStyle) parsed.meta.uiStyle = 'mi3';
         if (!parsed.meta.artStyle) parsed.meta.artStyle = 'webgl_pbr';
+        if (typeof ensureProjectCutscenes === 'function') ensureProjectCutscenes(parsed);
+        else if (!Array.isArray(parsed.cutscenes)) parsed.cutscenes = [];
         return parsed;
       }
     }
   } catch (e) { /* ignore storage errors */ }
-  return createDemoProject();
+  const demo = createDemoProject();
+  if (typeof ensureProjectCutscenes === 'function') ensureProjectCutscenes(demo);
+  else if (!Array.isArray(demo.cutscenes)) demo.cutscenes = [];
+  return demo;
 }
 
 function getArtStyle() {

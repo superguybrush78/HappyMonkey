@@ -63,6 +63,7 @@
     <button data-tab="characters" onclick="setEditorTab('characters')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🧑 Personnages</button>
     <button data-tab="items" onclick="setEditorTab('items')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎒 Inventaire &amp; Combos</button>
     <button data-tab="dialogues" onclick="setEditorTab('dialogues')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">💬 Dialogues</button>
+    <button data-tab="cutscenes" onclick="setEditorTab('cutscenes')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎬 Cinématiques</button>
     <button data-tab="puzzles" onclick="setEditorTab('puzzles')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🧩 Graphe d'énigmes <span id="tab-puzzles-badge"></span></button>
     <button data-tab="pixelart" onclick="setEditorTab('pixelart')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">🎨 Atelier Pixel Art</button>
     <button data-tab="settings" onclick="setEditorTab('settings')" class="editor-tab-btn px-3 py-2 text-xs font-semibold border-b-2 transition-colors">⚙ Jeu &amp; Verbes</button>
@@ -248,6 +249,7 @@
                   </label>
                   <button type="button" onclick="previewActiveSceneCutscene()" class="sm:col-span-2 px-2 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90" title="Tester la cut-scene d'intro (vidéo ou storyboard animé)">▶ Test</button>
                 </div>
+                <div id="scene-choreo-link-box"></div>
               </div>
             </details>
           </div>
@@ -310,6 +312,48 @@
           <div id="dialogue-list" class="space-y-1"></div>
         </aside>
         <div id="dialogue-editor-main" class="lg:col-span-9 p-4 overflow-y-auto custom-scroll"></div>
+      </section>
+
+      <!-- TAB 3b: CHOREOGRAPHED CUTSCENES EDITOR (ENGINE CUTSCENES) -->
+      <section id="tab-cutscenes" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+        <!-- LEFT SIDEBAR: CUTSCENES LIST -->
+        <aside class="lg:col-span-3 xl:col-span-2 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] p-3 flex flex-col gap-3 overflow-y-auto custom-scroll">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Cinématiques</h2>
+              <button type="button" id="btn-add-cutscene" onclick="addNewChoreoCutscene(false)" class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Nouvelle</button>
+            </div>
+            <button type="button" onclick="addNewChoreoCutscene(true)" class="w-full px-2 py-1 rounded text-[11px] font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)]">
+              ✨ Modèle d'intro scène
+            </button>
+          </div>
+          <div id="cutscene-list" class="space-y-1.5"></div>
+        </aside>
+
+        <!-- CENTER: TIMELINE & STEP EDITOR -->
+        <div id="cutscene-editor-main" class="lg:col-span-5 xl:col-span-6 p-3.5 overflow-y-auto custom-scroll bg-[var(--background)]"></div>
+
+        <!-- RIGHT: LIVE SCENE STAGE & WAYPOINT PICKER -->
+        <aside id="cutscene-stage-panel" class="lg:col-span-4 bg-[var(--card)] border-t lg:border-t-0 lg:border-l border-[var(--border)] p-3 flex flex-col gap-3 overflow-y-auto custom-scroll">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">🎯 Scène &amp; Trajectoires</h3>
+            <span id="cutscene-stage-coords" class="text-xs font-mono text-[var(--muted-foreground)]">X: 0 Y: 0</span>
+          </div>
+          <div class="rounded border border-[var(--border)] bg-black overflow-hidden select-none" style="aspect-ratio: 320 / 148;">
+            <canvas id="cutscene-stage-canvas" width="320" height="148" onclick="handleCutsceneStageClick(event)" onmousemove="handleCutsceneStageMove(event)" class="pixelated w-full h-full block cursor-crosshair"></canvas>
+          </div>
+          <p id="cutscene-stage-hint" class="text-[11px] text-[var(--muted-foreground)]">
+            Trajectoires numérotées en direct (Orange = Héros, Bleu = PNJ). Cliquez sur « 🎯 Pointer » dans une étape Déplacer.
+          </p>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 text-[11px] text-[var(--muted-foreground)] space-y-1.5">
+            <div class="font-bold text-[var(--foreground)]">💡 Déclencher cette cinématique</div>
+            <ul class="list-disc pl-4 space-y-1">
+              <li><strong>À l'entrée d'une scène</strong> : cochez « Déclencher à l'entrée de la scène » ci-contre.</li>
+              <li><strong>Après une interaction</strong> : dans l'inspecteur d'un hotspot, ajoutez l'action <code>🎭 Lancer Cinématique moteur</code>.</li>
+              <li><strong>Touche Échap</strong> : passe la cinématique en appliquant automatiquement les flags, objets et déplacements finaux (zéro softlock).</li>
+            </ul>
+          </div>
+        </aside>
       </section>
 
       <!-- TAB 4: PIXEL ART STUDIO -->
@@ -1021,6 +1065,15 @@
             </div>
           </div>
 
+          <!-- CHOREOGRAPHED ENGINE CUTSCENE LETTERBOX HUD -->
+          <div id="play-choreo-hud" class="hidden pointer-events-none absolute inset-0 z-30 flex flex-col justify-between">
+            <div id="play-choreo-top" class="bg-black px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[#292018]">
+              <span id="play-choreo-title" class="font-mono text-[10px] uppercase tracking-widest text-[#fde68a] truncate">🎭 CINÉMATIQUE</span>
+              <button id="play-choreo-skip" type="button" onclick="skipActiveCutscene()" class="pointer-events-auto px-2.5 py-0.5 rounded bg-[#292018] hover:bg-[#3f3122] border border-[#b8842c] text-[#fff6d6] font-mono text-[11px] font-semibold">⏭ Passer (Échap)</button>
+            </div>
+            <div id="play-choreo-bottom" class="bg-black h-[10%] border-t border-[#292018]"></div>
+          </div>
+
           <!-- VICTORY OVERLAY -->
           <div id="play-victory-overlay" class="hidden absolute inset-0 z-30 bg-black/82 flex flex-col items-center justify-center p-6 text-center text-amber-100">
             <div class="text-xs uppercase tracking-widest text-amber-400 font-mono mb-1">★ Fin de l'aventure ★</div>
@@ -1300,6 +1353,7 @@
   <script defer src="js/render/engines/soft3d-engine.js"></script>
   <script defer src="js/render/engines/engine-badge.js"></script>
   <script defer src="js/data/demo-project.js"></script>
+  <script defer src="js/state/cutscenes-state.js"></script>
   <script defer src="js/state/project-state.js"></script>
   <script defer src="js/state/visual-states.js"></script>
   <script defer src="js/ui/navigation.js"></script>
@@ -1310,6 +1364,7 @@
   <script defer src="js/editor/hotspot-inspector.js"></script>
   <script defer src="js/editor/inventory.js"></script>
   <script defer src="js/editor/dialogues.js"></script>
+  <script defer src="js/editor/cutscene-editor.js"></script>
   <script defer src="js/editor/puzzle-graph.js"></script>
   <script defer src="js/editor/pixel-art.js"></script>
   <script defer src="js/editor/settings.js"></script>

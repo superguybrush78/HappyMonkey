@@ -167,6 +167,22 @@ function analyzePuzzleDependencyGraph(proj) {
         const opensDialogues = [];
         let victory = false;
 
+        const collectChoreoEffects = (cutId) => {
+          const cut = (p.cutscenes || []).find(c => c.id === cutId);
+          if (!cut || !Array.isArray(cut.steps)) return;
+          cut.steps.forEach(st => {
+            if (!st || !st.type) return;
+            if (st.type === 'give_item' && st.target) giveItems.push(st.target);
+            else if (st.type === 'set_flag' && st.target) {
+              if (st.value === false) setFlagsFalse.push(st.target);
+              else setFlagsTrue.push(st.target);
+            } else if (st.type === 'set_visible' && st.target) {
+              if (st.value === false) hideHotspots.push(st.target);
+              else showHotspots.push(st.target);
+            } else if (st.type === 'change_scene' && st.target) changeScenes.push(st.target);
+          });
+        };
+
         actions.forEach(act => {
           if (!act || !act.type) return;
           if (act.type === 'give_item' && act.target) giveItems.push(act.target);
@@ -179,6 +195,7 @@ function analyzePuzzleDependencyGraph(proj) {
             else showHotspots.push(act.target);
           } else if (act.type === 'change_scene' && act.target) changeScenes.push(act.target);
           else if (act.type === 'dialogue' && act.target) opensDialogues.push(act.target);
+          else if (act.type === 'play_choreo' && act.target) collectChoreoEffects(act.target);
           else if (act.type === 'victory') victory = true;
         });
 
@@ -218,6 +235,47 @@ function analyzePuzzleDependencyGraph(proj) {
           showHotspots, hideHotspots, changeScenes, opensDialogues, victory
         });
       });
+    });
+  });
+
+  // 4b. Scene-entry Choreographed Cutscenes with stateful effects
+  (p.cutscenes || []).forEach(cut => {
+    if (!cut || !cut.triggerOnSceneEnter || !cut.sceneId) return;
+    const giveItems = [];
+    const setFlagsTrue = [];
+    const setFlagsFalse = [];
+    const showHotspots = [];
+    const hideHotspots = [];
+    const changeScenes = [];
+    (cut.steps || []).forEach(st => {
+      if (!st || !st.type) return;
+      if (st.type === 'give_item' && st.target) giveItems.push(st.target);
+      else if (st.type === 'set_flag' && st.target) {
+        if (st.value === false) setFlagsFalse.push(st.target);
+        else setFlagsTrue.push(st.target);
+      } else if (st.type === 'set_visible' && st.target) {
+        if (st.value === false) hideHotspots.push(st.target);
+        else showHotspots.push(st.target);
+      } else if (st.type === 'change_scene' && st.target) changeScenes.push(st.target);
+    });
+    if (!giveItems.length && !setFlagsTrue.length && !setFlagsFalse.length && !showHotspots.length && !changeScenes.length) return;
+    const reqFlagsTrue = [];
+    const reqFlagsFalse = [];
+    if (cut.condFlag) {
+      if (cut.condFlag.startsWith('!')) reqFlagsFalse.push(cut.condFlag.slice(1));
+      else reqFlagsTrue.push(cut.condFlag);
+    }
+    ops.push({
+      id: `op:cut:${cut.id}`,
+      kind: 'hotspot_rule',
+      sceneId: cut.sceneId,
+      hotspotId: null,
+      initiallyVisible: true,
+      title: `🎭 Cinématique : ${cut.name}`,
+      subtitle: `Entrée scène : ${getSceneNameForGraph(cut.sceneId)}`,
+      reqItems: [], reqFlagsTrue, reqFlagsFalse,
+      giveItems, removeItems: [], setFlagsTrue, setFlagsFalse,
+      showHotspots, hideHotspots, changeScenes, opensDialogues: [], victory: false
     });
   });
 
