@@ -129,7 +129,8 @@ function startPlaytest() {
     coin: null, // { kind: 'hotspot'|'item', target, openedAt, hoverAction }
     chestOpen: false,
     cutsceneActive: false,
-    seenCutscenes: {}
+    seenCutscenes: {},
+    npcAnims: {}
   };
 
   project.scenes.forEach(sc => sc.hotspots.forEach(h => {

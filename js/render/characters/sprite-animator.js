@@ -27,8 +27,14 @@ function createDefaultSpriteAnim() {
     pixelated: true,
     scale: 1.0,
     anchorY: 1.0,
+    customCycles: [],
     cycles
   };
+}
+
+function getAllSpriteCycleDefs(spriteAnim) {
+  const custom = Array.isArray(spriteAnim?.customCycles) ? spriteAnim.customCycles : [];
+  return SPRITE_CYCLE_DEFS.concat(custom);
 }
 
 function ensureSpriteAnim(obj) {
@@ -42,22 +48,58 @@ function ensureSpriteAnim(obj) {
   if (typeof sa.pixelated !== 'boolean') sa.pixelated = true;
   if (typeof sa.scale !== 'number' || Number.isNaN(sa.scale)) sa.scale = 1.0;
   if (typeof sa.anchorY !== 'number' || Number.isNaN(sa.anchorY)) sa.anchorY = 1.0;
+  if (!Array.isArray(sa.customCycles)) sa.customCycles = [];
   if (!sa.cycles || typeof sa.cycles !== 'object') sa.cycles = {};
-  SPRITE_CYCLE_DEFS.forEach(d => {
+  getAllSpriteCycleDefs(sa).forEach(d => {
     if (!sa.cycles[d.id] || typeof sa.cycles[d.id] !== 'object') {
-      sa.cycles[d.id] = { fps: d.defaultFps, loop: d.loop, flipX: false, frames: [] };
+      sa.cycles[d.id] = { fps: d.defaultFps || 8, loop: d.loop !== false, flipX: false, frames: [] };
     }
     if (!Array.isArray(sa.cycles[d.id].frames)) sa.cycles[d.id].frames = [];
-    if (typeof sa.cycles[d.id].fps !== 'number') sa.cycles[d.id].fps = d.defaultFps;
-    if (typeof sa.cycles[d.id].loop !== 'boolean') sa.cycles[d.id].loop = d.loop;
+    if (typeof sa.cycles[d.id].fps !== 'number') sa.cycles[d.id].fps = d.defaultFps || 8;
+    if (typeof sa.cycles[d.id].loop !== 'boolean') sa.cycles[d.id].loop = d.loop !== false;
   });
   return sa;
+}
+
+function addCustomSpriteCycle(spriteAnim, opts) {
+  const sa = spriteAnim;
+  if (!sa) return null;
+  if (!Array.isArray(sa.customCycles)) sa.customCycles = [];
+  if (!sa.cycles || typeof sa.cycles !== 'object') sa.cycles = {};
+  const rawLabel = String(opts?.label || '').trim() || 'Action perso';
+  const slug = rawLabel.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'action';
+  let id = 'custom_' + slug;
+  let suffix = 2;
+  while (sa.cycles[id] || SPRITE_CYCLE_DEFS.some(d => d.id === id)) {
+    id = `custom_${slug}_${suffix++}`;
+  }
+  const def = {
+    id,
+    icon: String(opts?.icon || '✨').trim() || '✨',
+    label: rawLabel,
+    short: rawLabel.slice(0, 14),
+    defaultFps: Math.max(1, Math.min(24, parseInt(opts?.fps, 10) || 8)),
+    loop: opts?.loop !== false,
+    custom: true
+  };
+  sa.customCycles.push(def);
+  sa.cycles[id] = { fps: def.defaultFps, loop: def.loop, flipX: false, frames: [] };
+  return def;
+}
+
+function deleteCustomSpriteCycle(spriteAnim, cycleId) {
+  if (!spriteAnim || !Array.isArray(spriteAnim.customCycles)) return false;
+  const idx = spriteAnim.customCycles.findIndex(c => c.id === cycleId);
+  if (idx < 0) return false;
+  spriteAnim.customCycles.splice(idx, 1);
+  if (spriteAnim.cycles) delete spriteAnim.cycles[cycleId];
+  return true;
 }
 
 function countTotalSpriteFrames(spriteAnim) {
   if (!spriteAnim || !spriteAnim.cycles) return 0;
   let total = 0;
-  SPRITE_CYCLE_DEFS.forEach(d => {
+  getAllSpriteCycleDefs(spriteAnim).forEach(d => {
     const arr = spriteAnim.cycles[d.id]?.frames;
     if (Array.isArray(arr)) total += arr.length;
   });
@@ -72,8 +114,8 @@ function hasActiveSpriteAnim(charObj) {
 
 /**
  * Selects the best available cycle & frame for the requested character state.
- * Supports all 10 Point & Click cycles, automatic horizontal mirroring between
- * walk_right <-> walk_left, and clean fallback chains if any cycle is empty.
+ * Supports all 10 Point & Click cycles + any user-defined custom cycles,
+ * automatic horizontal mirroring between walk_right <-> walk_left, and clean fallback chains.
  */
 function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
   if (!spriteAnim || !spriteAnim.enabled || !spriteAnim.cycles) return null;
@@ -84,7 +126,11 @@ function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
   let autoFlip = false;
   const dirClean = dir || (facing < 0 ? 'left' : 'right');
 
-  if (stateName === 'pickup_low') {
+  // Direct match for user-defined custom cycles (e.g. custom_grimper)
+  if (stateName && stateName.startsWith('custom_') && hasFrames(stateName)) {
+    chosenKey = stateName;
+    autoFlip = facing < 0;
+  } else if (stateName === 'pickup_low') {
     if (hasFrames('pickup_low')) { chosenKey = 'pickup_low'; autoFlip = facing < 0; }
     else if (hasFrames('action')) { chosenKey = 'action'; autoFlip = facing < 0; }
   } else if (stateName === 'look') {

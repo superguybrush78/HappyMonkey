@@ -74,12 +74,39 @@ function renderCharGenOptionPills() {
     if (inp) inp.value = charGen.config[k] || '#ffffff';
   });
 
-  document.querySelectorAll('.cg-anim-btn').forEach(btn => {
-    const active = btn.dataset.cganim === charGen.anim;
-    btn.className = active
-      ? 'cg-anim-btn px-2 py-1 rounded text-xs font-semibold border bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-      : 'cg-anim-btn px-2 py-1 rounded text-xs font-medium border bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]';
-  });
+  renderCharGenAnimBar();
+}
+
+function renderCharGenAnimBar() {
+  const bar = document.getElementById('chargen-anim-bar');
+  if (!bar) return;
+  const target = typeof getSpriteAnimTargetObject === 'function' ? getSpriteAnimTargetObject() : null;
+  const sa = target?.spriteAnim || null;
+  const defs = typeof getAllSpriteCycleDefs === 'function'
+    ? getAllSpriteCycleDefs(sa)
+    : [
+      { id: 'idle', icon: '🧍', short: 'Attente', label: 'Attente (Idle)' },
+      { id: 'walk_right', icon: '→', short: 'Droite', label: 'Marche Droite' },
+      { id: 'talk', icon: '💬', short: 'Parole', label: 'Parole (Talk)' }
+    ];
+  const curAnim = charGen.anim === 'walk' ? 'walk_right' : (charGen.anim || 'idle');
+  bar.innerHTML = defs.map(d => {
+    const active = curAnim === d.id;
+    const cnt = sa?.cycles?.[d.id]?.frames?.length || 0;
+    const lbl = d.short || d.label.split(' ')[0];
+    return `
+      <button type="button" data-cganim="${escHtml(d.id)}" onclick="charGenSetAnim('${escHtml(d.id)}')"
+        class="cg-anim-btn px-1.5 py-0.5 rounded text-[11px] border flex items-center gap-1 transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}"
+        title="${escHtml(d.label)}${cnt > 0 ? ` (${cnt} frames perso)` : ''}">
+        <span>${d.icon}</span>
+        <span>${escHtml(lbl)}</span>
+        ${cnt > 0 ? `<span class="text-[9px] font-mono opacity-80">${cnt}</span>` : ''}
+      </button>`;
+  }).join('') + `
+    <button type="button" onclick="setCharGenRightPanel('sprites'); saeOpenAddCycleForm();"
+      class="px-1.5 py-0.5 rounded text-[11px] font-semibold border border-dashed border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)]"
+      title="Ajouter un cycle d'animation personnalisé (ex. Grimper, Danser, Crocheter...)">+ Cycle</button>
+  `;
 }
 
 function syncCharGenFormInputs() {
@@ -256,6 +283,12 @@ function charGenUpdateMeta(key, val) {
 
 function charGenSetAnim(anim) {
   charGen.anim = anim;
+  if (typeof spriteAnimUi !== 'undefined') {
+    spriteAnimUi.activeCycle = anim === 'walk' ? 'walk_right' : anim;
+    if (spriteAnimUi.subTab === 'sprites' && typeof renderSpriteAnimEditor === 'function') {
+      renderSpriteAnimEditor();
+    }
+  }
   renderCharGenOptionPills();
   renderCharGenPreview();
 }

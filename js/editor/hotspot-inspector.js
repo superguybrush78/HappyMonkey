@@ -208,6 +208,23 @@ function renderActionRowHtml(rIdx, aIdx, act) {
   } else if (act.type === 'sfx') {
     const opts = SFX_TYPES.map(s => `<option value="${s.id}" ${act.value === s.id ? 'selected' : ''}>${s.label}</option>`).join('');
     detail = `<select onchange="updateActionField(${rIdx},${aIdx},'value',this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${opts}</select>`;
+  } else if (act.type === 'play_anim') {
+    const sc = getActiveScene();
+    const npcs = (sc?.hotspots || []).filter(hs => hs.type === 'npc');
+    const targetVal = act.target || '__hero__';
+    const targetObj = targetVal === '__hero__' ? project.hero : npcs.find(n => n.id === targetVal);
+    const targetOpts = `<option value="__hero__" ${targetVal === '__hero__' ? 'selected' : ''}>🦸 Héros (${escHtml(project.hero?.name || 'Héros')})</option>` +
+      npcs.map(n => `<option value="${n.id}" ${targetVal === n.id ? 'selected' : ''}>🧑 ${escHtml(n.name)}</option>`).join('');
+    const cycleDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(targetObj?.spriteAnim) : [];
+    const cycleOpts = cycleDefs.map(d =>
+      `<option value="${escHtml(d.id)}" ${(act.cycleId || 'action') === d.id ? 'selected' : ''}>${d.icon} ${escHtml(d.label)}${d.custom ? ' (perso)' : ''}</option>`
+    ).join('');
+    detail = `
+      <div class="grid grid-cols-12 gap-1">
+        <select onchange="updateActionField(${rIdx},${aIdx},'target',this.value); renderInspector();" class="col-span-5 px-1.5 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${targetOpts}</select>
+        <select onchange="updateActionField(${rIdx},${aIdx},'cycleId',this.value)" class="col-span-5 px-1.5 py-1 rounded bg-[var(--card)] border border-[var(--border)]">${cycleOpts}</select>
+        <input type="number" min="150" max="5000" step="50" value="${act.durationMs || 700}" title="Durée (ms)" onchange="updateActionField(${rIdx},${aIdx},'durationMs',Math.max(150, parseInt(this.value,10)||700))" class="col-span-2 px-1 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-[11px]" />
+      </div>`;
   } else if (act.type === 'play_cutscene') {
     detail = `
       <div class="space-y-1">
@@ -369,6 +386,7 @@ function changeActionType(rIdx, aIdx, newType) {
     change_scene: { type: 'change_scene', target: project.scenes[0]?.id || '', x: 160, y: 122 },
     set_visible: { type: 'set_visible', target: h.id, value: false },
     sfx: { type: 'sfx', value: 'pickup' },
+    play_anim: { type: 'play_anim', target: '__hero__', cycleId: 'action', durationMs: 700 },
     victory: { type: 'victory', title: 'Victoire !', text: 'Vous avez terminé cette aventure !' }
   };
   h.interactions[rIdx].actions[aIdx] = defaults[newType] || { type: newType };

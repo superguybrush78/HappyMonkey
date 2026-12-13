@@ -282,7 +282,13 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
       look: 'Look / Examine / Think cycle: hand on chin, leaning slightly forward observing a clue intently',
       react: 'Reaction / Emotion cycle: surprised shrug, expressive reaction, or triumphant gesture'
     };
-    const desc = (isFr ? cycDescFr[cycId] : cycDescEn[cycId]) || (isFr ? cycDescFr.walk_right : cycDescEn.walk_right);
+    const customLbl = (cfg.cycleLabel || '').trim();
+    const fallbackCustom = customLbl
+      ? (isFr
+        ? `cycle d'action personnalisé « ${customLbl} » : décomposition fluide en ${cols} poses clés expressives illustrant exactement l'action « ${customLbl} »`
+        : `custom action animation cycle "${customLbl}": smooth ${cols}-frame keyframe breakdown clearly illustrating the "${customLbl}" action`)
+      : (isFr ? cycDescFr.walk_right : cycDescEn.walk_right);
+    const desc = (isFr ? cycDescFr[cycId] : cycDescEn[cycId]) || fallbackCustom;
     body = isFr
       ? `${base}. Bande horizontale de spritesheet d'animation (${cols} colonnes × 1 ligne, ${cols} poses en pied régulièrement espacées côte à côte) pour jeu Point & Click — ${desc}. Personnage strictement identique sur les ${cols} cases (même taille, pieds alignés sur la même ligne de sol, tenue et couleurs constantes), ${styleTag}, ${sheetBgDirective}, SANS traits de grille, SANS texte ni numéro.`
       : `${base}. Horizontal game animation sprite strip (${cols} columns × 1 row, ${cols} evenly spaced full-body frames side by side) for a point-and-click adventure game — ${desc}. Strictly identical character height, centered foot baseline, exact same outfit and colors across all ${cols} frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text or numbers.`;

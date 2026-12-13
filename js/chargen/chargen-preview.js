@@ -109,9 +109,15 @@ function renderCharGenPreview() {
   ctx.save();
   ctx.scale(mult, mult);
 
-  const wf = charGen.anim === 'walk' ? charGen.walkFrame : 0;
-  const talking = charGen.anim === 'talk';
-  const yaw = charGen.spin3d ? ((now / 950) % (Math.PI * 2)) : (charGen.facing >= 0 ? 0.48 : -0.48);
+  const animKey = charGen.anim === 'walk' ? 'walk_right' : (charGen.anim || 'idle');
+  const isWalk = animKey.startsWith('walk_');
+  const wf = isWalk ? Math.max(1, charGen.walkFrame) : 0;
+  const talking = animKey === 'talk';
+  const effFacing = animKey === 'walk_left' ? -1 : (animKey === 'walk_right' ? 1 : charGen.facing);
+  const baseYaw = animKey === 'walk_up'
+    ? Math.PI
+    : (animKey === 'walk_down' ? 0 : (effFacing >= 0 ? 0.48 : -0.48));
+  const yaw = charGen.spin3d ? ((now / 950) % (Math.PI * 2)) : baseYaw;
 
   const activeTarget = typeof getSpriteAnimTargetObject === 'function' ? getSpriteAnimTargetObject() : null;
   const hasCustomCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(activeTarget);
@@ -135,20 +141,38 @@ function renderCharGenPreview() {
     ctx.fillRect(0, 0, 160, 110);
 
     if (hasCustomCycle) {
-      const stateName = talking ? 'talk' : (charGen.anim === 'walk' ? 'walk' : 'idle');
-      const dir = charGen.facing < 0 ? 'left' : 'right';
-      drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, charGen.facing, now);
+      const stateName = isWalk ? 'walk' : animKey;
+      const dir = isWalk ? animKey.replace('walk_', '') : (effFacing < 0 ? 'left' : 'right');
+      drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, effFacing, now);
     } else if (style === 'mi3_hd') {
-      drawMi3HdCharacter(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
+      drawMi3HdCharacter(ctx, 80, 96, 1.9, effFacing, wf, talking, charGen.config, now);
     } else if (style === 'thimbleweed_neo') {
-      drawThimbleweedCharacter(ctx, 80, 96, 1.85, charGen.facing, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');
+      drawThimbleweedCharacter(ctx, 80, 96, 1.85, effFacing, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');
     } else if (style === 'grim_25d' || style === 'webgl_pbr') {
       drawGrim3dCharacter(ctx, 80, 96, 1.85, yaw, wf, talking, charGen.config, now, charGen.backdrop || 'tavern');
     } else {
-      drawCustomCharacterSprite(ctx, 80, 96, 1.9, charGen.facing, wf, talking, charGen.config, now);
+      drawCustomCharacterSprite(ctx, 80, 96, 1.9, effFacing, wf, talking, charGen.config, now);
     }
   }
   drawEngineBadge(ctx, style, useWebglPortrait, false, 160);
+
+  // Subtle cycle indicator badge at top-left when previewing any non-idle cycle
+  if (animKey !== 'idle') {
+    const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(activeTarget?.spriteAnim) : [];
+    const def = allDefs.find(d => d.id === animKey);
+    const lbl = def ? `${def.icon} ${def.short || def.label}` : animKey;
+    ctx.save();
+    ctx.font = 'bold 6.5px monospace';
+    const tw = Math.min(92, ctx.measureText(lbl).width + 8);
+    ctx.fillStyle = 'rgba(10, 12, 22, 0.8)';
+    ctx.fillRect(4, 4, tw, 11);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+    ctx.lineWidth = 0.6;
+    ctx.strokeRect(4, 4, tw, 11);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText(lbl, 7, 11.5);
+    ctx.restore();
+  }
 
   // Speech preview when talking (word-wrapped neatly up to 2 lines)
   if (talking) {

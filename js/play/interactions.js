@@ -130,6 +130,17 @@ async function executeInteraction(hs, verbId, itemId) {
       playState.visibility[act.target] = act.value !== false;
     } else if (act.type === 'sfx') {
       SoundEngine.playSfx(act.value || 'click');
+    } else if (act.type === 'play_anim') {
+      const dur = Math.max(150, Math.min(5000, parseInt(act.durationMs, 10) || 700));
+      const cycId = act.cycleId || 'action';
+      if (!act.target || act.target === '__hero__') {
+        playState.hero.actionKind = cycId;
+        playState.hero.actionUntil = Date.now() + dur;
+      } else {
+        if (!playState.npcAnims) playState.npcAnims = {};
+        playState.npcAnims[act.target] = { cycleId: cycId, until: Date.now() + dur };
+      }
+      await new Promise(res => setTimeout(res, dur));
     } else if (act.type === 'play_cutscene') {
       const curSc = project.scenes.find(s => s.id === playState.sceneId);
       await playCutscene({

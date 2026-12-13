@@ -125,9 +125,9 @@ function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, a
   ctx.restore();
 }
 
-function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg, spriteAnim) {
+function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, customDataUrl, charConfig, artStyle, yawRad, sceneBg, spriteAnim, actionState) {
   if (spriteAnim && spriteAnim.enabled && typeof drawAnimatedSpriteCycle === 'function') {
-    const stateName = talking ? 'talk' : 'idle';
+    const stateName = (typeof actionState === 'string' && actionState) ? actionState : (talking ? 'talk' : 'idle');
     const dir = facing < 0 ? 'left' : 'right';
     if (drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs || Date.now())) {
       return;

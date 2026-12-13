@@ -25,7 +25,9 @@ window.addEventListener('DOMContentLoaded', () => {
     if (appMode === 'editor' && editorTab === 'scenes' && !dragState && tick % 3 === 0) {
       renderEditorCanvas();
     } else if (appMode === 'editor' && editorTab === 'characters') {
-      if (charGen.anim === 'walk' && tick % 3 === 0) charGen.walkFrame = (charGen.walkFrame + 1) % 4;
+      if ((charGen.anim === 'walk' || String(charGen.anim || '').startsWith('walk_')) && tick % 3 === 0) {
+        charGen.walkFrame = (charGen.walkFrame + 1) % 4;
+      }
       if (charGen.spin3d || tick % 3 === 0) renderCharGenPreview();
     }
   }, 65);

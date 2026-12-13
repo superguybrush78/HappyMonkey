@@ -566,16 +566,15 @@
                 <canvas id="chargen-preview-canvas" width="480" height="330" class="w-full h-full block"></canvas>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1">
-                  <button type="button" data-cganim="idle" onclick="charGenSetAnim('idle')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">🧍 Repos</button>
-                  <button type="button" data-cganim="walk" onclick="charGenSetAnim('walk')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">🚶 Marche</button>
-                  <button type="button" data-cganim="talk" onclick="charGenSetAnim('talk')" class="cg-anim-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)]">💬 Parle</button>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Cycles d'aperçu</span>
+                  <div class="flex items-center gap-1">
+                    <button id="cg-btn-spin3d" type="button" onclick="charGenToggleSpin()" class="px-2 py-0.5 rounded text-[11px] bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Rotation 360° en mode 3D">🔄 360°</button>
+                    <button type="button" onclick="charGenToggleFacing()" class="px-2 py-0.5 rounded text-[11px] bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Retourner le personnage">⇄</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1">
-                  <button id="cg-btn-spin3d" type="button" onclick="charGenToggleSpin()" class="px-2 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Rotation 360° en mode 3D">🔄 360°</button>
-                  <button type="button" onclick="charGenToggleFacing()" class="px-2 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90" title="Retourner le personnage">⇄</button>
-                </div>
+                <div id="chargen-anim-bar" class="flex flex-wrap items-center gap-1"></div>
               </div>
 
               <!-- GLB 3D MODEL IMPORT / EXPORT (WEBGL PBR) -->

@@ -21,7 +21,8 @@ let spriteAnimUi = {
   sheetImg: null,
   sheetCols: 4,
   sheetRows: 10,
-  sheetRowIdx: 0
+  sheetRowIdx: 0,
+  addingCycle: false
 };
 
 function getSpriteAnimTargetObject() {
@@ -67,10 +68,14 @@ function getActiveSaeSpritesheetPrompt() {
     active_cycle: 'char_spritesheet_cycle'
   };
   const kind = kindMap[layout] || 'char_spritesheet_4x10';
+  const target = getSpriteAnimTargetObject();
+  const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(target?.spriteAnim) : SPRITE_CYCLE_DEFS;
+  const activeDef = allDefs.find(d => d.id === spriteAnimUi.activeCycle);
   return typeof buildAdaptedPointClickPrompt === 'function'
     ? buildAdaptedPointClickPrompt(kind, fullDesc, charGen?.meta?.name || 'Character', {
       lang,
       cycleId: spriteAnimUi.activeCycle || 'idle',
+      cycleLabel: activeDef?.label || '',
       cols: spriteAnimUi.sheetCols || 4,
       bgMode: spriteAnimUi.promptBgMode || 'transparent'
     })
@@ -166,6 +171,7 @@ function persistSpriteAnimChanges() {
     if (typeof renderCharGenCastList === 'function') renderCharGenCastList();
     if (typeof renderEditorCanvas === 'function') renderEditorCanvas();
   }
+  if (typeof renderCharGenAnimBar === 'function') renderCharGenAnimBar();
   if (typeof renderCharGenPreview === 'function') renderCharGenPreview();
 }
 
@@ -206,22 +212,78 @@ function renderSpriteAnimEditor() {
   if (!panel) return;
   const target = getSpriteAnimTargetObject();
   const sa = ensureSpriteAnim(target);
-  const cycKey = spriteAnimUi.activeCycle || 'idle';
+  const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(sa) : SPRITE_CYCLE_DEFS;
+  let cycKey = spriteAnimUi.activeCycle || 'idle';
+  if (!sa.cycles[cycKey]) {
+    cycKey = 'idle';
+    spriteAnimUi.activeCycle = 'idle';
+  }
   const cyc = sa.cycles[cycKey] || sa.cycles.idle;
   const totalFrames = countTotalSpriteFrames(sa);
+  const activeDef = allDefs.find(d => d.id === cycKey) || allDefs[0];
 
-  const cycleButtonsHtml = SPRITE_CYCLE_DEFS.map(d => {
+  const cycleButtonsHtml = allDefs.map(d => {
     const cnt = sa.cycles[d.id]?.frames?.length || 0;
     const active = d.id === cycKey;
     const shortLbl = d.short || d.label.split(' ')[0];
     return `
-      <button type="button" data-sae-cycle="${d.id}" onclick="saeSelectCycle('${d.id}')"
-        class="px-2 py-1 rounded text-[11px] border flex items-center gap-1 transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}" title="${escHtml(d.label)}">
+      <button type="button" data-sae-cycle="${escHtml(d.id)}" onclick="saeSelectCycle('${escHtml(d.id)}')"
+        class="px-2 py-1 rounded text-[11px] border flex items-center gap-1 transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : (d.custom ? 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--primary)] hover:opacity-90' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]')}" title="${escHtml(d.label)}${d.custom ? ' (cycle personnalisé)' : ''}">
         <span>${d.icon}</span>
         <span>${escHtml(shortLbl)}</span>
         <span class="px-1 rounded text-[10px] font-mono ${cnt > 0 ? 'bg-black/25' : 'opacity-50'}">${cnt}</span>
       </button>`;
-  }).join('');
+  }).join('') + `
+    <button type="button" id="btn-sae-add-cycle" onclick="saeOpenAddCycleForm()"
+      class="px-2 py-1 rounded text-[11px] font-semibold border border-dashed border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)]"
+      title="Créer un nouveau cycle d'animation personnalisé (ex. Grimper, Danser, Crocheter, Nager...)">
+      + Cycle perso
+    </button>
+  `;
+
+  const addCycleFormHtml = spriteAnimUi.addingCycle ? `
+    <div id="sae-add-cycle-form" class="bg-[var(--background)] border border-[var(--primary)] rounded-lg p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-[var(--foreground)]">✨ Nouveau cycle d'action personnalisé</span>
+        <button type="button" onclick="saeCancelAddCycleForm()" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
+      </div>
+      <div class="grid grid-cols-12 gap-1.5 items-end">
+        <label class="col-span-3 flex flex-col gap-0.5">
+          <span class="text-[10px] text-[var(--muted-foreground)]">Icône</span>
+          <select id="sae-new-cycle-icon" class="px-1.5 py-1 rounded bg-[var(--card)] border border-[var(--border)]">
+            <option value="⚡">⚡ Action</option>
+            <option value="🧗">🧗 Grimper</option>
+            <option value="🗝">🗝 Crocheter</option>
+            <option value="💃">💃 Danser</option>
+            <option value="🏊">🏊 Nager</option>
+            <option value="⚔">⚔ Combattre</option>
+            <option value="🛌">🛌 Dormir</option>
+            <option value="🏃">🏃 Courir</option>
+            <option value="🎭">🎭 Déguiser</option>
+            <option value="✨">✨ Magie</option>
+          </select>
+        </label>
+        <label class="col-span-6 flex flex-col gap-0.5">
+          <span class="text-[10px] text-[var(--muted-foreground)]">Nom du cycle (ex. Grimper, Danser...)</span>
+          <input id="sae-new-cycle-label" type="text" placeholder="Ex : Grimper à l'échelle" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+        </label>
+        <label class="col-span-3 flex flex-col gap-0.5">
+          <span class="text-[10px] text-[var(--muted-foreground)]">FPS</span>
+          <input id="sae-new-cycle-fps" type="number" min="1" max="24" value="8" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <label class="flex items-center gap-1.5 cursor-pointer text-[11px]">
+          <input id="sae-new-cycle-loop" type="checkbox" class="accent-[var(--primary)]" />
+          <span>Jouer en boucle</span>
+        </label>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="saeCancelAddCycleForm()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[11px]">Annuler</button>
+          <button type="button" id="btn-sae-confirm-cycle" onclick="saeCreateCustomCycle()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-[11px] hover:opacity-90">✓ Créer le cycle</button>
+        </div>
+      </div>
+    </div>
+  ` : '';
 
   const framesHtml = cyc.frames.length
     ? cyc.frames.map((src, i) => `
@@ -242,7 +304,6 @@ function renderSpriteAnimEditor() {
          Aucune frame dans ce cycle. Importez une feuille de sprites, des images séquentielles ou cliquez sur « ✨ Capturer 4 frames ».
        </div>`;
 
-  const activeDef = SPRITE_CYCLE_DEFS.find(d => d.id === cycKey) || SPRITE_CYCLE_DEFS[0];
   const curLang = typeof getPromptLang === 'function' ? getPromptLang() : 'en';
   const curEng = typeof getPromptEngine === 'function' ? getPromptEngine() : 'nanobanana';
 
@@ -261,13 +322,14 @@ function renderSpriteAnimEditor() {
       </div>
 
       <p class="text-[11px] text-[var(--muted-foreground)]">
-        Quand activé avec au moins 1 frame, le moteur joue vos cycles personnalisés (avec miroir auto Droite ↔ Gauche). Sinon, HappyMonkey se replie automatiquement sur les 5 moteurs graphiques intégrés.
+        Quand activé avec au moins 1 frame, le moteur joue vos cycles personnalisés (avec miroir auto Droite ↔ Gauche). Ajoutez autant de cycles personnalisés que nécessaire et déclenchez-les via l'action « 🎞 Jouer une animation » dans vos règles.
       </p>
 
-      <!-- CYCLE SELECTOR -->
+      <!-- CYCLE SELECTOR (10 BUILT-IN + CUSTOM) -->
       <div class="flex flex-wrap gap-1.5" id="sae-cycle-bar">
         ${cycleButtonsHtml}
       </div>
+      ${addCycleFormHtml}
 
       <!-- LIVE PREVIEW + SETTINGS -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5">
@@ -286,7 +348,7 @@ function renderSpriteAnimEditor() {
         </div>
 
         <div class="sm:col-span-7 space-y-2">
-          <div class="font-semibold text-[var(--foreground)]">${activeDef.icon} ${escHtml(activeDef.label)}</div>
+          <div class="font-semibold text-[var(--foreground)]">${activeDef.icon} ${escHtml(activeDef.label)}${activeDef.custom ? ' <span class="text-[10px] font-mono text-[var(--primary)]">(Perso)</span>' : ''}</div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex flex-col gap-0.5">
               <span class="text-[11px] text-[var(--muted-foreground)]">Vitesse : <strong id="sae-fps-val">${cyc.fps} FPS</strong></span>
@@ -316,7 +378,8 @@ function renderSpriteAnimEditor() {
               🖼 + Images séquentielles
               <input id="sae-seq-input" type="file" accept="image/*" multiple class="hidden" onchange="saeImportSequentialImages(event)" />
             </label>
-            <button type="button" onclick="saeClearCycle()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] hover:opacity-90">🗑 Vider cycle</button>
+            <button type="button" onclick="saeClearCycle()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] hover:opacity-90">🗑 Vider</button>
+            ${activeDef.custom ? `<button type="button" onclick="saeDeleteActiveCustomCycle()" class="px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--error)] text-[var(--error)] font-semibold hover:opacity-90">✕ Suppr. cycle</button>` : ''}
           </div>
         </div>
       </div>
@@ -470,7 +533,57 @@ function renderSpriteAnimEditor() {
 
 function saeSelectCycle(cycleId) {
   spriteAnimUi.activeCycle = cycleId;
+  if (typeof charGen !== 'undefined') {
+    charGen.anim = cycleId;
+    if (typeof renderCharGenAnimBar === 'function') renderCharGenAnimBar();
+    if (typeof renderCharGenPreview === 'function') renderCharGenPreview();
+  }
   renderSpriteAnimEditor();
+}
+
+function saeOpenAddCycleForm() {
+  spriteAnimUi.addingCycle = true;
+  renderSpriteAnimEditor();
+  setTimeout(() => document.getElementById('sae-new-cycle-label')?.focus(), 20);
+}
+
+function saeCancelAddCycleForm() {
+  spriteAnimUi.addingCycle = false;
+  renderSpriteAnimEditor();
+}
+
+function saeCreateCustomCycle(directOpts) {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const label = directOpts?.label ?? (document.getElementById('sae-new-cycle-label')?.value || '').trim();
+  if (!label) {
+    showToast('Saisissez un nom pour le cycle (ex : Grimper, Danser, Crocheter).');
+    document.getElementById('sae-new-cycle-label')?.focus();
+    return null;
+  }
+  const icon = directOpts?.icon ?? (document.getElementById('sae-new-cycle-icon')?.value || '⚡');
+  const fps = directOpts?.fps ?? (parseInt(document.getElementById('sae-new-cycle-fps')?.value, 10) || 8);
+  const loop = directOpts?.loop ?? Boolean(document.getElementById('sae-new-cycle-loop')?.checked);
+
+  const def = addCustomSpriteCycle(sa, { label, icon, fps, loop });
+  if (!def) return null;
+  spriteAnimUi.addingCycle = false;
+  spriteAnimUi.activeCycle = def.id;
+  if (typeof charGen !== 'undefined') charGen.anim = def.id;
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast(`${def.icon} Cycle personnalisé « ${def.label} » créé !`);
+  return def;
+}
+
+function saeDeleteActiveCustomCycle() {
+  const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
+  const curId = spriteAnimUi.activeCycle;
+  if (!deleteCustomSpriteCycle(sa, curId)) return;
+  spriteAnimUi.activeCycle = 'idle';
+  if (typeof charGen !== 'undefined') charGen.anim = 'idle';
+  persistSpriteAnimChanges();
+  renderSpriteAnimEditor();
+  showToast('Cycle personnalisé supprimé.');
 }
 
 function saeTogglePlay() {

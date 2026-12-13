@@ -159,9 +159,11 @@ function playLoop() {
           const footX = h.x + h.w / 2;
           const footY = h.y + h.h;
           const npcTalking = playState.speech && !playState.speech.isHero;
+          const npcAnimRec = playState.npcAnims?.[h.id];
+          const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
           overlays.push({
             y: footY,
-            draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim)
+            draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim, npcActState)
           });
         } else if (hVis.spriteDataUrl) {
           overlays.push({
@@ -207,10 +209,12 @@ function playLoop() {
               const footY = h.y + h.h;
               const s = calcScaleForY(footY, sc);
               const npcTalking = playState.speech && !playState.speech.isHero;
+              const npcAnimRec = playState.npcAnims?.[h.id];
+              const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
               const npcYaw = (artStyle === 'grim_25d' || artStyle === 'webgl_pbr')
                 ? Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26))
                 : undefined;
-              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, npcYaw, scVis.bgPreset, h.spriteAnim);
+              drawNpcSprite(ctx, footX, footY, s, h.npcPreset || 'captain', h.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, npcYaw, scVis.bgPreset, h.spriteAnim, npcActState);
             }
           });
         } else if (hVis.spriteDataUrl) {
