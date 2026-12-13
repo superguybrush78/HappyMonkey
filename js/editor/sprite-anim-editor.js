@@ -22,7 +22,8 @@ let spriteAnimUi = {
   sheetCols: 4,
   sheetRows: 10,
   sheetRowIdx: 0,
-  addingCycle: false
+  addingCycle: false,
+  promptExcludeProps: ''
 };
 
 function getSpriteAnimTargetObject() {
@@ -77,7 +78,8 @@ function getActiveSaeSpritesheetPrompt() {
       cycleId: spriteAnimUi.activeCycle || 'idle',
       cycleLabel: activeDef?.label || '',
       cols: spriteAnimUi.sheetCols || 4,
-      bgMode: spriteAnimUi.promptBgMode || 'transparent'
+      bgMode: spriteAnimUi.promptBgMode || 'transparent',
+      excludeProps: spriteAnimUi.promptExcludeProps || ''
     })
     : fullDesc;
 }
@@ -112,6 +114,36 @@ function saeSetPromptLayout(layout) {
   if (layout === 'full_sheet') layout = 'complete_4x8';
   if (!['master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
   spriteAnimUi.promptLayout = layout;
+  updateSaeSpritesheetPromptPreview();
+}
+
+function inferExcludePropsFromLabel(label) {
+  const raw = String(label || '').trim().toLowerCase();
+  if (!raw) return '';
+  const norm = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const propPairs = [
+    { re: /\b(echelle|ladders?)\b/, out: 'échelle, ladder' },
+    { re: /\b(portes?|doors?)\b/, out: 'porte, door' },
+    { re: /\b(coffres?|chests?)\b/, out: 'coffre, chest' },
+    { re: /\b(chaises?|chairs?)\b/, out: 'chaise, chair' },
+    { re: /\b(cordes?|ropes?)\b/, out: 'corde, rope' },
+    { re: /\b(murs?|walls?)\b/, out: 'mur, wall' },
+    { re: /\b(eau|water|nager|swim(?:ming)?)\b/, out: 'eau, water' },
+    { re: /\b(tables?)\b/, out: 'table' },
+    { re: /\b(bateaux?|barques?|boats?)\b/, out: 'bateau, boat' },
+    { re: /\b(trappes?|trapdoors?)\b/, out: 'trappe, trapdoor' },
+    { re: /\b(fenetres?|windows?)\b/, out: 'fenêtre, window' },
+    { re: /\b(leviers?|levers?)\b/, out: 'levier, lever' }
+  ];
+  const matched = [];
+  for (const p of propPairs) {
+    if (p.re.test(norm)) matched.push(p.out);
+  }
+  return matched.join(', ');
+}
+
+function saeSetPromptExcludeProps(val) {
+  spriteAnimUi.promptExcludeProps = String(val ?? '');
   updateSaeSpritesheetPromptPreview();
 }
 
@@ -427,6 +459,11 @@ function renderSpriteAnimEditor() {
           <button type="button" data-sae-bg-mode="chroma_magenta" onclick="saeSetPromptBgMode('chroma_magenta')" class="px-2 py-0.5 rounded text-[11px] border">🟪 Chroma #FF00FF</button>
         </div>
 
+        <div class="flex items-center gap-1.5">
+          <label for="sae-prompt-exclude" class="text-[10px] text-[var(--muted-foreground)] font-semibold whitespace-nowrap" title="Objets du décor à exclure absolument du sprite (le personnage doit mimer l'action seul dans le vide)">🚫 Sans décor/objet :</label>
+          <input id="sae-prompt-exclude" type="text" value="${escHtml(spriteAnimUi.promptExcludeProps || '')}" oninput="saeSetPromptExcludeProps(this.value)" placeholder="Ex : échelle, porte, coffre, corde (mime seul dans le vide)..." class="flex-1 px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-[11px]" />
+        </div>
+
         <textarea id="sae-spritesheet-prompt-preview" rows="3" readonly class="w-full px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono text-[11px] leading-snug"></textarea>
 
         <div class="flex flex-wrap gap-1.5">
@@ -533,6 +570,15 @@ function renderSpriteAnimEditor() {
 
 function saeSelectCycle(cycleId) {
   spriteAnimUi.activeCycle = cycleId;
+  if (String(cycleId || '').startsWith('custom_')) {
+    spriteAnimUi.promptLayout = 'active_cycle';
+    const target = getSpriteAnimTargetObject();
+    const sa = target ? ensureSpriteAnim(target) : null;
+    const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(sa) : SPRITE_CYCLE_DEFS;
+    const def = allDefs.find(d => d.id === cycleId);
+    const inferred = inferExcludePropsFromLabel(def?.label || '');
+    if (inferred) spriteAnimUi.promptExcludeProps = inferred;
+  }
   if (typeof charGen !== 'undefined') {
     charGen.anim = cycleId;
     if (typeof renderCharGenAnimBar === 'function') renderCharGenAnimBar();
@@ -568,6 +614,9 @@ function saeCreateCustomCycle(directOpts) {
   if (!def) return null;
   spriteAnimUi.addingCycle = false;
   spriteAnimUi.activeCycle = def.id;
+  spriteAnimUi.promptLayout = 'active_cycle';
+  const inferred = inferExcludePropsFromLabel(def.label);
+  if (inferred) spriteAnimUi.promptExcludeProps = inferred;
   if (typeof charGen !== 'undefined') charGen.anim = def.id;
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
