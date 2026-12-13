@@ -38,9 +38,10 @@ function renderCharacterToDataUrl(cfg, artStyle) {
   return typeof c.toDataURL === 'function' ? c.toDataURL() : '';
 }
 
-function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, artStyle, yawRad, sceneBg, animDir, actionActive) {
+function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, artStyle, yawRad, sceneBg, animDir, actionState) {
   if (typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(heroCfg)) {
-    const stateName = actionActive ? 'action' : (talking ? 'talk' : (walkFrame > 0 ? 'walk' : 'idle'));
+    const actName = typeof actionState === 'string' && actionState ? actionState : (actionState ? 'action' : null);
+    const stateName = actName || (talking ? 'talk' : (walkFrame > 0 ? 'walk' : 'idle'));
     const dir = animDir || (facing < 0 ? 'left' : 'right');
     if (drawAnimatedSpriteCycle(ctx, x, y, scale, heroCfg.spriteAnim, stateName, dir, facing, Date.now())) {
       return;

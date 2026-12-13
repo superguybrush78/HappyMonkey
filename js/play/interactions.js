@@ -63,8 +63,15 @@ async function executeInteraction(hs, verbId, itemId) {
   const centerX = hs.x + hs.w / 2;
   playState.hero.facing = centerX >= playState.hero.x ? 1 : -1;
   playState.hero.dir = playState.hero.facing >= 0 ? 'right' : 'left';
-  if (['pick', 'open', 'close', 'push', 'pull', 'use', 'give'].includes(verbId)) {
-    playState.hero.actionUntil = Date.now() + 560;
+  if (verbId === 'pick') {
+    playState.hero.actionKind = 'pickup_low';
+    playState.hero.actionUntil = Date.now() + 620;
+  } else if (['open', 'close', 'push', 'pull', 'use', 'give'].includes(verbId)) {
+    playState.hero.actionKind = 'action';
+    playState.hero.actionUntil = Date.now() + 580;
+  } else if (verbId === 'look') {
+    playState.hero.actionKind = 'look';
+    playState.hero.actionUntil = Date.now() + 650;
   }
 
   const rules = hs.interactions || [];
@@ -80,6 +87,8 @@ async function executeInteraction(hs, verbId, itemId) {
   }
 
   if (!match) {
+    playState.hero.actionKind = 'react';
+    playState.hero.actionUntil = Date.now() + 620;
     const vDef = project.verbs.find(v => v.id === verbId);
     const fallback = itemId
       ? "Je ne pense pas que ça marche ensemble."

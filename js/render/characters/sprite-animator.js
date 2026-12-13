@@ -4,13 +4,16 @@
  */
 
 const SPRITE_CYCLE_DEFS = [
-  { id: 'idle',       icon: '🧍', label: 'Attente (Idle)',    defaultFps: 4,  loop: true  },
-  { id: 'walk_right', icon: '→',  label: 'Marche Droite',     defaultFps: 8,  loop: true  },
-  { id: 'walk_left',  icon: '←',  label: 'Marche Gauche',     defaultFps: 8,  loop: true  },
-  { id: 'walk_up',    icon: '↑',  label: 'Marche Haut (Dos)', defaultFps: 8,  loop: true  },
-  { id: 'walk_down',  icon: '↓',  label: 'Marche Bas (Face)', defaultFps: 8,  loop: true  },
-  { id: 'talk',       icon: '💬', label: 'Parole (Talk)',     defaultFps: 7,  loop: true  },
-  { id: 'action',     icon: '⚡', label: 'Action (Prendre)',  defaultFps: 10, loop: false }
+  { id: 'idle',       icon: '🧍', label: 'Attente (Idle)',        short: 'Attente',  defaultFps: 4,  loop: true  },
+  { id: 'walk_down',  icon: '↓',  label: 'Marche Bas (Face)',     short: 'Bas',      defaultFps: 8,  loop: true  },
+  { id: 'walk_left',  icon: '←',  label: 'Marche Gauche',         short: 'Gauche',   defaultFps: 8,  loop: true  },
+  { id: 'walk_right', icon: '→',  label: 'Marche Droite',         short: 'Droite',   defaultFps: 8,  loop: true  },
+  { id: 'walk_up',    icon: '↑',  label: 'Marche Haut (Dos)',     short: 'Haut',     defaultFps: 8,  loop: true  },
+  { id: 'talk',       icon: '💬', label: 'Parole (Talk)',         short: 'Parole',   defaultFps: 7,  loop: true  },
+  { id: 'action',     icon: '✋', label: 'Action (Utiliser/Ouvrir)', short: 'Action', defaultFps: 9,  loop: false },
+  { id: 'pickup_low', icon: '👇', label: 'Ramasser au sol',       short: 'Ramasser', defaultFps: 8,  loop: false },
+  { id: 'look',       icon: '👁', label: 'Observer / Réfléchir',  short: 'Observer', defaultFps: 5,  loop: true  },
+  { id: 'react',      icon: '😲', label: 'Réaction / Émotion',    short: 'Réaction', defaultFps: 7,  loop: false }
 ];
 
 function createDefaultSpriteAnim() {
@@ -69,8 +72,8 @@ function hasActiveSpriteAnim(charObj) {
 
 /**
  * Selects the best available cycle & frame for the requested character state.
- * Supports automatic horizontal mirroring between walk_right <-> walk_left
- * and clean fallback to idle if a secondary cycle has no frames.
+ * Supports all 10 Point & Click cycles, automatic horizontal mirroring between
+ * walk_right <-> walk_left, and clean fallback chains if any cycle is empty.
  */
 function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
   if (!spriteAnim || !spriteAnim.enabled || !spriteAnim.cycles) return null;
@@ -81,7 +84,14 @@ function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
   let autoFlip = false;
   const dirClean = dir || (facing < 0 ? 'left' : 'right');
 
-  if (stateName === 'action' && hasFrames('action')) {
+  if (stateName === 'pickup_low') {
+    if (hasFrames('pickup_low')) { chosenKey = 'pickup_low'; autoFlip = facing < 0; }
+    else if (hasFrames('action')) { chosenKey = 'action'; autoFlip = facing < 0; }
+  } else if (stateName === 'look') {
+    if (hasFrames('look')) { chosenKey = 'look'; autoFlip = facing < 0; }
+  } else if (stateName === 'react') {
+    if (hasFrames('react')) { chosenKey = 'react'; autoFlip = facing < 0; }
+  } else if (stateName === 'action' && hasFrames('action')) {
     chosenKey = 'action';
     autoFlip = facing < 0;
   } else if (stateName === 'talk' && hasFrames('talk')) {

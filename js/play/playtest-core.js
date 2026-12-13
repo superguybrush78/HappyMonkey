@@ -114,6 +114,7 @@ function startPlaytest() {
       walkFrame: 0,
       walkTick: 0,
       actionUntil: 0,
+      actionKind: 'action',
       onArrive: null
     },
     selectedVerb: null,

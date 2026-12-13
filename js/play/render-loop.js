@@ -101,7 +101,9 @@ function playLoop() {
       ? resolveSceneVisual(sc, playState.flags)
       : { bgPreset: sc.bgPreset || 'dock', bgDataUrl: sc.bgDataUrl || null };
     const heroHasCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(project.hero);
-    const heroActionActive = !!(playState.hero.actionUntil && now < playState.hero.actionUntil);
+    const heroActionActive = (playState.hero.actionUntil && now < playState.hero.actionUntil)
+      ? (playState.hero.actionKind || 'action')
+      : false;
     const heroDir = playState.hero.dir || (playState.hero.facing < 0 ? 'left' : 'right');
 
     const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;

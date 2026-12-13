@@ -140,6 +140,8 @@ function applyPromptEngineCalibration(body, engine, kind, lang) {
       char_video_inset: '4:3',
       char_spritesheet_4dir: '1:1',
       char_spritesheet_full: '2:3',
+      char_spritesheet_4x8: '1:2',
+      char_spritesheet_4x10: '2:5',
       char_spritesheet_cycle: '16:9',
       item_icon: '1:1'
     };
@@ -152,6 +154,8 @@ function applyPromptEngineCalibration(body, engine, kind, lang) {
       char_video_inset: 'text, watermark, UI',
       char_spritesheet_4dir: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
       char_spritesheet_full: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
+      char_spritesheet_4x8: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
+      char_spritesheet_4x10: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
       char_spritesheet_cycle: 'text, labels, numbers, grid lines, boxes, borders, watermark, cropped limbs, inconsistent proportions, scenery background, fake checkerboard pattern, ground drop shadow',
       item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
     };
@@ -239,6 +243,14 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
     body = isFr
       ? `${base}. Feuille de sprites (spritesheet) d'animation de jeu Point & Click en grille orthographique stricte de 4 colonnes × 4 lignes (16 poses en pied régulièrement espacées, format carré 1:1) : Ligne 1 = cycle de marche 4 temps vers le BAS (face caméra) ; Ligne 2 = cycle de marche 4 temps vers la GAUCHE (profil gauche) ; Ligne 3 = cycle de marche 4 temps vers la DROITE (profil droit) ; Ligne 4 = cycle de marche 4 temps vers le HAUT (vue de dos). Personnage rigoureusement identique sur les 16 cases (même taille, même ligne de sol aux pieds, mêmes couleurs et vêtements), ${styleTag}, ${sheetBgDirective}, SANS traits de grille visibles, SANS bordure, SANS texte ni numéro.`
       : `${base}. Game animation character sprite sheet arranged in a strict 4 columns × 4 rows orthographic grid (16 evenly spaced full-body frames, 1:1 square layout): Row 1 = 4-frame walk cycle facing DOWN (front view); Row 2 = 4-frame walk cycle facing LEFT (left side profile); Row 3 = 4-frame walk cycle facing RIGHT (right side profile); Row 4 = 4-frame walk cycle facing UP (back view). Strictly identical character height, centered feet baseline, exact same outfit and colors across all 16 frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text, NO labels or numbers.`;
+  } else if (kind === 'char_spritesheet_4x8') {
+    body = isFr
+      ? `${base}. Feuille de sprites (spritesheet) complète de personnage Point & Click en grille orthographique stricte de 4 colonnes × 8 lignes (32 poses en pied régulièrement espacées, ratio 1:2) : Ligne 1 = Phase d'attente / Idle (4 frames : posture neutre, respiration subtile, clignement d'yeux, léger balancement) ; Ligne 2 = Marche vers le BAS (4 frames vue de face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames vue de dos) ; Ligne 6 = Parole / Talk (4 frames : bouche ouverte/fermée et gestes expressifs des mains) ; Ligne 7 = Action Utiliser / Ouvrir / Donner (4 frames : bras tendu à mi-hauteur vers l'avant puis retour) ; Ligne 8 = Ramasser au sol / Se pencher (4 frames : flexion, saisie basse, redressement). Personnage strictement identique sur les 32 cases (même taille, même ligne de sol aux pieds, mêmes vêtements et couleurs), ${styleTag}, ${sheetBgDirective}, SANS traits de grille visibles, SANS bordure, SANS texte ni numéro.`
+      : `${base}. Complete point-and-click adventure character animation sprite sheet arranged in a strict 4 columns × 8 rows orthographic grid (32 evenly spaced full-body frames, 1:2 vertical ratio): Row 1 = Idle waiting cycle (4 frames: neutral stance, subtle breathing, eye blink, gentle sway); Row 2 = Walk DOWN (4-frame front view walk cycle); Row 3 = Walk LEFT (4-frame left profile walk cycle); Row 4 = Walk RIGHT (4-frame right profile walk cycle); Row 5 = Walk UP (4-frame back view walk cycle); Row 6 = Talking cycle (4 frames: expressive open/closed mouth and hand gestures); Row 7 = Action Use/Open/Give (4 frames: arm reaching forward at mid height and returning); Row 8 = Pick up low / Crouch (4 frames: bending down, grabbing item near ground, standing back up). Strictly identical character height, centered feet baseline, exact same outfit and palette across all 32 frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text or numbers.`;
+  } else if (kind === 'char_spritesheet_4x10') {
+    body = isFr
+      ? `${base}. Master spritesheet ultra-complète de personnage pour jeu d'aventure Point & Click (style LucasArts / AGS Studio) en grille orthographique stricte de 4 colonnes × 10 lignes (40 poses en pied régulièrement espacées, ratio 2:5) : Ligne 1 = Phase d'attente / Idle (4 frames : posture neutre debout, respiration, clignement des yeux, léger mouvement d'attente) ; Ligne 2 = Marche vers le BAS (4 frames vue de face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames vue de dos) ; Ligne 6 = Parole / Dialogue (4 frames : expressions faciales parlantes et gestuelle des mains) ; Ligne 7 = Action Utiliser / Ouvrir / Pousser / Donner (4 frames : bras tendu vers l'avant à mi-hauteur) ; Ligne 8 = Ramasser au sol / Accroupi (4 frames : flexion vers le bas, saisie au sol, redressement) ; Ligne 9 = Observer / Réfléchir (4 frames : main au menton, tête inclinée, examen attentif) ; Ligne 10 = Réaction / Émotion (4 frames : haussement d'épaules surpris, geste expressif et triomphe). Personnage rigoureusement cohérent sur les 40 cases (même taille exacte, pieds alignés sur la même ligne de sol, vêtements et palette identiques), ${styleTag}, ${sheetBgDirective}, SANS traits de grille visibles, SANS cadre, SANS texte ni numéro.`
+      : `${base}. Master complete point-and-click adventure character sprite sheet (LucasArts / AGS Studio production standard) arranged in a strict 4 columns × 10 rows orthographic grid (40 evenly spaced full-body frames, 2:5 vertical ratio): Row 1 = Idle waiting cycle (4 frames: neutral standing pose, subtle breathing, eye blink, relaxed shift); Row 2 = Walk DOWN (4-frame front walk cycle); Row 3 = Walk LEFT (4-frame left profile walk cycle); Row 4 = Walk RIGHT (4-frame right profile walk cycle); Row 5 = Walk UP (4-frame back walk cycle); Row 6 = Talking / Dialogue (4 frames: expressive speaking mouth shapes and hand gestures); Row 7 = Action Use/Open/Push/Give (4 frames: arm extending forward at waist/chest height); Row 8 = Pick up low / Crouch (4 frames: bending down, reaching to ground, rising back up); Row 9 = Look / Examine / Think (4 frames: hand on chin, leaning slightly forward observing intently); Row 10 = Reaction / Emotion (4 frames: surprised shrug, expressive reaction, triumphant fist pump). Strictly identical character height, centered feet baseline, exact same outfit and colors across all 40 frames, ${styleTag}, ${sheetBgDirective}, NO drawn grid lines, NO borders, NO text or numbers.`;
   } else if (kind === 'char_spritesheet_full') {
     body = isFr
       ? `${base}. Feuille de sprites (spritesheet) complète de personnage pour jeu Point & Click en grille orthographique stricte de 4 colonnes × 6 lignes (24 poses en pied régulièrement espacées, format 2:3) : Ligne 1 = Attente/Idle (4 frames respiration subtile et clignement) ; Ligne 2 = Marche vers le BAS (4 frames face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames dos) ; Ligne 6 = Parole expressive (2 frames bouche/gestes) puis Action prendre/utiliser (2 frames bras tendu). Personnage strictement cohérent sur les 24 cases (mêmes proportions, même alignement des pieds, mêmes vêtements), ${styleTag}, ${sheetBgDirective}, SANS traits de grille, SANS cadre, SANS texte ni numéro.`
@@ -253,7 +265,10 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
       walk_up: 'cycle de marche vers le HAUT (vue de dos) : balancement naturel des bras et des jambes de dos',
       walk_down: 'cycle de marche vers le BAS (vue de face) : pas alternés vers la caméra',
       talk: 'cycle de parole (Talk) : expressions faciales animées, bouche ouverte/fermée et gestes expressifs des mains',
-      action: 'cycle d\'action (Prendre / Utiliser) : penché ou bras tendu pour saisir/actionner un objet devant le personnage'
+      action: 'cycle d\'action (Utiliser / Ouvrir / Donner) : bras tendu à mi-hauteur pour actionner ou donner un objet devant le personnage',
+      pickup_low: 'cycle de ramassage au sol (Accroupi) : flexion des genoux, main saisissant un objet bas, puis redressement',
+      look: 'cycle d\'observation / réflexion (Regarder) : main au menton, posture attentive en train d\'examiner un indice',
+      react: 'cycle de réaction / émotion : haussement d\'épaules surpris, expression marquée ou geste de victoire'
     };
     const cycDescEn = {
       idle: 'Idle cycle: upright 3/4 standing pose with subtle breathing, gentle hand sway, and eye blink',
@@ -262,7 +277,10 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
       walk_up: 'Walk UP cycle (back view): natural alternating footsteps and arm swing walking away',
       walk_down: 'Walk DOWN cycle (front view): natural alternating footsteps walking toward camera',
       talk: 'Talking cycle: expressive mouth open/closed shapes with subtle hand gestures',
-      action: 'Action cycle (Pick up / Use): reaching forward with hand to grab or activate an object'
+      action: 'Action cycle (Use / Open / Give): reaching forward with hand at chest/waist height to activate or hand over an object',
+      pickup_low: 'Low pickup / Crouch cycle: bending knees, reaching hand to ground to pick up an item, standing back up',
+      look: 'Look / Examine / Think cycle: hand on chin, leaning slightly forward observing a clue intently',
+      react: 'Reaction / Emotion cycle: surprised shrug, expressive reaction, or triumphant gesture'
     };
     const desc = (isFr ? cycDescFr[cycId] : cycDescEn[cycId]) || (isFr ? cycDescFr.walk_right : cycDescEn.walk_right);
     body = isFr
