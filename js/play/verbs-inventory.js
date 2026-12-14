@@ -11,7 +11,13 @@ function renderPlayVerbs() {
   const smartId = (isTwp && !playState.selectedVerb && playState.hoveredTarget)
     ? resolveTwpSmartVerb(playState.hoveredTarget)
     : null;
-  grid.innerHTML = project.verbs.map(v => {
+  const activeHero = (typeof getAllPlayableHeroes === 'function' && playState?.activeHeroId)
+    ? getAllPlayableHeroes().find(h => h.id === playState.activeHeroId)
+    : null;
+  const verbsList = (Array.isArray(activeHero?.customVerbs) && activeHero.customVerbs.length)
+    ? activeHero.customVerbs
+    : project.verbs;
+  grid.innerHTML = verbsList.map(v => {
     const active = playState.selectedVerb === v.id;
     const isSmart = !active && smartId === v.id;
     if (isTwp) {

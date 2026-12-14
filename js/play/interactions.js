@@ -6,6 +6,16 @@
 function evalSingleCond(expr) {
   const s = (expr || '').trim();
   if (!s) return true;
+  if (s === 'ally_in_scene' || s.startsWith('ally_in_scene:')) {
+    const targetId = s.includes(':') ? s.split(':')[1].trim() : '';
+    if (typeof getAllPlayableHeroes !== 'function' || !playState) return false;
+    return getAllPlayableHeroes().some(h => {
+      if (h.id === (playState.activeHeroId || 'hero_main')) return false;
+      if (targetId && h.id !== targetId) return false;
+      const hScene = playState.heroStates?.[h.id]?.sceneId || h.startSceneId;
+      return hScene === playState.sceneId;
+    });
+  }
   const m = s.match(/^([a-zA-Z0-9_]+)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
   if (m) {
     const val = Number(playState?.flags?.[m[1]] ?? 0);
