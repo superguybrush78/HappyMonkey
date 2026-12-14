@@ -3,10 +3,31 @@
  * Fichier : js/play/interactions.js
  */
 
+function evalSingleCond(expr) {
+  const s = (expr || '').trim();
+  if (!s) return true;
+  const m = s.match(/^([a-zA-Z0-9_]+)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
+  if (m) {
+    const val = Number(playState?.flags?.[m[1]] ?? 0);
+    const rhs = Number(m[3]);
+    if (m[2] === '>=') return val >= rhs;
+    if (m[2] === '<=') return val <= rhs;
+    if (m[2] === '==') return val === rhs;
+    if (m[2] === '!=') return val !== rhs;
+    if (m[2] === '>') return val > rhs;
+    if (m[2] === '<') return val < rhs;
+  }
+  if (s.startsWith('!')) return !playState?.flags?.[s.slice(1).trim()];
+  return !!playState?.flags?.[s];
+}
+
 function checkFlagCond(condFlag) {
   if (!condFlag) return true;
-  if (condFlag.startsWith('!')) return !playState.flags[condFlag.slice(1)];
-  return !!playState.flags[condFlag];
+  const raw = String(condFlag).trim();
+  if (!raw) return true;
+  if (raw.includes('||')) return raw.split('||').some(part => checkFlagCond(part));
+  if (raw.includes('&&')) return raw.split('&&').every(part => evalSingleCond(part));
+  return evalSingleCond(raw);
 }
 
 function sayLine(text, x, y, color, isHero, opts) {

@@ -475,3 +475,22 @@ function giveItemToOtherHero(itemId, targetHeroId) {
   renderPlayDebug();
   return true;
 }
+
+function schedulePlayTimer(timerId, delayMs, callback) {
+  if (!playState) return null;
+  if (!playState.timers) playState.timers = {};
+  if (playState.timers[timerId]) clearTimeout(playState.timers[timerId]);
+  const tid = setTimeout(() => {
+    if (!playState || appMode !== 'play') return;
+    delete playState.timers[timerId];
+    if (typeof callback === 'function') callback();
+  }, Math.max(50, Number(delayMs) || 1000));
+  playState.timers[timerId] = tid;
+  return tid;
+}
+
+function clearAllPlayTimers() {
+  if (!playState?.timers) return;
+  Object.values(playState.timers).forEach(t => clearTimeout(t));
+  playState.timers = {};
+}
