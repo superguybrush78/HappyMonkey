@@ -263,13 +263,13 @@ function buildAdaptedPointClickPrompt(kind, rawPrompt, name, opts) {
     body = isFr
       ? `${base}.
 Feuille d'animation 2D (spritesheet) de jeu Point & Click style LucasArts, grille orthographique stricte 8 colonnes × 10 lignes (80 poses en pied, ratio vertical 2:3).
-RÈGLE D'ANIMATION CRITIQUE : poses de marche EXAGÉRÉES et dynamiques (jamais statiques ni identiques). Sur chaque ligne de marche : grand écart des jambes en V à l'impact, genou levé au passage, balancier des bras à 45°, léger rebond vertical de la tête. Chaque colonne voisine a une silhouette nettement différente.
+RÈGLE D'ANIMATION CRITIQUE : les deux jambes DOIVENT se croiser et s'inverser à chaque cycle (ne jamais garder la même jambe toujours devant !). Colonnes 1 à 4 = pas A (jambe droite devant, jambe gauche derrière, puis croisement en Col 3). Colonnes 5 à 8 = pas B INVERSÉ (jambe gauche passe DEVANT, jambe droite derrière, puis croisement en Col 7). Grand écart en V, genou levé, balancier des bras opposé à 45°, rebond de la tête.
 ${mimeRule}, ${styleTag}, ${sheetBgDirective}.
 Ligne 1 : Attente / Idle (8 frames : respiration, clignement d'yeux, léger appui).
-Ligne 2 : Marche BAS vue de face (8 frames : pas droit et gauche alternés bien marqués).
-Ligne 3 : Marche GAUCHE profil gauche (8 frames : large foulée droite -> flexion -> genou levé -> poussée -> large foulée gauche -> flexion -> genou levé -> poussée).
-Ligne 4 : Marche DROITE profil droit (8 frames : mêmes 8 poses dynamiques à grande foulée).
-Ligne 5 : Marche HAUT vue de dos (8 frames : mêmes 8 poses alternées de dos).
+Ligne 2 : Marche BAS vue de face (8 frames : pied droit avance puis pied gauche avance, genoux alternés).
+Ligne 3 : Marche GAUCHE profil gauche (8 frames : Col 1 jambe droite devant / gauche derrière -> Col 2 appui -> Col 3 croisement des jambes -> Col 4 poussée -> Col 5 INVERSÉE jambe gauche devant / droite derrière -> Col 6 appui -> Col 7 croisement -> Col 8 poussée).
+Ligne 4 : Marche DROITE profil droit (8 frames : mêmes 8 phases avec inversion complète jambe devant/derrière entre Col 1-4 et Col 5-8).
+Ligne 5 : Marche HAUT vue de dos (8 frames : mêmes 8 phases alternées de dos).
 Ligne 6 : Parole (8 frames : bouche animée, gestes des mains).
 Ligne 7 : Action (8 frames : bras tendu vers l'avant dans le vide puis retour).
 Ligne 8 : Ramasser au sol (8 frames : accroupissement complet, saisie dans le vide, redressement).
@@ -278,12 +278,12 @@ Ligne 10 : Réaction / Émotion (8 frames : surprise, haussement d'épaules, joi
 Taille identique et pieds alignés sur les 80 cases. SANS traits de grille, SANS cadre, SANS texte.`
       : `${base}.
 2D LucasArts point-and-click character sprite sheet, strict 8 columns × 10 rows orthographic grid (80 full-body frames, 2:3 vertical aspect ratio).
-CRITICAL ANIMATION RULE: EXAGGERATED, expressive keyframe silhouettes (NEVER repeat static poses). Walk rows MUST show wide V-shaped leg splits on contact, high knee lift on passing frames, bold 45-degree opposite arm swing, and subtle vertical head bobbing so every adjacent frame reads clearly.
+CRITICAL WALKING RULE: The two legs MUST cross over and SWAP which leg is in front vs behind! NEVER keep the same leg permanently in front (no scissor limping). Cols 1-4 = Step A (near leg forward, far leg back, legs cross at Col 3). Cols 5-8 = Step B SWAPPED (far leg swings all the way FORWARD ahead of near leg, near leg trails behind, legs cross at Col 7). Wide V-shaped strides, 45-deg opposite arm swing, subtle vertical head bob.
 ${mimeRule}, ${styleTag}, ${sheetBgDirective}.
 Row 1: Idle waiting (8 frames: breathing, eye blink, subtle weight shift).
-Row 2: Walk DOWN front view (8 frames: bold alternating left/right steps & arm swing).
-Row 3: Walk LEFT side profile (8 frames: wide right stride -> down -> high knee pass -> push-off -> wide left stride -> down -> high knee pass -> push-off).
-Row 4: Walk RIGHT side profile (8 frames: same 8 wide-stride keyframes facing right).
+Row 2: Walk DOWN front view (8 frames: alternating left/right leg stepping forward).
+Row 3: Walk LEFT side profile (8 frames: Col 1 near leg forward/far leg back -> Col 2 recoil -> Col 3 legs crossing -> Col 4 push-off -> Col 5 SWAPPED far leg forward/near leg back -> Col 6 recoil -> Col 7 legs crossing -> Col 8 push-off).
+Row 4: Walk RIGHT side profile (8 frames: same 8 keyframes facing right with full front/back leg swap between Cols 1-4 and Cols 5-8).
 Row 5: Walk UP back view (8 frames: same 8 alternating steps from behind).
 Row 6: Talking (8 frames: expressive mouth shapes & hand gestures).
 Row 7: Action Use/Open (8 frames: arm reaching forward in empty air & returning).
