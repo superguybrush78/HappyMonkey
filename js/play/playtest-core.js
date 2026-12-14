@@ -10,7 +10,7 @@ const playDebugOpts = { showWalkbox: false, showHotspots: false };
 
 function getUiStyle() {
   const s = project?.meta?.uiStyle;
-  if (s === 'classic' || s === 'thimbleweed') return s;
+  if (s === 'classic' || s === 'thimbleweed' || s === 'modern_2click') return s;
   return 'mi3';
 }
 
@@ -36,7 +36,7 @@ function updateTwpHeroCard() {
 }
 
 function switchPlayUiStyle(style) {
-  project.meta.uiStyle = (style === 'classic' || style === 'thimbleweed') ? style : 'mi3';
+  project.meta.uiStyle = (style === 'classic' || style === 'thimbleweed' || style === 'modern_2click') ? style : 'mi3';
   saveProject();
   const setSel = document.getElementById('set-ui-style');
   if (setSel) setSel.value = project.meta.uiStyle;
@@ -57,6 +57,7 @@ function applyPlayUiStyleChrome() {
   const uiStyle = getUiStyle();
   const isMi3 = uiStyle === 'mi3';
   const isTwp = uiStyle === 'thimbleweed';
+  const is2Click = uiStyle === 'modern_2click';
   const quickSel = document.getElementById('play-ui-style-quick');
   if (quickSel) quickSel.value = uiStyle;
   syncArtStyleSelectors();
@@ -67,9 +68,9 @@ function applyPlayUiStyleChrome() {
   const twpCard = document.getElementById('twp-hero-card');
   const hint = document.getElementById('play-controls-hint');
   const cab = document.getElementById('play-cabinet');
-  if (hud) hud.classList.toggle('hidden', !isMi3);
+  if (hud) hud.classList.toggle('hidden', !(isMi3 || is2Click));
   if (classic) {
-    classic.classList.toggle('hidden', isMi3);
+    classic.classList.toggle('hidden', isMi3 || is2Click);
     classic.classList.toggle('twp-chrome', isTwp);
   }
   if (invWrap) {
@@ -85,14 +86,16 @@ function applyPlayUiStyleChrome() {
     if (isTwp) updateTwpHeroCard();
   }
   if (cab) {
-    cab.style.borderColor = isMi3 ? '#6b4c24' : (isTwp ? '#1f4e63' : '#3b2f52');
+    cab.style.borderColor = isMi3 ? '#6b4c24' : (isTwp ? '#1f4e63' : (is2Click ? '#334155' : '#3b2f52'));
   }
   if (hint) {
     hint.textContent = isMi3
       ? "Clic sur objet = Pièce d'or (👁 / ✋ / 💀) · Clic droit ou I = Coffre"
-      : (isTwp
-        ? "Grille 9 verbes Thimbleweed · Clic droit = verbe intelligent surligné"
-        : "Clic droit = action rapide · Clic gauche = marcher / agir");
+      : (is2Click
+        ? "Moderne 2-clics · Clic gauche = agir/marcher · Clic droit = observer · I = Inventaire"
+        : (isTwp
+          ? "Grille 9 verbes Thimbleweed · Clic droit = verbe intelligent surligné"
+          : "Clic droit = action rapide · Clic gauche = marcher / agir"));
   }
 }
 

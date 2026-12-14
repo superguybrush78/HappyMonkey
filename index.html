@@ -540,6 +540,25 @@
                   <input id="set-hero-speech" type="color" onchange="updateHeroConfig('speechColor', this.value)" class="w-full h-8 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer" />
                 </label>
               </div>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Police sous-titres</span>
+                  <select id="set-speech-font" onchange="updateGameMeta('speechFont', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]">
+                    <option value="auto">Automatique (selon style)</option>
+                    <option value="serif">Classique (Georgia Serif)</option>
+                    <option value="sans">Moderne (Sans-serif)</option>
+                    <option value="mono">Rétro (Monospace)</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-[var(--muted-foreground)]">Position sous-titres</span>
+                  <select id="set-speech-position" onchange="updateGameMeta('speechPosition', this.value)" class="px-2 py-1.5 rounded bg-[var(--background)] border border-[var(--border)]">
+                    <option value="above">Au-dessus du personnage</option>
+                    <option value="top">En haut de l'écran</option>
+                    <option value="bottom">En bas de l'écran</option>
+                  </select>
+                </label>
+              </div>
               <div class="grid grid-cols-3 gap-2">
                 <label class="flex flex-col gap-1">
                   <span class="text-[var(--muted-foreground)]">Cheveux</span>
@@ -965,6 +984,7 @@
             <option value="mi3">🪙 UI Monkey Island 3</option>
             <option value="thimbleweed">🕵️ UI Thimbleweed Park</option>
             <option value="classic">⌨ UI MI 1–2 (9 verbes)</option>
+            <option value="modern_2click">🖱 Moderne 2-clics</option>
           </select>
           <button id="btn-sfx-toggle" type="button" onclick="togglePlaySfx()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">🔊 SFX: ON</button>
           <button id="btn-music-toggle" type="button" onclick="togglePlayMusic()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)]">♪ Musique: ON</button>

@@ -6,7 +6,11 @@
 function drawSpeechText(ctx, sp, artStyle) {
   ctx.save();
   const isPixel = artStyle === 'retro_pixel' || artStyle === 'thimbleweed_neo';
-  ctx.font = isPixel ? 'bold 7px monospace' : 'bold 7.4px Georgia, "Times New Roman", serif';
+  const fontPref = project?.meta?.speechFont || 'auto';
+  if (fontPref === 'mono') ctx.font = 'bold 7px monospace';
+  else if (fontPref === 'sans') ctx.font = 'bold 7.2px system-ui, -apple-system, sans-serif';
+  else if (fontPref === 'serif') ctx.font = 'bold 7.4px Georgia, "Times New Roman", serif';
+  else ctx.font = isPixel ? 'bold 7px monospace' : 'bold 7.4px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'center';
   const words = sp.text.split(' ');
   const lines = [];
@@ -23,7 +27,10 @@ function drawSpeechText(ctx, sp, artStyle) {
 
   const lineH = 9.5;
   const totalH = lines.length * lineH;
-  const startY = Math.max(13, sp.y - totalH);
+  const posPref = project?.meta?.speechPosition || 'above';
+  const startY = posPref === 'top'
+    ? 16
+    : (posPref === 'bottom' ? Math.max(20, GAME_H - totalH - 6) : Math.max(13, sp.y - totalH));
   const cx = Math.max(70, Math.min(GAME_W - 70, sp.x));
 
   lines.forEach((line, i) => {

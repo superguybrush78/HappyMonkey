@@ -14,6 +14,10 @@ function renderSettingsTab() {
   if (credInp) credInp.value = project.meta.credits || '';
   const uiSel = document.getElementById('set-ui-style');
   if (uiSel) uiSel.value = project.meta.uiStyle || 'mi3';
+  const sfSel = document.getElementById('set-speech-font');
+  if (sfSel) sfSel.value = project.meta.speechFont || 'auto';
+  const spSel = document.getElementById('set-speech-position');
+  if (spSel) spSel.value = project.meta.speechPosition || 'above';
   syncArtStyleSelectors();
   document.getElementById('set-hero-name').value = project.hero.name || '';
   document.getElementById('set-hero-speech').value = project.hero.speechColor || '#ffffff';

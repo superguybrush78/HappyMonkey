@@ -115,6 +115,24 @@ function initPlayCanvasEvents() {
       return;
     }
 
+    // MODERN 2-CLICK FLOW (Left = smart action/walk, Right = look)
+    if (getUiStyle() === 'modern_2click') {
+      if (playState.selectedItem) {
+        if (hs) {
+          executeInteraction(hs, resolveMi3ItemVerb(hs, playState.selectedItem), playState.selectedItem);
+        } else {
+          walkHeroTo(p.x, p.y);
+        }
+        return;
+      }
+      if (hs) {
+        executeInteraction(hs, resolveTwpSmartVerb(hs), '');
+      } else {
+        walkHeroTo(p.x, p.y);
+      }
+      return;
+    }
+
     // CLASSIC MI1-2 & THIMBLEWEED PARK 9-VERB INTERACTION FLOW
     if (hs && (playState.selectedVerb || hs.type === 'exit')) {
       const verb = playState.selectedVerb || (hs.type === 'exit' ? 'open' : 'look');
