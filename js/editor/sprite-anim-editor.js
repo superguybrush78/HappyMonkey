@@ -83,7 +83,10 @@ function getActiveSaeSpritesheetPrompt() {
       excludeProps: spriteAnimUi.promptExcludeProps || ''
     })
     : fullDesc;
-  if (layout === 'master_8x10') {
+  if (layout === 'master_12x10') {
+    out = out.replace(/4 columns/gi, '12 columns').replace(/40 poses/gi, '120 poses') +
+      ' CRITICAL LUCASARTS 12-FRAME GAIT RULE (12 columns per walk row, like Monkey Island 3): EMPTY HANDS (no props). Show a silky-smooth 12-frame full-stride walk cycle: 6 frames for right step + 6 frames for left step, with pronounced 45-degree arm swing, clear knee lift, wide stride extension, and subtle vertical head bobbing. Frame 12 loops seamlessly back to Frame 1.';
+  } else if (layout === 'master_8x10') {
     out = out.replace(/4 columns/gi, '8 columns').replace(/40 poses/gi, '80 poses') +
       ' CRITICAL GAIT RULE (8 columns per walk row): EMPTY HANDS (NO scroll, NO map, NO prop in hands). NEVER repeat the same static stride! Show 8 distinct biomechanical phases with wide leg separation and pronounced opposite arm swing: Col 1 Right heel-strike contact (wide stride, left arm forward), Col 2 Down/recoil weight-shift, Col 3 Passing leg (knee bent passing standing leg), Col 4 High-point push-off, Col 5 Left heel-strike contact (wide stride, right arm forward), Col 6 Down/recoil, Col 7 Passing leg, Col 8 High-point push-off (loops seamlessly back to Col 1).';
   } else {
@@ -120,7 +123,7 @@ function updateSaeSpritesheetPromptPreview() {
 
 function saeSetPromptLayout(layout) {
   if (layout === 'full_sheet') layout = 'complete_4x8';
-  if (!['master_8x10', 'master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
+  if (!['master_12x10', 'master_8x10', 'master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
   spriteAnimUi.promptLayout = layout;
   updateSaeSpritesheetPromptPreview();
 }
@@ -170,7 +173,11 @@ function saeSetPromptBgMode(mode) {
 
 function saeSyncGridToPromptLayout() {
   const layout = spriteAnimUi.promptLayout || 'master_4x10';
-  if (layout === 'master_8x10') {
+  if (layout === 'master_12x10') {
+    spriteAnimUi.sheetCols = 12;
+    spriteAnimUi.sheetRows = 10;
+    spriteAnimUi.sheetRowIdx = 0;
+  } else if (layout === 'master_8x10') {
     spriteAnimUi.sheetCols = 8;
     spriteAnimUi.sheetRows = 10;
     spriteAnimUi.sheetRowIdx = 0;
@@ -459,6 +466,7 @@ function renderSpriteAnimEditor() {
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-sae-prompt-layout="master_12x10" onclick="saeSetPromptLayout('master_12x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 12 colonnes (120 poses) : marche ultra-fluide style Monkey Island 3">✨ LucasArts 12×10 (120)</button>
           <button type="button" data-sae-prompt-layout="master_8x10" onclick="saeSetPromptLayout('master_8x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 8 colonnes (80 poses) : marche ultra-fluide à 8 phases (Contact, Descente, Passage, Poussée G/D)">🌊 Fluide 8×10 (80)</button>
           <button type="button" data-sae-prompt-layout="master_4x10" onclick="saeSetPromptLayout('master_4x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 4 colonnes (40 poses) : Attente, 4 dir, Parole, Action, Ramasser, Observer, Réaction">🏆 Master 4×10 (40)</button>
           <button type="button" data-sae-prompt-layout="complete_4x8" onclick="saeSetPromptLayout('complete_4x8')" class="px-2 py-1 rounded text-[11px] border" title="8 lignes × 4 colonnes (32 poses) : Attente, 4 dir, Parole, Action, Ramasser">🎬 Complète 4×8 (32)</button>
@@ -563,6 +571,9 @@ function renderSpriteAnimEditor() {
               ✂ Auto 4 dir (4×4)
             </button>
             ${spriteAnimUi.sheetRows >= 10 ? `
+              <button type="button" onclick="saeAutoSliceMaster12x10()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[#4c1d95] text-[#ede9fe] border border-[#a78bfa] hover:opacity-90" title="Découpe les 10 lignes sur 12 colonnes (120 poses) style Monkey Island 3">
+                ✨ Auto-découper LucasArts 12×10 (les 10 cycles × 12 frames)
+              </button>
               <button type="button" onclick="saeAutoSliceMaster8x10()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[#0f4c5c] text-[#e0f2fe] border border-[#38bdf8] hover:opacity-90" title="Découpe les 10 lignes sur 8 colonnes (80 poses) dans les 10 cycles Point & Click">
                 🌊 Auto-découper Fluide 8×10 (les 10 cycles × 8 frames)
               </button>
@@ -1046,6 +1057,12 @@ function saeAutoSliceFullSheet() {
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
   showToast(`✂ ${total} frames découpées (feuille complète ${spriteAnimUi.sheetCols}×${spriteAnimUi.sheetRows}${spriteAnimUi.chromaKey.enabled ? ' + Chroma Key' : ''}) !`);
+}
+
+function saeAutoSliceMaster12x10() {
+  spriteAnimUi.sheetCols = 12;
+  spriteAnimUi.sheetRows = 10;
+  return saeAutoSliceMasterSheet();
 }
 
 function saeAutoSliceMaster8x10() {
