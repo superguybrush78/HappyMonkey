@@ -105,6 +105,8 @@ function startPlaytest(opts = {}) {
     sceneId: startScene.id,
     cameraX: 0,
     activeRegions: {},
+    activeHeroId: 'hero_main',
+    heroStates: {},
     flags: JSON.parse(JSON.stringify(project.flags || {})),
     inventory: project.items.filter(i => i.startOwned).map(i => i.id),
     visibility: {},
@@ -159,6 +161,7 @@ function startPlaytest(opts = {}) {
 
   applyPlayUiStyleChrome();
   populatePlaySceneJump();
+  if (typeof populatePlayHeroSwitch === 'function') populatePlayHeroSwitch();
   renderPlayVerbs();
   renderPlayInventory();
   if (typeof SoundEngine.startPlaytestMusic === 'function') {
@@ -393,4 +396,82 @@ function renderPlayDebug() {
         }).join('')
       : '<span class="text-[var(--muted-foreground)] font-mono">Aucun objet dans le projet</span>';
   }
+}
+
+function getAllPlayableHeroes() {
+  const main = Object.assign({ id: 'hero_main', startSceneId: project.meta?.startSceneId || project.scenes?.[0]?.id }, project.hero || {});
+  const extras = Array.isArray(project.heroes) ? project.heroes : [];
+  return [main, ...extras];
+}
+
+function populatePlayHeroSwitch() {
+  const sel = document.getElementById('play-hero-switch');
+  if (!sel) return;
+  const list = getAllPlayableHeroes();
+  if (list.length <= 1) {
+    sel.classList.add('hidden');
+    return;
+  }
+  sel.classList.remove('hidden');
+  sel.innerHTML = list.map(h => `<option value="${escHtml(h.id)}" ${h.id === (playState?.activeHeroId || 'hero_main') ? 'selected' : ''}>🧑 ${escHtml(h.name || 'Héros')}</option>`).join('');
+}
+
+function switchActivePlayHero(heroId) {
+  if (!playState) return;
+  const list = getAllPlayableHeroes();
+  const nextHero = list.find(h => h.id === heroId);
+  if (!nextHero || heroId === playState.activeHeroId) return;
+
+  if (!playState.heroStates) playState.heroStates = {};
+  playState.heroStates[playState.activeHeroId || 'hero_main'] = {
+    sceneId: playState.sceneId,
+    x: playState.hero.x,
+    y: playState.hero.y,
+    inventory: (playState.inventory || []).slice()
+  };
+
+  playState.activeHeroId = heroId;
+  const saved = playState.heroStates[heroId];
+  const targetSceneId = saved?.sceneId || nextHero.startSceneId || playState.sceneId;
+  const sc = project.scenes.find(s => s.id === targetSceneId) || project.scenes[0];
+
+  if (sc && sc.id !== playState.sceneId) {
+    playJumpToScene(sc.id);
+  }
+  playState.hero.x = saved?.x ?? nextHero.spawn?.x ?? sc?.spawn?.x ?? 160;
+  playState.hero.y = saved?.y ?? nextHero.spawn?.y ?? sc?.spawn?.y ?? 124;
+  playState.hero.targetX = playState.hero.x;
+  playState.hero.targetY = playState.hero.y;
+  playState.hero.walking = false;
+  playState.inventory = saved ? saved.inventory.slice() : [];
+
+  populatePlayHeroSwitch();
+  renderPlayInventory();
+  updateMi3HeldItemUI();
+  renderPlayDebug();
+  showToast(`🧑 Personnage actif : ${nextHero.name}`);
+}
+
+function giveItemToOtherHero(itemId, targetHeroId) {
+  if (!playState || !itemId || !targetHeroId || targetHeroId === playState.activeHeroId) return false;
+  const idx = playState.inventory.indexOf(itemId);
+  if (idx < 0) return false;
+  playState.inventory.splice(idx, 1);
+  if (!playState.heroStates) playState.heroStates = {};
+  if (!playState.heroStates[targetHeroId]) {
+    const h = getAllPlayableHeroes().find(x => x.id === targetHeroId);
+    playState.heroStates[targetHeroId] = {
+      sceneId: h?.startSceneId || playState.sceneId,
+      x: h?.spawn?.x ?? 160,
+      y: h?.spawn?.y ?? 124,
+      inventory: []
+    };
+  }
+  if (!playState.heroStates[targetHeroId].inventory.includes(itemId)) {
+    playState.heroStates[targetHeroId].inventory.push(itemId);
+  }
+  renderPlayInventory();
+  updateMi3HeldItemUI();
+  renderPlayDebug();
+  return true;
 }

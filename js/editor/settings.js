@@ -24,6 +24,7 @@ function renderSettingsTab() {
   document.getElementById('set-hero-hair').value = project.hero.hairColor || '#f2c94c';
   document.getElementById('set-hero-coat').value = project.hero.coatColor || '#2b5ea8';
   document.getElementById('set-hero-pants').value = project.hero.pantsColor || '#262038';
+  if (typeof renderSecondaryHeroesList === 'function') renderSecondaryHeroesList();
 
   document.getElementById('verbs-editor-list').innerHTML = project.verbs.map((v, idx) => `
     <div class="grid grid-cols-12 gap-1.5 text-xs items-center">
@@ -108,6 +109,56 @@ function confirmCreateBlankProject() {
   syncArtStyleSelectors();
   refreshEditorUI();
   showToast(`Nouveau projet vierge « ${title} » prêt !`);
+}
+
+function renderSecondaryHeroesList() {
+  const el = document.getElementById('settings-heroes-list');
+  if (!el) return;
+  const list = Array.isArray(project.heroes) ? project.heroes : [];
+  if (!list.length) {
+    el.innerHTML = '<div class="text-[11px] text-[var(--muted-foreground)] font-mono">Aucun personnage secondaire (mode solo).</div>';
+    return;
+  }
+  const scOpts = (project.scenes || []).map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`).join('');
+  el.innerHTML = list.map((h, i) => `
+    <div class="bg-[var(--background)] border border-[var(--border)] rounded p-2 grid grid-cols-12 gap-1.5 items-center text-[11px]">
+      <input type="text" value="${escHtml(h.name || 'Compagnon')}" oninput="updateSecondaryHero(${i}, 'name', this.value)" class="col-span-4 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" />
+      <select onchange="updateSecondaryHero(${i}, 'startSceneId', this.value)" class="col-span-4 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${scOpts.replace(`value="${escHtml(h.startSceneId)}"`, `value="${escHtml(h.startSceneId)}" selected`)}</select>
+      <input type="color" value="${escHtml(h.coatColor || '#b91c1c')}" onchange="updateSecondaryHero(${i}, 'coatColor', this.value)" class="col-span-1 w-full h-5 rounded border border-[var(--border)] cursor-pointer" title="Veste" />
+      <input type="color" value="${escHtml(h.speechColor || '#a7f3d0')}" onchange="updateSecondaryHero(${i}, 'speechColor', this.value)" class="col-span-2 w-full h-5 rounded border border-[var(--border)] cursor-pointer" title="Couleur parole" />
+      <button type="button" onclick="deleteSecondaryHero(${i})" class="col-span-1 text-rose-400 font-bold text-center" title="Supprimer">✕</button>
+    </div>
+  `).join('');
+}
+
+function addSecondaryHero() {
+  if (!Array.isArray(project.heroes)) project.heroes = [];
+  const sc = project.scenes?.[0];
+  project.heroes.push({
+    id: uid('hero'),
+    name: `Compagnon ${project.heroes.length + 1}`,
+    speechColor: '#a7f3d0',
+    hairColor: '#374151',
+    coatColor: '#b91c1c',
+    pantsColor: '#1f2937',
+    startSceneId: sc?.id || '',
+    spawn: { x: sc?.spawn?.x ?? 180, y: sc?.spawn?.y ?? 124 }
+  });
+  saveProject();
+  renderSecondaryHeroesList();
+}
+
+function updateSecondaryHero(idx, field, val) {
+  if (!project.heroes?.[idx]) return;
+  project.heroes[idx][field] = val;
+  saveProject();
+}
+
+function deleteSecondaryHero(idx) {
+  if (!project.heroes) return;
+  project.heroes.splice(idx, 1);
+  saveProject();
+  renderSecondaryHeroesList();
 }
 
 function confirmResetDemoProject() {

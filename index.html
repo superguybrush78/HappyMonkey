@@ -573,6 +573,13 @@
                   <input id="set-hero-pants" type="color" onchange="updateHeroConfig('pantsColor', this.value)" class="w-full h-8 rounded border border-[var(--border)] cursor-pointer" />
                 </label>
               </div>
+              <div id="settings-heroes-box" class="border-t border-[var(--border)] pt-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[var(--foreground)]">👥 Personnages jouables secondaires</span>
+                  <button type="button" onclick="addSecondaryHero()" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Héros</button>
+                </div>
+                <div id="settings-heroes-list" class="space-y-1.5"></div>
+              </div>
               <button type="button" onclick="openCharacterGeneratorForHero()" class="w-full px-3 py-1.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">
                 🧑 Personnaliser l'apparence complète du Héros dans le Générateur
               </button>
@@ -973,6 +980,7 @@
           <button id="btn-play-title" type="button" onclick="showTitleOverlay()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Afficher l'écran Titre">📺 Titre</button>
           <button id="btn-play-saves" type="button" onclick="openSavesModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Sauvegarder ou charger une partie">💾 Sauvegardes</button>
           <select id="play-scene-jump" onchange="playJumpToScene(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" title="Téléporter vers une scène"></select>
+          <select id="play-hero-switch" onchange="switchActivePlayHero(this.value)" class="hidden px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer de personnage jouable"></select>
           <select id="play-art-style-quick" onchange="setArtStyle(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer le moteur graphique en direct">
             <option value="webgl_pbr">🎬 3D PBR (WebGL)</option>
             <option value="grim_25d">💀 2.5D 3D (Grim)</option>
