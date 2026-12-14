@@ -6,7 +6,7 @@
 let spriteAnimUi = {
   subTab: 'appearance', // 'appearance' | 'sprites'
   activeCycle: 'idle',
-  promptLayout: 'master_4x10', // 'master_4x10' (4x10) | 'complete_4x8' (4x8) | 'walk_4dir' (4x4) | 'active_cycle' (Nx1)
+  promptLayout: 'master_8x10', // 'master_8x10' (8x10) | 'master_4x10' (4x10) | 'complete_4x8' (4x8) | 'walk_4dir' (4x4) | 'active_cycle' (Nx1)
   promptBgMode: 'transparent', // 'transparent' | 'chroma_green' | 'chroma_magenta'
   chromaKey: {
     enabled: false,
@@ -62,14 +62,15 @@ function getActiveSaeSpritesheetPrompt() {
   const fullDesc = `${baseDesc.replace(/\.+$/, '')}.${paletteNote}`;
   const layout = spriteAnimUi.promptLayout || 'master_4x10';
   const kindMap = {
-    master_8x10: 'char_spritesheet_4x10',
+    master_12x10: 'char_spritesheet_8x10',
+    master_8x10: 'char_spritesheet_8x10',
     master_4x10: 'char_spritesheet_4x10',
     complete_4x8: 'char_spritesheet_4x8',
     full_sheet: 'char_spritesheet_4x8',
     walk_4dir: 'char_spritesheet_4dir',
     active_cycle: 'char_spritesheet_cycle'
   };
-  const kind = kindMap[layout] || 'char_spritesheet_4x10';
+  const kind = kindMap[layout] || 'char_spritesheet_8x10';
   const target = getSpriteAnimTargetObject();
   const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(target?.spriteAnim) : SPRITE_CYCLE_DEFS;
   const activeDef = allDefs.find(d => d.id === spriteAnimUi.activeCycle);
@@ -84,13 +85,7 @@ function getActiveSaeSpritesheetPrompt() {
     })
     : fullDesc;
   if (layout === 'master_12x10') {
-    out = out.replace(/4 columns/gi, '12 columns').replace(/40 poses/gi, '120 poses') +
-      ' CRITICAL LUCASARTS 12-FRAME GAIT RULE (12 columns per walk row, like Monkey Island 3): EMPTY HANDS (no props). Show a silky-smooth 12-frame full-stride walk cycle: 6 frames for right step + 6 frames for left step, with pronounced 45-degree arm swing, clear knee lift, wide stride extension, and subtle vertical head bobbing. Frame 12 loops seamlessly back to Frame 1.';
-  } else if (layout === 'master_8x10') {
-    out = out.replace(/4 columns/gi, '8 columns').replace(/40 poses/gi, '80 poses') +
-      ' CRITICAL GAIT RULE (8 columns per walk row): EMPTY HANDS (NO scroll, NO map, NO prop in hands). NEVER repeat the same static stride! Show 8 distinct biomechanical phases with wide leg separation and pronounced opposite arm swing: Col 1 Right heel-strike contact (wide stride, left arm forward), Col 2 Down/recoil weight-shift, Col 3 Passing leg (knee bent passing standing leg), Col 4 High-point push-off, Col 5 Left heel-strike contact (wide stride, right arm forward), Col 6 Down/recoil, Col 7 Passing leg, Col 8 High-point push-off (loops seamlessly back to Col 1).';
-  } else {
-    out += ' CRITICAL: EMPTY HANDS (no props). Each column in walk rows MUST show a distinctly different leg & arm phase (Contact, Down, Passing, Push-off) with clear arm swing — NEVER repeat the same stride pose across columns.';
+    out = out.replace(/8 columns/gi, '12 columns').replace(/80 poses/gi, '120 poses').replace(/8 frames/gi, '12 frames');
   }
   return out;
 }
