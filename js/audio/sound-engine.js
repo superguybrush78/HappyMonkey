@@ -678,6 +678,18 @@ const SoundEngine = (() => {
       url: activeVoice?.url || '',
       speaker: activeVoice?.speaker || '',
       ducking: targetDuckFactor < 0.99
-    })
+    }),
+    getVoiceAmplitude: () => {
+      if (!activeVoice) return 0;
+      if (activeVoice.analyser && activeVoice.bins) {
+        activeVoice.analyser.getByteTimeDomainData(activeVoice.bins);
+        let sum = 0;
+        for (let i = 0; i < activeVoice.bins.length; i++) {
+          sum += Math.abs(activeVoice.bins[i] - 128);
+        }
+        return Math.min(1, (sum / activeVoice.bins.length) / 32);
+      }
+      return 0.45 + 0.35 * Math.abs(Math.sin(Date.now() * 0.022));
+    }
   };
 })();

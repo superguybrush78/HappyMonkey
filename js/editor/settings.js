@@ -161,6 +161,67 @@ function deleteSecondaryHero(idx) {
   renderSecondaryHeroesList();
 }
 
+function extractTranslationTable() {
+  const rows = [];
+  (project.verbs || []).forEach(v => rows.push([`verb.${v.id}.label`, v.label || '']));
+  (project.items || []).forEach(it => rows.push([`item.${it.id}.name`, it.name || '']));
+  (project.scenes || []).forEach(sc => {
+    rows.push([`scene.${sc.id}.name`, sc.name || '']);
+    (sc.hotspots || []).forEach(h => rows.push([`hotspot.${h.id}.name`, h.name || '']));
+  });
+  (project.dialogues || []).forEach(d => {
+    (d.nodes || []).forEach(n => {
+      if (n.npcText) rows.push([`dlg.${d.id}.${n.id}.npc`, n.npcText]);
+      (n.choices || []).forEach((c, ci) => {
+        if (c.text) rows.push([`dlg.${d.id}.${n.id}.c${ci}`, c.text]);
+      });
+    });
+  });
+  return rows;
+}
+
+function exportTranslationCsv() {
+  const rows = extractTranslationTable();
+  const esc = s => `"${String(s || '').replace(/"/g, '""')}"`;
+  const csv = ['key,fr,en', ...rows.map(([k, v]) => `${esc(k)},${esc(v)},${esc(project.translations?.en?.[k] || '')}`)].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'traductions.csv';
+  a.click();
+  showToast(`🌐 Table de traduction exportée (${rows.length} entrées) !`);
+}
+
+function importTranslationCsv(evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = String(reader.result || '').split(/\r?\n/).slice(1);
+    if (!project.translations) project.translations = {};
+    if (!project.translations.en) project.translations.en = {};
+    let count = 0;
+    lines.forEach(line => {
+      if (!line.trim()) return;
+      const parts = line.match(/("(?:""|[^"])*"|[^,]*)/g);
+      if (!parts || parts.length < 3) return;
+      const unq = s => s.replace(/^"|"$/g, '').replace(/""/g, '"');
+      const k = unq(parts[0]), en = unq(parts[2] || '');
+      if (k && en) { project.translations.en[k] = en; count++; }
+    });
+    saveProject();
+    showToast(`🌐 ${count} traductions importées !`);
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+function tText(key, fallback) {
+  const lang = project?.meta?.language || 'fr';
+  if (lang === 'fr') return fallback;
+  return project?.translations?.[lang]?.[key] || fallback;
+}
+
 function confirmResetDemoProject() {
   project = createDemoProject();
   activeSceneId = project.scenes[0].id;
