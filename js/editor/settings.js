@@ -222,6 +222,79 @@ function tText(key, fallback) {
   return project?.translations?.[lang]?.[key] || fallback;
 }
 
+function createThimbleweedTemplateProject() {
+  return {
+    meta: {
+      title: 'Meurtre à Thimbleweed',
+      subtitle: 'Enquête néo-pixel à 2 agents',
+      introLine: 'Un cadavre pixelisé gît près du pont…',
+      startSceneId: 'scene_mainstreet',
+      uiStyle: 'thimbleweed',
+      artStyle: 'thimbleweed_neo',
+      titleScreenEnabled: false
+    },
+    hero: { name: 'Agent Ray', speechColor: '#67f0ff', hairColor: '#4b2e1e', coatColor: '#1e3a5f', pantsColor: '#111827' },
+    heroes: [{
+      id: 'hero_reyes',
+      name: 'Agent Reyes',
+      speechColor: '#fde68a',
+      hairColor: '#1f2937',
+      coatColor: '#7c2d12',
+      pantsColor: '#1f2937',
+      startSceneId: 'scene_hotel',
+      spawn: { x: 160, y: 124 }
+    }],
+    verbs: createDemoProject().verbs,
+    flags: { indice_badge: false, flashback_pont: false, coffre_hotel_ouvert: false },
+    items: [{ id: 'item_badge', name: 'Badge fédéral', iconSprite: 'gem', startOwned: true, desc: 'Badge du FBI.' }],
+    combinations: [],
+    dialogues: [],
+    worldMap: {
+      locations: [
+        { id: 'loc_main', name: 'Main Street', sceneId: 'scene_mainstreet' },
+        { id: 'loc_hotel', name: 'Hôtel Edmund', sceneId: 'scene_hotel' }
+      ]
+    },
+    todos: [
+      { id: 'td_1', text: 'Examiner le badge sur Main Street', doneFlag: 'indice_badge' },
+      { id: 'td_2', text: 'Revivre le flashback du pont', doneFlag: 'flashback_pont' }
+    ],
+    scenes: [
+      {
+        id: 'scene_mainstreet', name: 'Main Street (Nuit)', bgPreset: 'dock', bgDataUrl: '',
+        musicTrack: 'dock_night', footstepSurface: 'stone',
+        spawn: { x: 140, y: 124 }, walkScale: { min: 0.72, max: 1.15 },
+        walkbox: [{ x: 16, y: 102 }, { x: 304, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
+        hotspots: [{
+          id: 'hs_photo_indice', name: 'Photo du pont', type: 'object', x: 190, y: 92, w: 32, h: 32,
+          interactions: [{ verb: 'look', actions: [{ type: 'set_flag', target: 'indice_badge', value: true }, { type: 'start_flashback', target: 'scene_hotel', returnFlag: 'flashback_pont' }] }]
+        }]
+      },
+      {
+        id: 'scene_hotel', name: 'Hôtel Edmund', bgPreset: 'tavern', bgDataUrl: '',
+        musicTrack: 'cliff_wind', footstepSurface: 'wood',
+        spawn: { x: 160, y: 124 }, walkScale: { min: 0.72, max: 1.15 },
+        walkbox: [{ x: 16, y: 102 }, { x: 304, y: 102 }, { x: 308, y: 144 }, { x: 12, y: 144 }],
+        hotspots: []
+      }
+    ]
+  };
+}
+
+function createThimbleweedProjectFromModal() {
+  project = createThimbleweedTemplateProject();
+  activeSceneId = project.scenes[0].id;
+  selectedHotspotId = null;
+  activeDialogueId = null;
+  saveProject();
+  closeNewProjectModal();
+  setAppMode('editor');
+  setEditorTab('scenes');
+  syncArtStyleSelectors();
+  refreshEditorUI();
+  showToast('🕵️ Gabarit « Enquête style Thimbleweed Park » créé !');
+}
+
 function confirmResetDemoProject() {
   project = createDemoProject();
   activeSceneId = project.scenes[0].id;
