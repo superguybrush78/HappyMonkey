@@ -597,3 +597,13 @@ function togglePlayDifficulty() {
   if (btn) btn.textContent = playState.difficulty === 'casual' ? '🎯 Mode: Casual' : '🎯 Mode: Hard';
   showToast(`Difficulté : ${playState.difficulty === 'casual' ? 'Casual (Simplifié)' : 'Hard (Classique)'}`);
 }
+
+function togglePlayFullscreen() {
+  const cab = document.getElementById('play-cabinet');
+  if (!cab) return;
+  if (!document.fullscreenElement) {
+    if (cab.requestFullscreen) cab.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+}
