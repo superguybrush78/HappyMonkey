@@ -120,7 +120,7 @@ function updateSaeSpritesheetPromptPreview() {
 
 function saeSetPromptLayout(layout) {
   if (layout === 'full_sheet') layout = 'complete_4x8';
-  if (!['master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
+  if (!['master_8x10', 'master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
   spriteAnimUi.promptLayout = layout;
   updateSaeSpritesheetPromptPreview();
 }
