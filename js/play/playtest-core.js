@@ -539,3 +539,61 @@ function endPlayFlashback() {
   showToast('⏩ Retour au présent');
   return true;
 }
+
+function openWorldMapModal() {
+  const m = document.getElementById('play-worldmap-modal');
+  const list = document.getElementById('play-worldmap-list');
+  if (!m || !list || !playState) return;
+  const locs = (Array.isArray(project.worldMap?.locations) && project.worldMap.locations.length)
+    ? project.worldMap.locations
+    : (project.scenes || []).map(s => ({ id: s.id, name: s.name, sceneId: s.id }));
+  list.innerHTML = locs.map(loc => {
+    const locked = (loc.unlockFlag && !playState.flags[loc.unlockFlag]) || (loc.unlockItem && !playState.inventory.includes(loc.unlockItem));
+    const isCur = loc.sceneId === playState.sceneId;
+    return `
+      <button type="button" ${locked ? 'disabled' : `onclick="fastTravelToScene('${escHtml(loc.sceneId)}')"`}
+        class="p-2.5 rounded-lg border text-left text-xs font-semibold transition-opacity ${locked ? 'opacity-45 cursor-not-allowed bg-[var(--background)] border-[var(--border)]' : (isCur ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-[var(--background)] border-[var(--border)] hover:border-amber-400')}">
+        <div>${locked ? '🔒' : '📍'} ${escHtml(loc.name)}</div>
+        <div class="text-[10px] font-mono text-[var(--muted-foreground)] mt-0.5">${isCur ? 'Position actuelle' : (locked ? 'Verrouillé' : 'Voyager ici')}</div>
+      </button>
+    `;
+  }).join('');
+  m.classList.remove('hidden');
+}
+
+function closeWorldMapModal() {
+  document.getElementById('play-worldmap-modal')?.classList.add('hidden');
+}
+
+function fastTravelToScene(sceneId) {
+  closeWorldMapModal();
+  playJumpToScene(sceneId);
+}
+
+function openTodoModal() {
+  const m = document.getElementById('play-todo-modal');
+  const list = document.getElementById('play-todo-list');
+  if (!m || !list || !playState) return;
+  const todos = Array.isArray(project.todos) && project.todos.length
+    ? project.todos
+    : Object.keys(project.flags || {}).map(k => ({ id: k, text: k.replace(/_/g, ' '), doneFlag: k }));
+  list.innerHTML = todos.length
+    ? todos.map(t => {
+        const done = !!(t.doneFlag && playState.flags[t.doneFlag]);
+        return `<div class="p-2 rounded border border-[var(--border)] bg-[var(--background)] flex items-center gap-2 ${done ? 'opacity-60 line-through text-emerald-400' : ''}"><span>${done ? '☑' : '☐'}</span><span>${escHtml(t.text)}</span></div>`;
+      }).join('')
+    : '<div class="text-[var(--muted-foreground)] font-mono">Aucun objectif défini.</div>';
+  m.classList.remove('hidden');
+}
+
+function closeTodoModal() {
+  document.getElementById('play-todo-modal')?.classList.add('hidden');
+}
+
+function togglePlayDifficulty() {
+  if (!playState) return;
+  playState.difficulty = playState.difficulty === 'casual' ? 'hard' : 'casual';
+  const btn = document.getElementById('btn-play-difficulty');
+  if (btn) btn.textContent = playState.difficulty === 'casual' ? '🎯 Mode: Casual' : '🎯 Mode: Hard';
+  showToast(`Difficulté : ${playState.difficulty === 'casual' ? 'Casual (Simplifié)' : 'Hard (Classique)'}`);
+}

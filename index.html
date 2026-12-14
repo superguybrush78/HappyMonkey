@@ -979,6 +979,9 @@
           <button type="button" onclick="restartPlaytest()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90">↺ Recommencer</button>
           <button id="btn-play-title" type="button" onclick="showTitleOverlay()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Afficher l'écran Titre">📺 Titre</button>
           <button id="btn-play-saves" type="button" onclick="openSavesModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Sauvegarder ou charger une partie">💾 Sauvegardes</button>
+          <button id="btn-play-worldmap" type="button" onclick="openWorldMapModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Carte du monde (Fast Travel)">🗺 Carte</button>
+          <button id="btn-play-todo" type="button" onclick="openTodoModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Carnet d'objectifs (To-Do List)">📋 Objectifs</button>
+          <button id="btn-play-difficulty" type="button" onclick="togglePlayDifficulty()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-medium hover:opacity-90" title="Basculer Difficulté Casual / Hard">🎯 Mode: Hard</button>
           <select id="play-scene-jump" onchange="playJumpToScene(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]" title="Téléporter vers une scène"></select>
           <select id="play-hero-switch" onchange="switchActivePlayHero(this.value)" class="hidden px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer de personnage jouable"></select>
           <select id="play-art-style-quick" onchange="setArtStyle(this.value)" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-medium" title="Changer le moteur graphique en direct">
@@ -1515,6 +1518,28 @@
         </div>
       </div>
       <div id="play-saves-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- WORLD MAP MODAL (FAST TRAVEL) -->
+  <div id="play-worldmap-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeWorldMapModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between bg-[var(--sidebar)]">
+        <h3 class="text-sm font-bold">🗺 Carte du monde (Fast Travel)</h3>
+        <button type="button" onclick="closeWorldMapModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">✕ Fermer</button>
+      </div>
+      <div id="play-worldmap-list" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- TO-DO LIST MODAL -->
+  <div id="play-todo-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeTodoModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between bg-[var(--sidebar)]">
+        <h3 class="text-sm font-bold">📋 Carnet d'objectifs</h3>
+        <button type="button" onclick="closeTodoModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">✕ Fermer</button>
+      </div>
+      <div id="play-todo-list" class="p-4 space-y-2 text-xs"></div>
     </div>
   </div>
 
