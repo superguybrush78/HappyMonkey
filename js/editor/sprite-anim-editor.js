@@ -85,9 +85,9 @@ function getActiveSaeSpritesheetPrompt() {
     : fullDesc;
   if (layout === 'master_8x10') {
     out = out.replace(/4 columns/gi, '8 columns').replace(/40 poses/gi, '80 poses') +
-      ' CRITICAL GAIT RULE (8 columns per walk row): NEVER repeat the same static stride! Show 8 distinct biomechanical phases: Col 1 Right heel-strike contact (arms opposite), Col 2 Down/recoil weight-shift, Col 3 Passing leg (knee bent passing standing leg), Col 4 High-point push-off, Col 5 Left heel-strike contact, Col 6 Down/recoil, Col 7 Passing leg, Col 8 High-point push-off.';
+      ' CRITICAL GAIT RULE (8 columns per walk row): EMPTY HANDS (NO scroll, NO map, NO prop in hands). NEVER repeat the same static stride! Show 8 distinct biomechanical phases with wide leg separation and pronounced opposite arm swing: Col 1 Right heel-strike contact (wide stride, left arm forward), Col 2 Down/recoil weight-shift, Col 3 Passing leg (knee bent passing standing leg), Col 4 High-point push-off, Col 5 Left heel-strike contact (wide stride, right arm forward), Col 6 Down/recoil, Col 7 Passing leg, Col 8 High-point push-off (loops seamlessly back to Col 1).';
   } else {
-    out += ' CRITICAL: Each column in walk rows MUST show a distinctly different leg & arm phase (Contact, Down, Passing, Push-off) — NEVER repeat the same stride pose across columns.';
+    out += ' CRITICAL: EMPTY HANDS (no props). Each column in walk rows MUST show a distinctly different leg & arm phase (Contact, Down, Passing, Push-off) with clear arm swing — NEVER repeat the same stride pose across columns.';
   }
   return out;
 }
