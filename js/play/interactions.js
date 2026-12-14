@@ -240,6 +240,10 @@ async function executeInteraction(hs, verbId, itemId) {
         prompt: act.prompt || curSc?.videoPrompt || '',
         stillUrl: curSc?.bgDataUrl || ''
       });
+    } else if (act.type === 'start_flashback' && act.target) {
+      if (typeof startPlayFlashback === 'function') startPlayFlashback(act.target, act.heroId || '', act.returnFlag || '');
+    } else if (act.type === 'end_flashback') {
+      if (typeof endPlayFlashback === 'function') endPlayFlashback();
     } else if (act.type === 'change_scene' && act.target) {
       const nextSc = project.scenes.find(s => s.id === act.target);
       if (nextSc) {

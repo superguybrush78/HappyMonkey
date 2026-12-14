@@ -494,3 +494,48 @@ function clearAllPlayTimers() {
   Object.values(playState.timers).forEach(t => clearTimeout(t));
   playState.timers = {};
 }
+
+function startPlayFlashback(sceneId, heroId, returnFlag) {
+  if (!playState || !sceneId) return false;
+  if (!Array.isArray(playState.flashbackStack)) playState.flashbackStack = [];
+  playState.flashbackStack.push({
+    sceneId: playState.sceneId,
+    heroX: playState.hero.x,
+    heroY: playState.hero.y,
+    activeHeroId: playState.activeHeroId || 'hero_main',
+    inventory: (playState.inventory || []).slice(),
+    returnFlag: returnFlag || ''
+  });
+  playState.inFlashback = true;
+  if (heroId && typeof switchActivePlayHero === 'function') {
+    switchActivePlayHero(heroId);
+  }
+  playJumpToScene(sceneId);
+  playState.inventory = [];
+  renderPlayInventory();
+  updateMi3HeldItemUI();
+  renderPlayDebug();
+  showToast('⏪ Flashback démarré');
+  return true;
+}
+
+function endPlayFlashback() {
+  if (!playState || !Array.isArray(playState.flashbackStack) || !playState.flashbackStack.length) return false;
+  const snap = playState.flashbackStack.pop();
+  playState.inFlashback = playState.flashbackStack.length > 0;
+  if (snap.activeHeroId && snap.activeHeroId !== playState.activeHeroId && typeof switchActivePlayHero === 'function') {
+    switchActivePlayHero(snap.activeHeroId);
+  }
+  playJumpToScene(snap.sceneId);
+  playState.hero.x = snap.heroX;
+  playState.hero.y = snap.heroY;
+  playState.hero.targetX = snap.heroX;
+  playState.hero.targetY = snap.heroY;
+  playState.inventory = snap.inventory.slice();
+  if (snap.returnFlag) playState.flags[snap.returnFlag] = true;
+  renderPlayInventory();
+  updateMi3HeldItemUI();
+  renderPlayDebug();
+  showToast('⏩ Retour au présent');
+  return true;
+}
