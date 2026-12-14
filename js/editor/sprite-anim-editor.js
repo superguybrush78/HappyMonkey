@@ -563,6 +563,9 @@ function renderSpriteAnimEditor() {
               ✂ Auto 4 dir (4×4)
             </button>
             ${spriteAnimUi.sheetRows >= 10 ? `
+              <button type="button" onclick="saeAutoSliceMaster8x10()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[#0f4c5c] text-[#e0f2fe] border border-[#38bdf8] hover:opacity-90" title="Découpe les 10 lignes sur 8 colonnes (80 poses) dans les 10 cycles Point & Click">
+                🌊 Auto-découper Fluide 8×10 (les 10 cycles × 8 frames)
+              </button>
               <button type="button" onclick="saeAutoSliceMasterSheet()" class="w-full px-2.5 py-1.5 rounded font-semibold bg-[#065f46] text-[#ecfdf5] border border-[#10b981] hover:opacity-90" title="Découpe les 10 lignes dans les 10 cycles Point & Click (Attente, 4 dir, Parole, Action, Ramasser, Observer, Réaction)">
                 🏆 Auto-découper Master 4×10 (les 10 cycles complets)
               </button>
@@ -1043,6 +1046,12 @@ function saeAutoSliceFullSheet() {
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
   showToast(`✂ ${total} frames découpées (feuille complète ${spriteAnimUi.sheetCols}×${spriteAnimUi.sheetRows}${spriteAnimUi.chromaKey.enabled ? ' + Chroma Key' : ''}) !`);
+}
+
+function saeAutoSliceMaster8x10() {
+  spriteAnimUi.sheetCols = 8;
+  spriteAnimUi.sheetRows = 10;
+  return saeAutoSliceMasterSheet();
 }
 
 function saeAutoSliceMasterSheet() {
