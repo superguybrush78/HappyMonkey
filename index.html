@@ -266,6 +266,22 @@
               </div>
             </details>
 
+            <!-- AGS REGIONS: TRIGGERS, TINT/LIGHTING & SCALE -->
+            <details id="scene-regions-box" class="border-t border-[var(--border)] pt-2.5 text-xs group">
+              <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">
+                <span>🗺 Régions AGS (Déclencheurs, Teinte, Échelle) <span id="scene-regions-count" class="font-mono text-[11px] text-[var(--muted-foreground)]">(0)</span></span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] group-open:hidden">Afficher ▾</span>
+                <span class="text-[11px] font-mono text-[var(--muted-foreground)] hidden group-open:inline">Masquer ▴</span>
+              </summary>
+              <div class="mt-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Zones déclencheurs (entrée/sortie), ombre/lumière ou échelle</span>
+                  <button type="button" onclick="addSceneRegion()" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">+ Région</button>
+                </div>
+                <div id="scene-regions-list" class="space-y-2"></div>
+              </div>
+            </details>
+
             <!-- HAPPYSCENAR PROMPTS & SCENE INTRO CUT-SCENE -->
             <details class="border-t border-[var(--border)] pt-2.5 text-xs group">
               <summary class="cursor-pointer select-none font-semibold text-[var(--foreground)] flex items-center justify-between gap-2">

@@ -299,12 +299,48 @@ function playLoop() {
         }
       });
 
+      let regionScaleOverride = null;
+      let activeTintRegion = null;
+      (sc.regions || []).forEach(reg => {
+        const hx = playState.hero.x || 0;
+        const hy = playState.hero.y || 0;
+        const isIn = hx >= reg.x && hx <= reg.x + reg.w && hy >= reg.y && hy <= reg.y + reg.h;
+        if (!playState.activeRegions) playState.activeRegions = {};
+        const wasIn = !!playState.activeRegions[reg.id];
+        if (reg.type === 'trigger') {
+          const shouldFire = (reg.triggerMode === 'exit') ? (wasIn && !isIn) : (!wasIn && isIn);
+          if (shouldFire) {
+            if (reg.actionType === 'set_flag' && reg.actionTarget) {
+              playState.flags[reg.actionTarget] = reg.actionValue !== false;
+              if (typeof renderPlayDebug === 'function') renderPlayDebug();
+            } else if (reg.actionType === 'sfx' && reg.actionTarget) {
+              SoundEngine.playSfx(reg.actionTarget);
+            } else if (reg.actionType === 'say_hero' && reg.actionTarget && typeof sayLine === 'function') {
+              sayLine(reg.actionTarget, hx, hy - 34, project.hero.speechColor || '#fff', true);
+            }
+          }
+        } else if (reg.type === 'scale' && isIn) {
+          const t = Math.max(0, Math.min(1, (hy - reg.y) / Math.max(1, reg.h)));
+          regionScaleOverride = (reg.scaleMin ?? 0.65) + ((reg.scaleMax ?? 1.25) - (reg.scaleMin ?? 0.65)) * t;
+        } else if (reg.type === 'tint' && isIn) {
+          activeTintRegion = reg;
+        }
+        playState.activeRegions[reg.id] = isIn;
+      });
+
       drawables.push({
         y: playState.hero.y,
         draw: () => {
-          const s = calcScaleForY(playState.hero.y, sc);
+          const s = regionScaleOverride !== null ? regionScaleOverride : calcScaleForY(playState.hero.y, sc);
           const heroTalking = playState.speech && playState.speech.isHero;
           drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroActionActive);
+          if (activeTintRegion) {
+            ctx.save();
+            ctx.globalAlpha = activeTintRegion.tintAlpha ?? 0.35;
+            ctx.fillStyle = activeTintRegion.tintColor || '#1e3a8a';
+            ctx.fillRect(playState.hero.x - 14 * s, playState.hero.y - 46 * s, 28 * s, 48 * s);
+            ctx.restore();
+          }
         }
       });
 

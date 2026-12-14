@@ -101,6 +101,7 @@ function startPlaytest(opts = {}) {
   playState = {
     sceneId: startScene.id,
     cameraX: 0,
+    activeRegions: {},
     flags: JSON.parse(JSON.stringify(project.flags || {})),
     inventory: project.items.filter(i => i.startOwned).map(i => i.id),
     visibility: {},

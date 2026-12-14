@@ -43,6 +43,7 @@ function refreshSceneEditor() {
     if (pCut) pCut.value = scene.introCutsceneUrl || '';
     if (typeof syncSceneAudioControls === 'function') syncSceneAudioControls(scene);
     if (typeof syncSceneDepthControls === 'function') syncSceneDepthControls(scene);
+    if (typeof syncSceneRegionsControls === 'function') syncSceneRegionsControls(scene);
   }
   if (typeof renderSceneVisualStatesPanel === 'function') renderSceneVisualStatesPanel();
   if (typeof renderSceneCutsceneLinkBox === 'function') renderSceneCutsceneLinkBox();
@@ -693,5 +694,110 @@ function deleteSceneWalkBehind(idx) {
   sc.walkBehinds.splice(idx, 1);
   saveProject();
   syncSceneDepthControls(sc);
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+// --- AGS REGIONS (TRIGGERS, TINT/LIGHTING, SCALE) ---
+function syncSceneRegionsControls(sc) {
+  if (!sc) return;
+  const cnt = document.getElementById('scene-regions-count');
+  const list = document.getElementById('scene-regions-list');
+  const regs = Array.isArray(sc.regions) ? sc.regions : [];
+  if (cnt) cnt.textContent = `(${regs.length})`;
+  if (!list) return;
+  if (!regs.length) {
+    list.innerHTML = '<div class="text-[11px] text-[var(--muted-foreground)] font-mono">Aucune région AGS définie.</div>';
+    return;
+  }
+  list.innerHTML = regs.map((r, i) => `
+    <div class="bg-[var(--background)] border border-[var(--border)] rounded p-2 space-y-1.5 text-[11px]">
+      <div class="grid grid-cols-12 gap-1.5 items-center">
+        <input type="text" value="${escHtml(r.name || 'Région ' + (i + 1))}" oninput="updateSceneRegion(${i}, 'name', this.value)" class="col-span-5 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" />
+        <select onchange="updateSceneRegion(${i}, 'type', this.value)" class="col-span-6 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">
+          <option value="trigger" ${r.type === 'trigger' ? 'selected' : ''}>⚡ Déclencheur (Entrée/Sortie)</option>
+          <option value="tint" ${r.type === 'tint' ? 'selected' : ''}>🎨 Teinte / Ombre / Lumière</option>
+          <option value="scale" ${r.type === 'scale' ? 'selected' : ''}>📏 Zone d'échelle</option>
+        </select>
+        <button type="button" onclick="deleteSceneRegion(${i})" class="col-span-1 text-rose-400 font-bold text-center" title="Supprimer">✕</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <label class="flex items-center gap-1">X<input type="number" value="${r.x || 0}" onchange="updateSceneRegion(${i}, 'x', +this.value||0)" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+        <label class="flex items-center gap-1">Y<input type="number" value="${r.y || 0}" onchange="updateSceneRegion(${i}, 'y', +this.value||0)" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+        <label class="flex items-center gap-1">L<input type="number" value="${r.w || 60}" onchange="updateSceneRegion(${i}, 'w', Math.max(8,+this.value||60))" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+        <label class="flex items-center gap-1">H<input type="number" value="${r.h || 40}" onchange="updateSceneRegion(${i}, 'h', Math.max(8,+this.value||40))" class="w-full px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" /></label>
+      </div>
+      ${r.type === 'trigger' ? `
+        <div class="grid grid-cols-12 gap-1.5 items-center">
+          <select onchange="updateSceneRegion(${i}, 'triggerMode', this.value)" class="col-span-4 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">
+            <option value="enter" ${r.triggerMode !== 'exit' ? 'selected' : ''}>À l'entrée</option>
+            <option value="exit" ${r.triggerMode === 'exit' ? 'selected' : ''}>À la sortie</option>
+          </select>
+          <select onchange="updateSceneRegion(${i}, 'actionType', this.value)" class="col-span-4 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">
+            <option value="set_flag" ${r.actionType === 'set_flag' ? 'selected' : ''}>Définir flag</option>
+            <option value="say_hero" ${r.actionType === 'say_hero' ? 'selected' : ''}>Dire (Héros)</option>
+            <option value="sfx" ${r.actionType === 'sfx' ? 'selected' : ''}>Jouer SFX</option>
+          </select>
+          <input type="text" value="${escHtml(r.actionTarget || '')}" placeholder="Cible / Texte" oninput="updateSceneRegion(${i}, 'actionTarget', this.value)" class="col-span-4 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+        </div>
+      ` : r.type === 'tint' ? `
+        <div class="flex items-center gap-2">
+          <span>Couleur :</span>
+          <input type="color" value="${escHtml(r.tintColor || '#1e3a8a')}" onchange="updateSceneRegion(${i}, 'tintColor', this.value)" class="w-7 h-5 rounded border border-[var(--border)] cursor-pointer" />
+          <span>Opacité :</span>
+          <input type="number" min="0.05" max="0.9" step="0.05" value="${r.tintAlpha ?? 0.35}" onchange="updateSceneRegion(${i}, 'tintAlpha', Math.max(0.05, Math.min(0.9, +this.value||0.35)))" class="w-16 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+        </div>
+      ` : `
+        <div class="flex items-center gap-2">
+          <span>Échelle haut :</span>
+          <input type="number" min="0.2" max="2" step="0.05" value="${r.scaleMin ?? 0.65}" onchange="updateSceneRegion(${i}, 'scaleMin', Math.max(0.2, Math.min(2, +this.value||0.65)))" class="w-16 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+          <span>Échelle bas :</span>
+          <input type="number" min="0.2" max="2" step="0.05" value="${r.scaleMax ?? 1.25}" onchange="updateSceneRegion(${i}, 'scaleMax', Math.max(0.2, Math.min(2, +this.value||1.25)))" class="w-16 px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
+        </div>
+      `}
+    </div>
+  `).join('');
+}
+
+function addSceneRegion() {
+  const sc = getActiveScene();
+  if (!sc) return;
+  if (!Array.isArray(sc.regions)) sc.regions = [];
+  sc.regions.push({
+    id: uid('reg'),
+    name: `Région ${sc.regions.length + 1}`,
+    type: 'trigger',
+    x: 110,
+    y: 105,
+    w: 70,
+    h: 36,
+    triggerMode: 'enter',
+    actionType: 'set_flag',
+    actionTarget: 'zone_visitee',
+    actionValue: true,
+    tintColor: '#1e3a8a',
+    tintAlpha: 0.35,
+    scaleMin: 0.65,
+    scaleMax: 1.25
+  });
+  saveProject();
+  syncSceneRegionsControls(sc);
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+function updateSceneRegion(idx, field, val) {
+  const sc = getActiveScene();
+  if (!sc?.regions?.[idx]) return;
+  sc.regions[idx][field] = val;
+  saveProject();
+  if (field === 'type') syncSceneRegionsControls(sc);
+  if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+}
+
+function deleteSceneRegion(idx) {
+  const sc = getActiveScene();
+  if (!sc?.regions) return;
+  sc.regions.splice(idx, 1);
+  saveProject();
+  syncSceneRegionsControls(sc);
   if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
 }
