@@ -62,6 +62,7 @@ function getActiveSaeSpritesheetPrompt() {
   const fullDesc = `${baseDesc.replace(/\.+$/, '')}.${paletteNote}`;
   const layout = spriteAnimUi.promptLayout || 'master_4x10';
   const kindMap = {
+    master_8x10: 'char_spritesheet_4x10',
     master_4x10: 'char_spritesheet_4x10',
     complete_4x8: 'char_spritesheet_4x8',
     full_sheet: 'char_spritesheet_4x8',
@@ -72,16 +73,23 @@ function getActiveSaeSpritesheetPrompt() {
   const target = getSpriteAnimTargetObject();
   const allDefs = typeof getAllSpriteCycleDefs === 'function' ? getAllSpriteCycleDefs(target?.spriteAnim) : SPRITE_CYCLE_DEFS;
   const activeDef = allDefs.find(d => d.id === spriteAnimUi.activeCycle);
-  return typeof buildAdaptedPointClickPrompt === 'function'
+  let out = typeof buildAdaptedPointClickPrompt === 'function'
     ? buildAdaptedPointClickPrompt(kind, fullDesc, charGen?.meta?.name || 'Character', {
       lang,
       cycleId: spriteAnimUi.activeCycle || 'idle',
       cycleLabel: activeDef?.label || '',
-      cols: spriteAnimUi.sheetCols || 4,
+      cols: layout === 'master_8x10' ? 8 : (spriteAnimUi.sheetCols || 4),
       bgMode: spriteAnimUi.promptBgMode || 'transparent',
       excludeProps: spriteAnimUi.promptExcludeProps || ''
     })
     : fullDesc;
+  if (layout === 'master_8x10') {
+    out = out.replace(/4 columns/gi, '8 columns').replace(/40 poses/gi, '80 poses') +
+      ' CRITICAL GAIT RULE (8 columns per walk row): NEVER repeat the same static stride! Show 8 distinct biomechanical phases: Col 1 Right heel-strike contact (arms opposite), Col 2 Down/recoil weight-shift, Col 3 Passing leg (knee bent passing standing leg), Col 4 High-point push-off, Col 5 Left heel-strike contact, Col 6 Down/recoil, Col 7 Passing leg, Col 8 High-point push-off.';
+  } else {
+    out += ' CRITICAL: Each column in walk rows MUST show a distinctly different leg & arm phase (Contact, Down, Passing, Push-off) — NEVER repeat the same stride pose across columns.';
+  }
+  return out;
 }
 
 function updateSaeSpritesheetPromptPreview() {
@@ -162,7 +170,11 @@ function saeSetPromptBgMode(mode) {
 
 function saeSyncGridToPromptLayout() {
   const layout = spriteAnimUi.promptLayout || 'master_4x10';
-  if (layout === 'master_4x10') {
+  if (layout === 'master_8x10') {
+    spriteAnimUi.sheetCols = 8;
+    spriteAnimUi.sheetRows = 10;
+    spriteAnimUi.sheetRowIdx = 0;
+  } else if (layout === 'master_4x10') {
     spriteAnimUi.sheetCols = 4;
     spriteAnimUi.sheetRows = 10;
     spriteAnimUi.sheetRowIdx = 0;
@@ -171,7 +183,7 @@ function saeSyncGridToPromptLayout() {
     spriteAnimUi.sheetRows = 8;
     spriteAnimUi.sheetRowIdx = 0;
   } else if (layout === 'active_cycle') {
-    spriteAnimUi.sheetCols = Math.max(2, spriteAnimUi.sheetCols || 4);
+    spriteAnimUi.sheetCols = Math.max(2, spriteAnimUi.sheetCols || 8);
     spriteAnimUi.sheetRows = 1;
     spriteAnimUi.sheetRowIdx = 0;
   } else {
@@ -189,6 +201,7 @@ function copySaeSpritesheetPrompt() {
   if (ta) ta.value = txt;
   const langTag = typeof getPromptLang === 'function' ? getPromptLang().toUpperCase() : 'EN';
   const labels = {
+    master_8x10: 'Master Fluide 8×10 (80 poses, 8 frames/cycle)',
     master_4x10: 'Master Spritesheet 4×10 (40 poses)',
     complete_4x8: 'Spritesheet complète 4×8 (32 poses)',
     walk_4dir: 'Spritesheet 4×4 (Marche 4 directions)',
@@ -446,6 +459,7 @@ function renderSpriteAnimEditor() {
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-sae-prompt-layout="master_8x10" onclick="saeSetPromptLayout('master_8x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 8 colonnes (80 poses) : marche ultra-fluide à 8 phases (Contact, Descente, Passage, Poussée G/D)">🌊 Fluide 8×10 (80)</button>
           <button type="button" data-sae-prompt-layout="master_4x10" onclick="saeSetPromptLayout('master_4x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 4 colonnes (40 poses) : Attente, 4 dir, Parole, Action, Ramasser, Observer, Réaction">🏆 Master 4×10 (40)</button>
           <button type="button" data-sae-prompt-layout="complete_4x8" onclick="saeSetPromptLayout('complete_4x8')" class="px-2 py-1 rounded text-[11px] border" title="8 lignes × 4 colonnes (32 poses) : Attente, 4 dir, Parole, Action, Ramasser">🎬 Complète 4×8 (32)</button>
           <button type="button" data-sae-prompt-layout="walk_4dir" onclick="saeSetPromptLayout('walk_4dir')" class="px-2 py-1 rounded text-[11px] border" title="4 lignes × 4 colonnes (16 poses) : Marche Bas, Gauche, Droite, Haut">🧩 Marche 4×4 (16)</button>
