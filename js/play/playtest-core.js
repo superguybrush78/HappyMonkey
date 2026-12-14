@@ -123,7 +123,8 @@ function startPlaytest(opts = {}) {
       walkTick: 0,
       actionUntil: 0,
       actionKind: 'action',
-      walkSpeed: 1.65,
+      walkSpeed: Number(project?.meta?.walkSpeed) || 0.85,
+      walkSpeedOverride: 0,
       onArrive: null
     },
     selectedVerb: null,

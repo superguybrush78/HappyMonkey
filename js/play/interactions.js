@@ -102,7 +102,7 @@ function walkHeroTo(x, y, speed) {
     if (dist < 4) { resolve(); return; }
     playState.hero.targetX = clamped.x;
     playState.hero.targetY = clamped.y;
-    playState.hero.walkSpeed = Math.max(0.4, Math.min(6, Number(speed) || 1.65));
+    playState.hero.walkSpeedOverride = speed ? Math.max(0.35, Math.min(6, Number(speed))) : 0;
     playState.hero.walking = true;
     playState.hero.onArrive = resolve;
   });

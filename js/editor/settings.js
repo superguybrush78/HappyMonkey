@@ -18,6 +18,11 @@ function renderSettingsTab() {
   if (sfSel) sfSel.value = project.meta.speechFont || 'auto';
   const spSel = document.getElementById('set-speech-position');
   if (spSel) spSel.value = project.meta.speechPosition || 'above';
+  const wsInp = document.getElementById('set-walk-speed');
+  const wsVal = document.getElementById('set-walk-speed-val');
+  const wsNum = Number(project.meta.walkSpeed) || 0.85;
+  if (wsInp) wsInp.value = wsNum;
+  if (wsVal) wsVal.textContent = wsNum.toFixed(2);
   syncArtStyleSelectors();
   document.getElementById('set-hero-name').value = project.hero.name || '';
   document.getElementById('set-hero-speech').value = project.hero.speechColor || '#ffffff';

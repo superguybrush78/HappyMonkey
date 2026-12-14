@@ -559,6 +559,13 @@
                   </select>
                 </label>
               </div>
+              <label class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--muted-foreground)]">Vitesse de marche (calibrage foulée)</span>
+                  <span id="set-walk-speed-val" class="font-mono text-[11px]">0.85</span>
+                </div>
+                <input id="set-walk-speed" type="range" min="0.40" max="2.50" step="0.05" value="0.85" oninput="updateGameMeta('walkSpeed', +this.value); document.getElementById('set-walk-speed-val').textContent=(+this.value).toFixed(2);" class="w-full accent-[var(--primary)]" />
+              </label>
               <div class="grid grid-cols-3 gap-2">
                 <label class="flex flex-col gap-1">
                   <span class="text-[var(--muted-foreground)]">Cheveux</span>

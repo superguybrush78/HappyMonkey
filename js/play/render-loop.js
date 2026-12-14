@@ -61,19 +61,26 @@ function playLoop() {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = artStyle !== 'retro_pixel';
   const now = Date.now();
+  const dt = Math.min(0.05, Math.max(0.008, (now - (playState.lastTickMs || (now - 16))) / 1000));
+  playState.lastTickMs = now;
+  const frameMult = dt * 60;
   const sc = project.scenes.find(s => s.id === playState.sceneId);
+  const defaultWalkSpd = Math.max(0.35, Math.min(3.5, Number(project?.meta?.walkSpeed) || 0.85));
 
   if (playState.hero.walking) {
     const dx = playState.hero.targetX - playState.hero.x;
     const dy = playState.hero.targetY - playState.hero.y;
     const dist = Math.hypot(dx, dy);
-    const speed = playState.hero.walkSpeed || 1.65;
+    const heroScale = sc && typeof calcScaleForY === 'function' ? calcScaleForY(playState.hero.y, sc) : 1;
+    const rawSpd = playState.hero.walkSpeedOverride || defaultWalkSpd;
+    const speed = Math.max(0.3, rawSpd * heroScale * frameMult);
     if (dist <= speed) {
       playState.hero.x = playState.hero.targetX;
       playState.hero.y = playState.hero.targetY;
       playState.hero.walking = false;
       playState.hero.walkFrame = 0;
-      playState.hero.walkSpeed = 1.65;
+      playState.hero.walkSpeed = defaultWalkSpd;
+      playState.hero.walkSpeedOverride = 0;
       const cb = playState.hero.onArrive;
       playState.hero.onArrive = null;
       if (cb) cb();
@@ -93,7 +100,7 @@ function playLoop() {
       while (diff < -Math.PI) diff += Math.PI * 2;
       playState.hero.yaw = (playState.hero.yaw || 0) + diff * 0.22;
       playState.hero.walkTick++;
-      if (playState.hero.walkTick % 6 === 0) {
+      if (playState.hero.walkTick % 8 === 0) {
         playState.hero.walkFrame++;
         if (typeof SoundEngine !== 'undefined' && SoundEngine.playFootstep) {
           const surf = SoundEngine.resolveSceneFootstepSurface ? SoundEngine.resolveSceneFootstepSurface(sc) : 'wood';
@@ -110,7 +117,8 @@ function playLoop() {
       const dx = pos.targetX - pos.x;
       const dy = pos.targetY - pos.y;
       const dist = Math.hypot(dx, dy);
-      const speed = pos.speed || 1.65;
+      const npcScale = sc && typeof calcScaleForY === 'function' ? calcScaleForY(pos.y, sc) : 1;
+      const speed = Math.max(0.3, (pos.speed || defaultWalkSpd) * npcScale * frameMult);
       if (dist <= speed) {
         pos.x = pos.targetX;
         pos.y = pos.targetY;
