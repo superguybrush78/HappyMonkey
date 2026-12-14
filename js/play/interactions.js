@@ -240,6 +240,8 @@ async function executeInteraction(hs, verbId, itemId) {
         prompt: act.prompt || curSc?.videoPrompt || '',
         stillUrl: curSc?.bgDataUrl || ''
       });
+    } else if (act.type === 'open_minigame') {
+      if (typeof openMinigameModal === 'function') openMinigameModal(act.config || act);
     } else if (act.type === 'start_flashback' && act.target) {
       if (typeof startPlayFlashback === 'function') startPlayFlashback(act.target, act.heroId || '', act.returnFlag || '');
     } else if (act.type === 'end_flashback') {

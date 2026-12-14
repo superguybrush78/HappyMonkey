@@ -1543,6 +1543,17 @@
     </div>
   </div>
 
+  <!-- MINIGAME MODAL -->
+  <div id="play-minigame-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeMinigameModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between bg-[var(--sidebar)]">
+        <h3 id="play-minigame-title" class="text-sm font-bold">🎛 Mini-interface</h3>
+        <button type="button" onclick="closeMinigameModal()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">✕ Fermer</button>
+      </div>
+      <div id="play-minigame-body" class="p-4"></div>
+    </div>
+  </div>
+
   <script defer src="js/config/constants.js"></script>
   <script defer src="js/audio/sound-engine.js"></script>
   <script defer src="js/utils/geometry.js"></script>
@@ -1586,6 +1597,7 @@
   <script defer src="js/editor/sprite-anim-editor.js"></script>
   <script defer src="js/chargen/happyscenar-char-import.js"></script>
   <script defer src="js/play/saves.js"></script>
+  <script defer src="js/play/minigames.js"></script>
   <script defer src="js/play/playtest-core.js"></script>
   <script defer src="js/play/mi3-coin-chest.js"></script>
   <script defer src="js/play/verbs-inventory.js"></script>
