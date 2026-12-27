@@ -46,6 +46,10 @@
       <button id="btn-happy-bridge" type="button" onclick="openHappySuiteModal()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90 transition-opacity" title="Importer / Exporter avec HappyScenar &amp; HappyForge">
         🔗 Suite Happy
       </button>
+
+      <button id="btn-prompt-batches" type="button" onclick="openPromptBatchesModal()" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity" title="Exporter tous les prompts d'images du projet par lots numérotés (Gemini, Midjourney, Flux, Nano Banana)">
+        🤖 Lots prompts
+      </button>
       <label class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer" title="Importer un .json HappyScenar, HappyForge ou HappyMonkey">
         📂 Importer .json
         <input id="input-import-json" type="file" accept=".json" class="hidden" onchange="importProjectJson(event)" />
@@ -1377,7 +1381,24 @@
     </div>
   </div>
 
-  <div id="happy-suite-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeHappySuiteModal()">
+  <!-- EXPORT DE PROMPTS PAR LOT (Gemini / Midjourney / Flux / Nano Banana) -->
+  <div id="prompt-batches-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closePromptBatchesModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-mono font-bold text-xs">🤖</div>
+          <div>
+            <h2 class="text-sm font-bold">Export de prompts par lot</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Tous les prompts d'assets du projet, découpés en lots numérotés prêts à coller dans Gemini, Midjourney, Flux ou Nano Banana</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePromptBatchesModal()" class="px-2.5 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">✕ Fermer</button>
+      </div>
+      <div id="pb-body" class="p-4 space-y-3 overflow-y-auto custom-scroll text-xs"></div>
+    </div>
+  </div>
+
+    <div id="happy-suite-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeHappySuiteModal()">
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
         <div class="flex items-center gap-2.5">
@@ -1591,6 +1612,7 @@
   <script defer src="js/state/visual-states.js"></script>
   <script defer src="js/ui/navigation.js"></script>
   <script defer src="js/ui/suite-modal.js"></script>
+  <script defer src="js/ui/prompt-batches.js"></script>
   <script defer src="js/editor/scenes.js"></script>
   <script defer src="js/editor/scene-canvas.js"></script>
   <script defer src="js/editor/visual-states-ui.js"></script>
