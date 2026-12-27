@@ -341,7 +341,10 @@ function convertHappyScenarToHappyMonkey(hs) {
       introLine: (hs.logline || hs.theme || `Bienvenue dans ${hs.title || 'votre aventure'} !`).slice(0, 145),
       startSceneId: scenes[0].id,
       uiStyle: 'mi3',
-      artStyle: getArtStyle()
+      // Pont piloté par le JSON HappyScenar : le moteur graphique vient du scénario
+      // (webgl_pbr, grim_25d, mi3_hd, thimbleweed_neo, retro_pixel), sinon le réglage courant.
+      artStyle: (typeof hs.happyMonkeyArtStyle === 'string' && hs.happyMonkeyArtStyle) || getArtStyle(),
+      artStyleLocked: Boolean(hs.happyMonkeyArtStyle)
     },
     hero: {
       name: heroChar.name || 'Héros',

@@ -6,13 +6,21 @@
 function loadAnyJsonObject(parsed) {
   if (isHappyScenarJson(parsed)) {
     project = convertHappyScenarToHappyMonkey(parsed);
+    // Ceinture de sécurité : le moteur graphique piloté par le JSON HappyScenar
+    // (happyMonkeyArtStyle en tête du fichier) doit toujours gagner, quel que soit
+    // le chemin d'import (fichier, synchronisation, collage).
+    const hsArtStyle = (typeof parsed.happyMonkeyArtStyle === 'string' && parsed.happyMonkeyArtStyle.trim()) || '';
+    if (hsArtStyle && project.meta) {
+      project.meta.artStyle = hsArtStyle;
+      project.meta.artStyleLocked = true;
+    }
     activeSceneId = project.scenes[0]?.id || null;
     selectedHotspotId = null;
     activeDialogueId = project.dialogues?.[0]?.id || null;
     saveProject();
     syncArtStyleSelectors();
     refreshEditorUI();
-    showToast(`HappyScenar importé : ${project.scenes.length} scènes, ${project.dialogues.length} PNJ/dialogues, ${project.items.length} objets !`);
+    showToast(`HappyScenar importé : ${project.scenes.length} scènes, ${project.dialogues.length} PNJ/dialogues, ${project.items.length} objets ! Moteur graphique : ${getArtStyle()}`);
     return true;
   }
   if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
