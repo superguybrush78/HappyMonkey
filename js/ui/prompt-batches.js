@@ -11,7 +11,7 @@
 
 const PB_STATE = {
   size: 5,
-  charKind: 'char_spritesheet_4x10',
+  charKind: 'char_spritesheet_8x10',
   onlyMissing: false,
   cats: { decor: true, item: true, char: true, video: false }
 };
@@ -34,11 +34,14 @@ function pbIsMedia(u) {
 
 function pbCharKinds() {
   return [
-    { value: 'char_spritesheet_4x10', label: 'Spritesheet complète 4×10 (animation prête à découper)' },
+    { value: 'char_spritesheet_8x10', label: 'Spritesheet ultra-complète 8×10 (80 poses, cycles LucasArts)' },
+    { value: 'char_spritesheet_4x10', label: 'Spritesheet complète 4×10 (40 poses)' },
+    { value: 'char_spritesheet_4x8', label: 'Spritesheet 4×8 (32 poses)' },
+    { value: 'char_spritesheet_4dir', label: 'Spritesheet 4 directions (cycles de marche)' },
+    { value: 'char_spritesheet_full', label: 'Spritesheet 4×6 (24 poses)' },
     { value: 'char_fullbody', label: 'Corps entier (pose unique)' },
     { value: 'char_portrait', label: 'Portrait (tête et épaules)' },
     { value: 'char_turnaround', label: 'Turnaround 360° (tous les profils)' },
-    { value: 'char_spritesheet_full', label: 'Spritesheet 4×6 (24 poses)' },
     { value: 'char_video_inset', label: 'Boucle vidéo portrait parlante (4-6 s)' }
   ];
 }
