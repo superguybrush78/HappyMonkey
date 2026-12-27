@@ -3,6 +3,31 @@
  * Fichier : js/bridge/export-happyscenar.js
  */
 
+// Préserve les sprites découpés (ex. spritesheet 8×11 : 11 cycles × 8 frames,
+// y compris le cycle Impatience / Ennui) lors de l'export HappyMonkey → HappyScenar,
+// pour un aller-retour sans perte vers HappyMonkey.
+function collectSpriteAnimForExport(target) {
+  const sa = target?.spriteAnim;
+  if (!sa || typeof sa !== 'object') return null;
+  const cycles = {};
+  Object.keys(sa.cycles || {}).forEach(k => {
+    const c = sa.cycles[k];
+    if (c && Array.isArray(c.frames) && c.frames.length > 0) {
+      cycles[k] = { fps: c.fps, loop: c.loop, flipX: c.flipX, frames: c.frames.slice() };
+    }
+  });
+  if (Object.keys(cycles).length === 0) return null;
+  return {
+    enabled: sa.enabled !== false,
+    fps: sa.fps,
+    pixelated: sa.pixelated !== false,
+    scale: sa.scale,
+    anchorY: sa.anchorY,
+    customCycles: Array.isArray(sa.customCycles) ? sa.customCycles.map(c => Object.assign({}, c)) : [],
+    cycles
+  };
+}
+
 function collectScenePlaytestDialogue(sc, proj) {
   const heroUpper = (proj.hero?.name || 'HÉROS').toUpperCase();
   const blocks = [];
@@ -71,6 +96,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
     imagePrompt: proj.hero?.imagePrompt || '',
     videoPrompt: proj.hero?.videoPrompt || '',
     videoUrl: proj.hero?.videoUrl || '',
+    happyMonkeySpriteAnim: collectSpriteAnimForExport(proj.hero),
     ...heroVoice
   }];
 
@@ -119,6 +145,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
           imagePrompt: npc.imagePrompt || dlg?.imagePrompt || '',
           videoPrompt: npc.videoPrompt || dlg?.videoPrompt || '',
           videoUrl: dlg?.videoUrl || npc.videoUrl || '',
+          happyMonkeySpriteAnim: collectSpriteAnimForExport(npc),
           ...mergedVoice
         };
         characters.push(entry);
@@ -130,6 +157,7 @@ function convertHappyMonkeyToHappyScenar(proj) {
           if (!prev.videoPrompt && (npc.videoPrompt || dlg?.videoPrompt)) prev.videoPrompt = npc.videoPrompt || dlg?.videoPrompt || '';
           if (!prev.videoUrl && (dlg?.videoUrl || npc.videoUrl)) prev.videoUrl = dlg?.videoUrl || npc.videoUrl || '';
           Object.keys(mergedVoice).forEach(k => { if (!prev[k]) prev[k] = mergedVoice[k]; });
+          if (!prev.happyMonkeySpriteAnim) prev.happyMonkeySpriteAnim = collectSpriteAnimForExport(npc);
         }
       }
     });

@@ -317,6 +317,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       videoUrl: ch.videoUrl || '',
       imagePrompt: ch.imagePrompt || '',
       videoPrompt: ch.videoPrompt || '',
+      ...(ch.happyMonkeySpriteAnim ? { spriteAnim: JSON.parse(JSON.stringify(ch.happyMonkeySpriteAnim)) } : {}),
       ...npcVoice,
       dialogueId: dlgId,
       happyCharId: ch.id,
@@ -356,6 +357,7 @@ function convertHappyScenarToHappyMonkey(hs) {
       videoUrl: heroChar.videoUrl || '',
       imagePrompt: heroChar.imagePrompt || '',
       videoPrompt: heroChar.videoPrompt || '',
+      ...(heroChar.happyMonkeySpriteAnim ? { spriteAnim: JSON.parse(JSON.stringify(heroChar.happyMonkeySpriteAnim)) } : {}),
       ...heroVoice,
       happyCharId: heroChar.id || null,
       charConfig: heroGenCfg
