@@ -1,0 +1,402 @@
+{
+  "projectUid": "temoignage-de-fan-0002",
+  "happyMonkeyArtStyle": "thimbleweed_neo",
+  "title": "Témoignage de fan",
+  "logline": "Un homme de 38 ans, en errance sentimentale depuis sept ans, raconte son histoire à une Voix dont il connaît la musique. Entre art-thérapie, les quatre femmes de l'anima de Jung et un amour impossible, il entreprend son individuation.",
+  "genre": "drama",
+  "theme": "Individuation, l'anima selon Jung, dépendance affective, art-thérapie, musique comme planche de salut",
+  "aiStyle": "cinematic film realism with subtle 3d depth, intimate drama genre, soft golden hour light, warm nostalgic palette, wide contemplative framing, prompts in english, 35mm film grain --ar 16:9",
+  "negativePrompt": "text, watermark, deformations, unrealistic hands, extra characters",
+  "freeDraft": "Le Nord, une aube grise. En pyjama bleu, Miguel dort sur le canapé, celui qu'il aime depuis seize ans ne l'aime plus « comme ça ». Chaque matin la petite Romane vient finir sa nuit dans ses bras ; chaque jour il s'efface un peu plus. Puis vient l'école d'art-thérapie, les quatre femmes de l'anima, un mandala aux quatre parts : tout l'oblige à se demander qui il est quand il n'est plus « l'ami de ». Un témoignage qu'il écrit la nuit à une Voix qui ne lui répond jamais — sauf par des chansons.",
+  "freeDraftExtracts": [
+    { "id": 801, "type": "char", "label": "Miguel, le narrateur", "targetId": 201 },
+    { "id": 802, "type": "char", "label": "Mandy, l'amour de toujours", "targetId": 202 },
+    { "id": 803, "type": "loc", "label": "La maison au papier peint décollé", "targetId": 301 },
+    { "id": 804, "type": "item", "label": "Le pyjama bleu", "targetId": 401 }
+  ],
+  "currentStepId": 1,
+  "selectedCharId": 201,
+  "selectedFactId": 501,
+  "selectedItemId": 401,
+  "premiseAnswers": {},
+  "stepAnswers": {
+    "1": "Monde ordinaire : le Nord, une aube grise. En pyjama bleu, Miguel dort sur le canapé de Mandy, celle qu'il aime depuis ses vingt ans et qui ne l'aime plus « comme ça » depuis sept ans. Chaque matin la petite Romane vient finir sa nuit dans ses bras. La mère de Mandy a un cancer ; il n'a jamais construit sa maison, ni la sienne, ni la sienne intérieure.",
+    "2": "Appel de l'aventure : terrasse ensoleillée, Mandy revenue de l'hôpital est dans les bras de Stéphane le guitariste. Romane lâche « il ressemble à l'amoureux de maman ». Puis le cours d'art-thérapie sur l'anima de Jung : quatre femmes à rencontrer pour devenir soi.",
+    "3": "Refus de l'appel : toutes ces années de déni. Au bar, il passe encore ses soirées à l'aider, compose des messages qu'il n'envoie pas, écoute « cette musique habituelle, comme une ironie ». Il refuse d'admettre que Mandy ne reviendra pas.",
+    "4": "Rencontre du mentor : Collette, adepte de Jung, expose les quatre femmes de l'anima. Chez la sophrologue, Miguel console le petit Miguel, l'enfant qui entendait les cris de sa mère dans la cuisine. « Prends-le par la main, dis-lui qu'il peut partir. »",
+    "5": "Passage du seuil : départ pour le stage yoga-mandala dans les Ardennes belges avec Mandy. Rivière, collines, on se perd sur la route comme au bon vieux temps. Le seuil est franchi : il ne s'agit plus d'elle, mais de lui.",
+    "6": "Épreuves, alliés, ennemis : le labyrinthe construit à deux dans le bois — on part dans des directions opposées en ressentant la même douleur. L'argile : un bouddha énorme (elle), un bouddha minuscule (lui), un chemin de fleurs sèches entre les deux.",
+    "7": "Approche de la caverne : Amanda la déesse mère en blanc, quatre enfants adorables, discussion apaisée sur la rédemption. Chaque femme rencontrée est une part de l'anima ; le mandala se remplit, part par part.",
+    "8": "Épreuve suprême : au dernier jour, Collette constate que le chemin d'argile s'est cassé. Le mini-bouddha avance seul. Mandy doute, la mine dubitative : les images sont belles mais l'histoire l'est moins.",
+    "9": "Récompense : le mandala aux quatre parts achevé. Il comprend que ces quatre rencontres étaient en synchronicité avec les écrits de Jung : quatre sortes de contes où il fut un acteur maladroit mais sincère.",
+    "10": "Chemin du retour : retour au village, puis au Nord, à la triste réalité de ses égarements. La maison à finir, le papier peint à décoller, la vie à reprendre sans elle.",
+    "11": "Renaissance : il change l'ampoule du phare, goûte les algues, voyage léger. Il écrit désormais son témoignage à la Voix, sans honte, la nuit, comme une auto-guérison par l'écriture.",
+    "12": "Retour avec l'élixir : le témoignage est envoyé dans cet univers impalpable et vibrant. La musique de la Voix reste sa seule vraie connexion à ses humeurs ; il n'est pas un fan obsessionnel, juste quelqu'un en quête de sens, enfin debout."
+  },
+  "characters": [
+    {
+      "id": 201, "name": "Miguel", "archetype": "Héros / Narrateur", "avatarSource": "custom_sp", "seed": 1201,
+      "appearance": "Homme de 38 ans, miné par sept ans d'errance sentimentale : pyjama bleu délavé, épaules affaissées, regard perdu. Étudiant en art-thérapie.",
+      "wound": "Une enfance entre les cris de sa mère contre son père ; il a grandi en croyant que l'amour exige l'enfermement.",
+      "lie": "« Aimer une seule femme, c'est lui offrir ma vie entière. »",
+      "want": "Que Mandy revienne et que sa vie avec elle continue.",
+      "need": "Se construire enfin, s'aimer, quitter le canapé, laisser Mandy vivre.",
+      "fear": "Rentrer seul le soir, mourir inutile, devenir un fantôme sans avoir vécu.",
+      "defenseMechanism": "Autodérision, fuite dans la musique, écriture nocturne du témoignage.",
+      "moralCode": "Prendre soin des enfants qui ne sont pas les siens, toujours se relever.",
+      "secret": "Il sait qu'il ne dira jamais à Mandy l'essentiel.",
+      "attachmentStyle": "Aveux totaux par écrit, panique par voie de messages.",
+      "psychProfile": "Introverti mélancolique hyper-émotif, rumination, autodérision.",
+      "arcStart": "Fantôme en pyjama bleu sur le canapé.",
+      "arcEnd": "Homme debout : un témoignage écrit, une individuation entamée.",
+      "q_arch_1": "Slow handheld close-up of a man writing at night with headphones on, city lights outside, film grain",
+      "q_arch_2": { "body": "slim", "skinColor": "#e8b896", "hair": "fringe", "hairColor": "#7c4a26", "eyes": "tired", "eyeColor": "#3b2416", "eyebrows": "worried", "mouth": "sad", "facial": "stubble", "glasses": "none", "hat": "none", "hatColor": "#1e1b18", "outfit": "hoodie", "outfitColor": "#3b5f8a", "outfitAccent": "#d4a017", "neck": "none", "prop": "guitar", "aura": "none", "bg": "city", "bgColor": "#1e293b" },
+      "spStudioConfig": { "body": "slim", "skinColor": "#e8b896", "hair": "fringe", "hairColor": "#7c4a26", "eyes": "tired", "eyeColor": "#3b2416", "eyebrows": "worried", "mouth": "sad", "facial": "stubble", "glasses": "none", "hat": "none", "hatColor": "#1e1b18", "outfit": "hoodie", "outfitColor": "#3b5f8a", "outfitAccent": "#d4a017", "neck": "none", "prop": "guitar", "aura": "none", "bg": "city", "bgColor": "#1e293b" },
+      "imagePrompt": "Intimate 35mm portrait of a gaunt 38-year-old French man, sunken cheeks, tired dark eyes, messy brown hair, faded blue pajama top, hunched on a worn couch in low morning light, documentary realism, film grain --ar 16:9",
+      "videoPrompt": "Handheld slow push-in on a hollow-eyed man in blue pajamas staring at nothing on a couch at dawn, dust in the light",
+      "image": ""
+    },
+    {
+      "id": 202, "name": "Mandy", "archetype": "Femme fatale / l'amour de toujours", "avatarSource": "custom_sp", "seed": 1202,
+      "appearance": "Femme de 36 ans, robe blanche, cheveux détachés, regard lointain avec un léger strabisme. Mère de Romane, en couple avec Stéphane.",
+      "wound": "", "lie": "",
+      "want": "Vivre sa vie, avoir un enfant avec l'homme qu'elle aime, devenir art-thérapeute.",
+      "need": "",
+      "fear": "Devenir une mère sans amour, perdre sa propre mère sans avoir vécu.",
+      "defenseMechanism": "Humour spécial, distance affective, retours intermittents.",
+      "moralCode": "",
+      "secret": "Elle sait que Miguel est l'homme le plus fidèle de sa vie — comme un frère.",
+      "attachmentStyle": "",
+      "psychProfile": "Extravertie légère, redoutablement lucide quand elle baisse les yeux.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Portrait of a woman in white on a sunny terrace, distant gaze, golden hour",
+      "q_arch_2": { "body": "standard", "skinColor": "#f2c9a8", "hair": "long", "hairColor": "#14161a", "eyes": "normal", "eyeColor": "#4b2e1e", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#f5f2ea", "outfitAccent": "#d4a017", "neck": "pendant", "prop": "none", "aura": "none", "bg": "sunset", "bgColor": "#f59e0b" },
+      "spStudioConfig": { "body": "standard", "skinColor": "#f2c9a8", "hair": "long", "hairColor": "#14161a", "eyes": "normal", "eyeColor": "#4b2e1e", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#f5f2ea", "outfitAccent": "#d4a017", "neck": "pendant", "prop": "none", "aura": "none", "bg": "sunset", "bgColor": "#f59e0b" },
+      "imagePrompt": "Portrait of a 36-year-old French woman in a white dress, loose dark hair, distant gaze with a slight strabismus, sunny terrace, golden hour light, painterly realism, film grain --ar 16:9",
+      "videoPrompt": "Woman in white dress on a sunny terrace, gentle smile, wind in her hair, slow push-in",
+      "image": ""
+    },
+    {
+      "id": 203, "name": "Romane", "archetype": "Enfant / la petite", "avatarSource": "custom_sp", "seed": 1203,
+      "appearance": "Petite fille de 5 ans, yeux malicieux et lucides, pyjama coloré.",
+      "wound": "", "lie": "", "want": "", "need": "", "fear": "", "defenseMechanism": "", "moralCode": "",
+      "secret": "C'est elle qui garde Miguel sans le savoir.",
+      "attachmentStyle": "",
+      "psychProfile": "Lucide au-delà de son âge, drôle, tendre.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Little girl dancing in a kitchen in colorful pajamas, morning light",
+      "q_arch_2": { "body": "kid", "skinColor": "#f6cfa6", "hair": "bob", "hairColor": "#8a5a2b", "eyes": "happy", "eyeColor": "#3b2416", "eyebrows": "raised", "mouth": "laugh", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#2563eb", "outfit": "tshirt", "outfitColor": "#a78bfa", "outfitAccent": "#fde047", "neck": "none", "prop": "none", "aura": "none", "bg": "sky", "bgColor": "#38bdf8" },
+      "spStudioConfig": { "body": "kid", "skinColor": "#f6cfa6", "hair": "bob", "hairColor": "#8a5a2b", "eyes": "happy", "eyeColor": "#3b2416", "eyebrows": "raised", "mouth": "laugh", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#2563eb", "outfit": "tshirt", "outfitColor": "#a78bfa", "outfitAccent": "#fde047", "neck": "none", "prop": "none", "aura": "none", "bg": "sky", "bgColor": "#38bdf8" },
+      "imagePrompt": "Little 5-year-old girl with mischievous bright eyes in a colorful pajama, sitting on an adult's knees in front of a computer screen, warm emotional illustration, film grain --ar 16:9",
+      "videoPrompt": "Little girl dancing joyfully in a kitchen, messy happy movements, morning light",
+      "image": ""
+    },
+    {
+      "id": 204, "name": "Collette", "archetype": "Femme sage / guide", "avatarSource": "custom_sp", "seed": 1204,
+      "appearance": "Femme d'une soixantaine d'années, énergique, cheveux gris en chignon, châle coloré. Directrice du stage, adepte de Jung, ancienne pianiste de conservatoire.",
+      "wound": "", "lie": "", "want": "", "need": "", "fear": "", "defenseMechanism": "", "moralCode": "",
+      "secret": "Elle a abandonné le piano du conservatoire pour revenir aux sources de l'inconscient.",
+      "attachmentStyle": "",
+      "psychProfile": "Adepte du primitif, énergie de directrice, parole qui fait sens.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Elderly woman with grey bun and colorful shawl guiding a circle in a forest clearing",
+      "q_arch_2": { "body": "elder", "skinColor": "#e8c39e", "hair": "bun", "hairColor": "#e2e8f0", "eyes": "wise", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "round", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#3f7d5e", "outfitAccent": "#d4a017", "neck": "scarf", "prop": "book", "aura": "none", "bg": "forest", "bgColor": "#3f7d5e" },
+      "spStudioConfig": { "body": "elder", "skinColor": "#e8c39e", "hair": "bun", "hairColor": "#e2e8f0", "eyes": "wise", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "round", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#3f7d5e", "outfitAccent": "#d4a017", "neck": "scarf", "prop": "book", "aura": "none", "bg": "forest", "bgColor": "#3f7d5e" },
+      "imagePrompt": "Mature woman in her sixties, energetic, grey hair in a bun, colorful shawl, natural setting with river and hills, European graphic novel style, film grain --ar 16:9",
+      "videoPrompt": "Elderly woman guiding a circle of people in a forest clearing, calm ample gestures",
+      "image": ""
+    },
+    {
+      "id": 205, "name": "Amanda", "archetype": "Déesse mère", "avatarSource": "custom_sp", "seed": 1205,
+      "appearance": "Femme blonde platine aux yeux couleur or, bonnet et robe blancs, quatre enfants adorables. Passé douloureux, convertie à l'islam.",
+      "wound": "Des choses à se faire pardonner auprès de Dieu : avortements, infidélités.",
+      "lie": "",
+      "want": "Se marier, reconstruire une famille.",
+      "need": "", "fear": "",
+      "defenseMechanism": "Conversion, rituels, discours argumenté.",
+      "moralCode": "",
+      "secret": "Elle souffre en amour comme lui, mais agit de manière radicalement opposée.",
+      "attachmentStyle": "",
+      "psychProfile": "Énergie solaire, bouddhisme devenu islam, tristesse qui transperce le blanc.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Platinum blonde woman in white headscarf and dress, baby in arms, solar energy",
+      "q_arch_2": { "body": "standard", "skinColor": "#f2c9a8", "hair": "long", "hairColor": "#e8dfc8", "eyes": "normal", "eyeColor": "#d4a017", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "none", "hat": "bandana", "hatColor": "#ffffff", "outfit": "dress", "outfitColor": "#ffffff", "outfitAccent": "#fde047", "neck": "none", "prop": "none", "aura": "none", "bg": "sky", "bgColor": "#fbbf24" },
+      "spStudioConfig": { "body": "standard", "skinColor": "#f2c9a8", "hair": "long", "hairColor": "#e8dfc8", "eyes": "normal", "eyeColor": "#d4a017", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "none", "hat": "bandana", "hatColor": "#ffffff", "outfit": "dress", "outfitColor": "#ffffff", "outfitAccent": "#fde047", "neck": "none", "prop": "none", "aura": "none", "bg": "sky", "bgColor": "#fbbf24" },
+      "imagePrompt": "Platinum blonde woman with golden eyes, white headscarf and white dress, baby in her arms, solar positive energy, luminous graphic novel style, film grain --ar 16:9",
+      "videoPrompt": "Woman in white greeting a visitor at her front door, radiant smile",
+      "image": ""
+    },
+    {
+      "id": 206, "name": "Stéphane", "archetype": "L'amoureux / le rival", "avatarSource": "custom_sp", "seed": 1206,
+      "appearance": "Homme guitariste de la quarantaine, cheveux mi-longs, virtuose du manche, disciple de Steve Vai et Satriani.",
+      "wound": "", "lie": "", "want": "", "need": "", "fear": "",
+      "defenseMechanism": "Vélocité guitaristique, provocation bonhomme.",
+      "moralCode": "",
+      "secret": "Il sait qui Miguel est pour Mandy — et il n'a pas peur de lui.",
+      "attachmentStyle": "",
+      "psychProfile": "Assuré, technique sans feeling, sauf quand il danse avec elle.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Guitarist with medium hair playing a virtuoso solo on a small club stage",
+      "q_arch_2": { "body": "standard", "skinColor": "#e8b896", "hair": "long", "hairColor": "#14161a", "eyes": "serious", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smirk", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#1e1b18", "outfit": "jacket", "outfitColor": "#1e1b18", "outfitAccent": "#d4a017", "neck": "none", "prop": "guitar", "aura": "none", "bg": "stage", "bgColor": "#7c3aed" },
+      "spStudioConfig": { "body": "standard", "skinColor": "#e8b896", "hair": "long", "hairColor": "#14161a", "eyes": "serious", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smirk", "facial": "none", "glasses": "none", "hat": "none", "hatColor": "#1e1b18", "outfit": "jacket", "outfitColor": "#1e1b18", "outfitAccent": "#d4a017", "neck": "none", "prop": "guitar", "aura": "none", "bg": "stage", "bgColor": "#7c3aed" },
+      "imagePrompt": "Guitarist in his forties, medium-length hair, electric guitar on a small club stage, electric blue lighting, rock graphic novel style, film grain --ar 16:9",
+      "videoPrompt": "Guitarist playing a virtuoso solo, fast fingers on the neck, sweat and stage lights",
+      "image": ""
+    },
+    {
+      "id": 207, "name": "La mère de Mandy", "archetype": "Matière / la maladie", "avatarSource": "custom_sp", "seed": 1207,
+      "appearance": "Femme d'une soixantaine d'années, fatiguée mais souriante, châle sur les épaules. Cancer, gardienne de Romane, ancienne tenante de café-concert.",
+      "wound": "", "lie": "", "want": "", "need": "", "fear": "", "defenseMechanism": "", "moralCode": "",
+      "secret": "C'est dans son café-concert que tout a commencé.",
+      "attachmentStyle": "",
+      "psychProfile": "Affaiblie mais debout, elle garde la petite tant qu'elle peut.",
+      "arcStart": "", "arcEnd": "",
+      "q_arch_1": "Tired but smiling elderly woman with a shawl in an armchair by a window",
+      "q_arch_2": { "body": "elder", "skinColor": "#e8c39e", "hair": "bun", "hairColor": "#a89984", "eyes": "tired", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "round", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#8c8577", "outfitAccent": "#3f7d5e", "neck": "scarf", "prop": "coffee", "aura": "none", "bg": "studio", "bgColor": "#d4a017" },
+      "spStudioConfig": { "body": "elder", "skinColor": "#e8c39e", "hair": "bun", "hairColor": "#a89984", "eyes": "tired", "eyeColor": "#3b2416", "eyebrows": "natural", "mouth": "smile", "facial": "none", "glasses": "round", "hat": "none", "hatColor": "#2563eb", "outfit": "dress", "outfitColor": "#8c8577", "outfitAccent": "#3f7d5e", "neck": "scarf", "prop": "coffee", "aura": "none", "bg": "studio", "bgColor": "#d4a017" },
+      "imagePrompt": "Woman in her sixties, tired but smiling, shawl on shoulders, armchair by a window, pale light, sober graphic novel style, film grain --ar 16:9",
+      "videoPrompt": "Ailing woman waving from a window to a little girl in the garden",
+      "image": ""
+    }
+  ],
+  "locations": [
+    {
+      "id": 301, "name": "La maison", "prefix": "INT.", "narrativeRole": "Le cocon inachevé",
+      "description": "Maison fraîchement acquise, papier peint à demi décollé, canapé bleu, lumière tamisée.",
+      "atmosphere": "Poussière, vieille colle, mélancolie.",
+      "soundAmbience": "Silence de la maison vide.",
+      "props": "Canapé, papier peint, cartons.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, French home interior under renovation, peeling wallpaper strips, worn blue couch, muted warm light, crisp chunky pixels, moody neo-noir lighting, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated slow pan through a room under renovation, wallpaper strips swaying, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "interior", "light": "soft", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 302, "name": "La terrasse ensoleillée", "prefix": "EXT.", "narrativeRole": "Le lieu du renoncement",
+      "description": "Terrasse de café baignée de soleil, table en fer forgé, plantes grimpantes.",
+      "atmosphere": "Chaleur méditerranéenne.",
+      "soundAmbience": "Voix lointaines, musique.",
+      "props": "Table en fer forgé, plantes grimpantes.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, sun-drenched cafe terrace, wrought iron table, climbing plants on a warm wall, Mediterranean light, crisp chunky pixels, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated morning light crossing an empty terrace, curtains floating, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "exterior", "light": "golden", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 303, "name": "La cuisine", "prefix": "INT.", "narrativeRole": "Le foyer familial",
+      "description": "Cuisine familiale, vieux poste de radio, odeurs de gâteaux, oiseaux à la fenêtre.",
+      "atmosphere": "Chaleur domesticale.",
+      "soundAmbience": "Deezer session du matin, rires d'enfant.",
+      "props": "Vieux poste de radio, chocolateur.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, cozy family kitchen, old radio on the shelf, kettle steaming, open window with small birds, warm morning light, crisp chunky pixels, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated camera gliding along a kitchen counter, steam from a kettle, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "interior", "light": "soft", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 304, "name": "Le café-concert", "prefix": "INT.", "narrativeRole": "Le temple de la musique",
+      "description": "Salle de café-concert vieillotte, scène boisée, amplis, projecteurs.",
+      "atmosphere": "Rock nostalgique.",
+      "soundAmbience": "Accords de guitare, applaudissements lointains.",
+      "props": "Scène boisée, amplis.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, old French club stage, wooden boards, amplifiers, vintage spotlights off, nostalgic rock atmosphere, crisp chunky pixels, neon accents, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated empty club stage, spotlights switching on one by one, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "interior", "light": "neon", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 305, "name": "Les Ardennes belges (stage)", "prefix": "EXT.", "narrativeRole": "Le lieu de l'individuation",
+      "description": "Centre de stage en nature, rivière, collines, bois, lac au petit matin dans la brume.",
+      "atmosphere": "Contemplation, retour à la nature.",
+      "soundAmbience": "Oiseaux, vent dans les roseaux.",
+      "props": "Tapis de yoga, mandalas.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, Ardennes retreat in nature, river, rolling hills, forest edge, yoga mats by a misty lake at dawn, crisp chunky pixels, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated river between wooded hills, drifting morning mist, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "exterior", "light": "soft", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 306, "name": "Le bois au labyrinthe", "prefix": "EXT.", "narrativeRole": "L'épreuve du chemin",
+      "description": "Sentier forestier, structures de labyrinthe en branches, feuillage dense, lumière filtrante.",
+      "atmosphere": "Mystère, perte de repères.",
+      "soundAmbience": "Feuillage, pas feutrés.",
+      "props": "Cailloux blancs, fleurs sèches.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, forest trail with branch labyrinth structures, dense foliage, dappled light on the path, mysterious mood, crisp chunky pixels, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated tracking shot through a foliage corridor, flickering light, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "exterior", "light": "dappled", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 307, "name": "Le bar", "prefix": "INT.", "narrativeRole": "La soirée de crise",
+      "description": "Bar de nuit, néons, verres vides sur le comptoir, fumée.",
+      "atmosphere": "Fin de soirée, aigreur.",
+      "soundAmbience": "Musique de fond, verres qui tintent.",
+      "props": "Verres vides, téléphone.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, night bar interior, neon signs, empty glasses on the counter, light smoke, late evening mood, crisp chunky pixels, neon-noir palette, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated bar counter close-up, pink and blue neon reflections, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "interior", "light": "neon", "prop": "none", "focal": 35 }
+    },
+    {
+      "id": 308, "name": "Lille", "prefix": "EXT.", "narrativeRole": "Le souvenir",
+      "description": "Rue lilloise, façades de briques rouges, embouteillage, ciel gris.",
+      "atmosphere": "Meurtre doux du passé.",
+      "soundAmbience": "Trafic, klaxons.",
+      "props": "Façades de briques rouges.", "image": "",
+      "imagePrompt": "2D neo-pixel adventure game background in the style of Thimbleweed Park, Lille street with red brick facades, slow traffic under a grey sky, French urban mood, crisp chunky pixels, clean bold outlines, no people, no text --ar 16:9",
+      "videoPrompt": "2D animated lateral tracking in a red brick street, slow traffic, no characters",
+      "styleLock": "thimbleweed_neo",
+      "s3dPreset": { "env": "exterior", "light": "overcast", "prop": "none", "focal": 35 }
+    }
+  ],
+  "items": [
+    {
+      "id": 401, "name": "Le pyjama bleu", "category": "Vestimentaire / Symbole", "status": "Usé",
+      "ownerCharId": 201, "originLocId": 301,
+      "significance": "L'uniforme du fantôme : sept ans de canapé et d'effacement.",
+      "description": "Pyjama bleu délavé, ourlets rongés.", "image": "",
+      "imagePrompt": "2D neo-pixel game item sprite of folded faded blue pajamas on the arm of a worn couch, morning light, crisp chunky pixels, no text",
+      "videoPrompt": "2D animated close-up of hands buttoning an old blue pajama top",
+      "styleLock": "thimbleweed_neo"
+    },
+    {
+      "id": 402, "name": "Le sachet de respiration", "category": "Objet de crise", "status": "Utilisé",
+      "ownerCharId": "", "originLocId": 303,
+      "significance": "Ce qui calme la crise de Miguel quand Romane révèle la vérité.",
+      "description": "Sachet en papier tendu par Mandy.", "image": "",
+      "imagePrompt": "2D neo-pixel game item sprite of a paper breathing bag held in two hands, crisp chunky pixels, no text",
+      "videoPrompt": "2D animated hands holding a paper bag to slow breathing",
+      "styleLock": "thimbleweed_neo"
+    },
+    {
+      "id": 403, "name": "Le mandala des quatre parts", "category": "Œuvre / Symbole", "status": "Inachevé",
+      "ownerCharId": "", "originLocId": 305,
+      "significance": "Le cercle compartimenté en quatre pour les quatre femmes de l'anima.",
+      "description": "Cercle divisé en quatre parts égales.", "image": "",
+      "imagePrompt": "2D neo-pixel game item sprite of a hand-drawn mandala circle divided into four colored parts, crisp chunky pixels, no text",
+      "videoPrompt": "2D animated hand drawing a circle divided into four parts",
+      "styleLock": "thimbleweed_neo"
+    },
+    {
+      "id": 404, "name": "Les deux bouddhas d'argile", "category": "Œuvre / Symbole", "status": "Cassé",
+      "ownerCharId": "", "originLocId": 306,
+      "significance": "Le grand bouddha (elle) et le minuscule (lui), liés par un chemin de fleurs sèches qui se brise.",
+      "description": "Deux bouddhas d'argile, l'un énorme, l'autre minuscule.", "image": "",
+      "imagePrompt": "2D neo-pixel game item sprite of two clay buddhas, one large one tiny, linked by a broken path of dried flowers, crisp chunky pixels, no text",
+      "videoPrompt": "2D animated clay hands shaping two buddhas, one large one small",
+      "styleLock": "thimbleweed_neo"
+    }
+  ],
+  "canonFacts": [
+    {
+      "id": 501, "title": "Mandy aime Stéphane, pas Miguel", "category": "Canon amoureux", "certainty": "Canon établi", "timeframe": "Acte I",
+      "details": "Mandy est en couple avec Stéphane le guitariste ; Miguel est l'ami de toujours, celui qu'elle appelle « Choubidou ».",
+      "image": "", "imagePrompt": "", "videoPrompt": "", "flagKey": "mandy_aime_stephane"
+    },
+    {
+      "id": 502, "title": "La mère de Mandy a un cancer", "category": "Canon familial", "certainty": "Canon établi", "timeframe": "Acte I",
+      "details": "La maladie de la mère coïncide avec le départ de Mandy chez Stéphane ; Romane reste gardée par sa grand-mère.",
+      "image": "", "imagePrompt": "", "videoPrompt": "", "flagKey": "mere_cancer"
+    },
+    {
+      "id": 503, "title": "Les quatre femmes de l'anima ont été rencontrées", "category": "Structure jungienne", "certainty": "Canon établi", "timeframe": "Acte III",
+      "details": "Mandy (femme fatale), Amanda (déesse mère), Collette (femme sage) et les rencontres successives font écho aux quatre archétypes de Jung.",
+      "image": "", "imagePrompt": "", "videoPrompt": "", "flagKey": "anima_rencontree"
+    },
+    {
+      "id": 504, "title": "Miguel écrit son témoignage à une Voix", "category": "Canon narratif", "certainty": "Canon établi", "timeframe": "Cadre",
+      "details": "Le récit s'adresse à un artiste dont la musique accompagne sa vie ; la Voix ne répond jamais directement.",
+      "image": "", "imagePrompt": "", "videoPrompt": "", "flagKey": "voix_temoignage"
+    }
+  ],
+  "scenes": {
+    "1": [
+      {
+        "id": 601, "heading": "EXT. TERRASSE ENSOLEILLÉE - JOUR",
+        "synopsis": "Mandy, revenue de l'hôpital, est dans les bras de Stéphane sur la terrasse. Romane, sur les genoux de Miguel devant l'ordinateur, révèle que Stéphane est l'amoureux de maman. Miguel s'effondre, un sachet contre sa respiration.",
+        "dialogue": "ROMANE\nIl ressemble à l'amoureux de maman !\n\nMIGUEL\nDe qui tu parles ?\n\nROMANE\nBen de Stéphane, c'est maman qui me l'a dit.\n\nMANDY\nSept ans qu'il campait chez moi, tu y crois ?\n\nSTÉPHANE\nJe lui ai proposé de lui donner des cours de guitare. Il a l'air d'un type bien.\n\nMIGUEL\nJ'ai pas la technique pour jouer ça.",
+        "conflict": "Miguel comprend que sa place n'existe plus dans cette histoire.",
+        "beatType": "révélation", "locationId": 302,
+        "characterIds": [201, 202, 203, 206], "image": "",
+        "imagePrompt": "EXT. sunny terrace, a woman in a white dress in the arms of a guitarist, a little girl on a man's knees looking at a computer, warm afternoon light, intimate documentary 35mm, film grain --ar 16:9",
+        "videoPrompt": "Slow push-in on the terrace, wind in white dress, girl turning to the camera"
+      },
+      {
+        "id": 602, "heading": "INT. CUISINE - MATIN",
+        "synopsis": "Session Deezer du matin : Romane danse en chorégraphie pendant que Miguel, en pyjama bleu, détruit doucement sa propre vie en la regardant.",
+        "dialogue": "ROMANE\nMets la dame qui fait des chorégraphies !\n\nMIGUEL\nAnita, don't mind, you need to know...",
+        "conflict": "La vie de la maison continue sans lui.",
+        "beatType": "mémoire", "locationId": 303,
+        "characterIds": [201, 203], "image": "",
+        "imagePrompt": "INT. morning kitchen, a little girl dancing in colorful pajamas, a hollow-eyed man in faded blue pajamas watching from the doorway, warm light, documentary 35mm --ar 16:9",
+        "videoPrompt": "Girl dancing in kitchen, man watching from doorway, handheld"
+      }
+    ],
+    "2": [
+      {
+        "id": 603, "heading": "INT. COURS D'ART-THÉRAPIE - JOUR",
+        "synopsis": "Collette expose les quatre femmes de l'anima selon Jung : primitive, fatale, d'action, déesse mère, et la femme sage. Miguel comprend que sa vie fait sens.",
+        "dialogue": "COLLETTE\nQuatre femmes, quatre étapes autour de l'âme de l'homme.",
+        "conflict": "Miguel doit choisir de se guérir ou de rester prisonnier.",
+        "beatType": "révélation", "locationId": 305,
+        "characterIds": [201, 204], "image": "",
+        "imagePrompt": "INT. art therapy workshop, an older woman in a colorful shawl addressing a small circle around a mandala table, soft natural light, documentary 35mm --ar 16:9",
+        "videoPrompt": "Woman speaking to a circle of people around a table, calm gestures"
+      }
+    ],
+    "3": [
+      {
+        "id": 604, "heading": "EXT. BOIS AU LABYRINTHE - JOUR",
+        "synopsis": "Construction du labyrinthe et des deux bouddhas d'argile : le grand (elle) et le minuscule (lui), liés par un chemin de fleurs sèches. Le chemin se cassera au retour.",
+        "dialogue": "MANDY\nIl a bien essayé de semer des cailloux pour me guider.\n\nCOLLETTE\nLe chemin est sec, mais la nature ne connaît ni peine ni gain.",
+        "conflict": "Le chemin entre eux est trop long et déjà brisé.",
+        "beatType": "épreuve", "locationId": 306,
+        "characterIds": [201, 202, 204], "image": "",
+        "imagePrompt": "EXT. forest clearing, two people shaping clay buddhas on the ground, one large one tiny, a path of dried flowers between them, dappled light, documentary 35mm --ar 16:9",
+        "videoPrompt": "Clay hands shaping two figures, one large one small, slow motion"
+      }
+    ],
+    "4": [
+      {
+        "id": 605, "heading": "INT. BUREAU DE LA SOPHROLOGUE - JOUR",
+        "synopsis": "Miguel console son enfant intérieur : le petit Miguel qui entendait les cris de sa mère dans la cuisine. Le grand enfant de 38 ans doit partir, se découvrir.",
+        "dialogue": "SOPHROLOGUE\nPrends-le par la main, rassure-le, dis-lui qu'il peut partir.\n\nMIGUEL\nIl a mal dans la poitrine.",
+        "conflict": "Partir, oui, mais vers où ?",
+        "beatType": "intérieur", "locationId": 301,
+        "characterIds": [201], "image": "",
+        "imagePrompt": "INT. small calm therapy office, a grown man kneeling beside a child silhouette in a chair, soft pale light, intimate documentary 35mm --ar 16:9",
+        "videoPrompt": "Slow shot of a man holding a child's hand, eyes closed"
+      }
+    ],
+    "5": [
+      {
+        "id": 606, "heading": "INT. MAISON D'AMANDA - JOUR",
+        "synopsis": "Amanda en blanc, bonnet sur la tête, quatre enfants adorables. Discussion apaisée sur la rédemption, les avortements, les infidélités : l'amour qui a causé tout ça.",
+        "dialogue": "AMANDA\nJ'ai des choses à me faire pardonner auprès de Dieu.\n\nMIGUEL\nC'était sans doute de l'amour qui a causé tout ça. Tu n'es pas une mauvaise personne.",
+        "conflict": "Une autre femme, une autre voie : peut-elle l'aider à avancer ?",
+        "beatType": "rencontre", "locationId": 301,
+        "characterIds": [201, 205], "image": "",
+        "imagePrompt": "INT. bright home, a platinum blonde woman in white dress and headscarf holding a baby, four children around, a man listening attentively, solar light, documentary 35mm --ar 16:9",
+        "videoPrompt": "Woman in white greeting a visitor, children playing softly behind"
+      }
+    ],
+    "6": [
+      {
+        "id": 607, "heading": "INT. CHAMBRE D'ÉCRITURE - NUIT",
+        "synopsis": "Miguel écrit son témoignage à la Voix. Sa musique est devenue la seule vraie connexion à ses humeurs. Il n'est pas un fan obsessionnel, juste quelqu'un en quête de sens.",
+        "dialogue": "MANDY\nArrête de pleurer. J'attendrai que tu sois mieux, que tu trouves quelqu'un, que tu te reconstruises.\n\nMIGUEL\nJe t'aurai donné tout ce que je possède.",
+        "conflict": "La Voix ne répond jamais, sauf par des chansons.",
+        "beatType": "clôture", "locationId": 301,
+        "characterIds": [201, 202], "image": "",
+        "imagePrompt": "INT. dark bedroom at night, a man writing at a small table lit by a single lamp, blue pajamas, city lights outside, intimate documentary 35mm, film grain --ar 16:9",
+        "videoPrompt": "Handheld slow shot of a man writing at night, lamp light, city bokeh"
+      }
+    ]
+  },
+  "moodboard": [
+    { "id": 701, "title": "Bleu pyjama", "note": "Canapé, aubes, veilles : la couleur du fantôme.", "color": "#3b5f8a" },
+    { "id": 702, "title": "Blanc Amanda", "note": "La déesse mère, l'islam, l'espoir.", "color": "#e8e4dc" },
+    { "id": 703, "title": "Or Stéphane", "note": "La scène de concert, le rival lumineux.", "color": "#d4a017" },
+    { "id": 704, "title": "Vert Ardennes", "note": "Le stage, la nature, l'individuation.", "color": "#3f7d5e" }
+  ]
+}
