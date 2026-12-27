@@ -53,6 +53,30 @@ function drawSpeechText(ctx, sp, artStyle) {
   ctx.restore();
 }
 
+function getBoredomDelayMs() {
+  const v = Number(project?.meta?.boredomDelayMs) || Number(HM_BOREDOM_DELAY_MS) || 8000;
+  return Math.max(2000, v);
+}
+
+/**
+ * État d'animation demandé pour un PNJ inactif : cycle 'boredom' (Impatience)
+ * après une longue période sans marche, sans parole et sans animation chorégraphiée.
+ */
+function resolveNpcActState(h, nPos, npcTalking, npcAnimRec, now) {
+  const animActive = !!(npcAnimRec && now < npcAnimRec.until);
+  const busy = !!(nPos.walking || npcTalking || animActive);
+  if (!playState.npcIdle) playState.npcIdle = {};
+  if (busy) {
+    playState.npcIdle[h.id] = null;
+  } else if (typeof playState.npcIdle[h.id] !== 'number') {
+    playState.npcIdle[h.id] = now;
+  }
+  if (animActive) return npcAnimRec.cycleId;
+  const bored = !busy && typeof playState.npcIdle[h.id] === 'number'
+    && (now - playState.npcIdle[h.id]) >= getBoredomDelayMs();
+  return bored ? 'boredom' : null;
+}
+
 function playLoop() {
   if (appMode !== 'play' || !playState) return;
   const canvas = document.getElementById('play-canvas');
@@ -177,6 +201,17 @@ function playLoop() {
       : false;
     const heroDir = playState.hero.dir || (playState.hero.facing < 0 ? 'left' : 'right');
 
+    // Long idle → cycle 'boredom' (Impatience / Ennui) pour le héros
+    const heroBusy = !!(playState.hero.walking || (playState.speech && playState.speech.isHero) || heroActionActive);
+    if (heroBusy) {
+      playState.hero.idleSince = null;
+    } else if (typeof playState.hero.idleSince !== 'number') {
+      playState.hero.idleSince = now;
+    }
+    const heroBoredom = !heroBusy && typeof playState.hero.idleSince === 'number'
+      && (now - playState.hero.idleSince) >= getBoredomDelayMs();
+    const heroStateReq = heroActionActive || (heroBoredom ? 'boredom' : false);
+
     const useWebgl = artStyle === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
     const use3dPbr = artStyle === 'webgl_pbr';
     if (use3dPbr) {
@@ -237,7 +272,7 @@ function playLoop() {
           const footY = nPos.y;
           const npcTalking = playState.speech && !playState.speech.isHero;
           const npcAnimRec = playState.npcAnims?.[h.id];
-          const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
+          const npcActState = resolveNpcActState(h, nPos, npcTalking, npcAnimRec, now);
           overlays.push({
             y: footY,
             draw: () => drawNpcSprite(ctx, footX, footY, calcScaleForY(footY, sc), h.npcPreset || 'captain', nPos.facing || -1, now, npcTalking, hVis.spriteDataUrl, h.charConfig, artStyle, undefined, scVis.bgPreset, h.spriteAnim, npcActState, nPos.walking ? Math.max(1, nPos.walkFrame || 1) : 0, nPos.dir)
@@ -266,7 +301,7 @@ function playLoop() {
           draw: () => {
             const s = calcScaleForY(playState.hero.y, sc);
             const heroTalking = playState.speech && playState.speech.isHero;
-            drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroActionActive);
+            drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroStateReq);
           }
         });
       }
@@ -288,7 +323,7 @@ function playLoop() {
               const s = calcScaleForY(footY, sc);
               const npcTalking = playState.speech && !playState.speech.isHero;
               const npcAnimRec = playState.npcAnims?.[h.id];
-              const npcActState = (npcAnimRec && now < npcAnimRec.until) ? npcAnimRec.cycleId : null;
+              const npcActState = resolveNpcActState(h, nPos, npcTalking, npcAnimRec, now);
               const npcYaw = (artStyle === 'grim_25d' || artStyle === 'webgl_pbr')
                 ? (nPos.walking && typeof nPos.yaw === 'number' ? nPos.yaw : Math.atan2(playState.hero.x - footX, Math.max(12, playState.hero.y - footY + 26)))
                 : undefined;
@@ -348,7 +383,7 @@ function playLoop() {
         draw: () => {
           const s = regionScaleOverride !== null ? regionScaleOverride : calcScaleForY(playState.hero.y, sc);
           const heroTalking = playState.speech && playState.speech.isHero;
-          drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroActionActive);
+          drawHeroSprite(ctx, playState.hero.x, playState.hero.y, s, playState.hero.facing, playState.hero.walking ? Math.max(1, playState.hero.walkFrame) : 0, heroTalking, project.hero, artStyle, playState.hero.yaw, scVis.bgPreset, heroDir, heroStateReq);
           if (activeTintRegion) {
             ctx.save();
             ctx.globalAlpha = activeTintRegion.tintAlpha ?? 0.35;

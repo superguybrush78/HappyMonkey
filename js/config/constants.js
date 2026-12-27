@@ -7,6 +7,10 @@ const GAME_W = 320;
 const GAME_H = 148;
 const STORAGE_KEY = 'happymonkey_project_v1';
 
+// Temps d'inactivité (ms) avant de jouer le cycle 'boredom' (Impatience / Ennui).
+// Surchargeable par projet via project.meta.boredomDelayMs.
+const HM_BOREDOM_DELAY_MS = 8000;
+
 const MI_PALETTE = [
   '#080710', '#16132b', '#27214a', '#3f3570', '#63539e', '#9c8fd6',
   '#1e120d', '#472a18', '#754626', '#a86b3a', '#d99e5b', '#f7d58b',

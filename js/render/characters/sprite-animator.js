@@ -1,5 +1,5 @@
 /**
- * HappyMonkey — Moteur de cycles de sprites animés (4 directions, attente, parole, action).
+ * HappyMonkey — Moteur de cycles de sprites animés (4 directions, attente, parole, action, impatience).
  * Fichier : js/render/characters/sprite-animator.js
  */
 
@@ -138,6 +138,9 @@ function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
     if (hasFrames('look')) { chosenKey = 'look'; autoFlip = facing < 0; }
   } else if (stateName === 'react') {
     if (hasFrames('react')) { chosenKey = 'react'; autoFlip = facing < 0; }
+  } else if (stateName === 'boredom') {
+    if (hasFrames('boredom')) { chosenKey = 'boredom'; autoFlip = facing < 0; }
+    // sans frames 'boredom' : repli naturel sur 'idle' (Attente)
   } else if (stateName === 'action' && hasFrames('action')) {
     chosenKey = 'action';
     autoFlip = facing < 0;
