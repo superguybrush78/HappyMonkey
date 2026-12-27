@@ -45,7 +45,7 @@
     "sparkIdea": "Un homme de 38 ans écrit le témoignage de sa vie à l'artiste dont la musique l'accompagne depuis toujours : sept ans d'errance sentimentale autour de Mandy, entre art-thérapie jungienne et pyjama bleu.",
     "stakes": "Rester un fantôme sur le canapé de Mandy, mourir inutile, ne jamais devenir lui-même.",
     "heroName": "Miguel",
-    "heroEveryday": "38 ans, pyjama bleu délavé, dort sur le canapé de celle qui ne l'aime plus « comme ça · ; chaque matin la petite Romane vient finir sa nuit dans ses bras.",
+    "heroEveryday": "38 ans, pyjama bleu délavé, dort sur le canapé de celle qui ne l'aime plus « comme ça » ; chaque matin la petite Romane vient finir sa nuit dans ses bras.",
     "heroGoal": "Se construire enfin, écrire son témoignage, laisser Mandy vivre et quitter le canapé.",
     "incitingEvent": "Mandy revient de l'hôpital dans les bras de Stéphane le guitariste ; Romane lâche « il ressemble à l'amoureux de maman ».",
     "antagonistOrShadow": "Sa dépendance affective : croire qu'aimer une seule femme, c'est lui offrir sa vie entière.",
@@ -75,7 +75,7 @@
     ],
     "5": [
       "Le départ pour le stage yoga-mandala dans les Ardennes belges, avec Mandy : rivière, collines, on se perd sur la route comme au bon vieux temps.",
-      "Le voyage à deux avec celle quGil aime encore : chaque kilomètre teste sa dépendance affective.",
+      "Le voyage à deux avec celle qu'il aime encore : chaque kilomètre teste sa dépendance affective.",
       "Le seuil est franchi : il ne s'agit plus d'elle, mais de lui."
     ],
     "6": [
@@ -84,33 +84,33 @@
       "Mandy elle-même : compagne de stage, amour de toujours, bientôt celle qui doute (« les images sont belles mais l'histoire l'est moins »)."
     ],
     "7": [
-      "La maison d'Amanda, la déesse mère en blanc, bonnet sur la tême, quatre enfants adorables.",
+      "La maison d'Amanda, la déesse mère en blanc, bonnet sur la tête, quatre enfants adorables.",
       "Chaque femme rencontrée est une part de l'anima : le mandala se remplit, part par part, rencontre après rencontre.",
       "La discussion apaisée sur la rédemption, les avortements, les infidélités : l'amour qui a causé tout ça."
     ],
     "8": [
       "Au dernier jour, Collette constate que le chemin d'argile s'est cassé : le grand bouddha (elle) et le minuscule (lui) ne sont plus liés.",
       "Le mini-bouddha avance seul : l'illusion d'un destin commun avec Mandy meurt au milieu du stage.",
-      "Mandy doute, la mine dubitative : les images sont belles mais l'histoire l'est moins ; il découvre qui l'est moins » qu'il ne peut pas vivre par elle."
+      "Mandy doute, la mine dubitative : les images sont belles mais l'histoire l'est moins ; il découvre qu'il ne peut pas vivre par elle."
     ],
     "9": [
-      "Le mandala aux quatre parts achu�é : primitive, fatale, d'action, déesse mère -- et la femme sage.",
-      "Il comprend que ces quatre rencontres étaient en synchronicité avec les écrits de Jung : quatre sortes de contes oŠ il fut un acteur maladroit mais sincère.",
+      "Le mandala aux quatre parts achevé : primitive, fatale, d'action, déesse mère — et la femme sage.",
+      "Il comprend que ces quatre rencontres étaient en synchronicité avec les écrits de Jung : quatre sortes de contes où il fut un acteur maladroit mais sincère.",
       "Voir clair coûte l'illusion : il faut renoncer au rôle de Choubidou et à la maison de Mandy."
     ],
     "10": [
       "Le retour au village, puis au Nord : la triste réalité de ses égarements le rattrape.",
       "La maison à finir, le papier peint à décoller, la vie à reprendre sans elle.",
-      "Renoncer à attendre Mandy pour de bon : « J'attendrai que tu sois mieux ³, dit-elle -- il doit apprendre à ne plus attendre."
+      "Renoncer à attendre Mandy pour de bon : « J'attendrai que tu sois mieux », dit-elle — il doit apprendre à ne plus attendre."
     ],
     "11": [
       "Prouver par ses actes, non par des messages non envoyés, qu'il a vaincu sa faille.",
-      "Il change l'ampoule du phare, gùte les algues, voyage méger : il sacrifie le confort du canapé et l'attente.",
-      "Il écrit désormais son témoignage à la Voix, sans honte, la nuit, comme une auto-gérison par l'écriture."
+      "Il change l'ampoule du phare, goûte les algues, voyage léger : il sacrifie le confort du canapé et l'attente.",
+      "Il écrit désormais son témoignage à la Voix, sans honte, la nuit, comme une auto-guérison par l'écriture."
     ],
     "12": [
       "Le témoignage est envoyé dans cet univers impalpable et vibrant ; Miguel n'est plus un fantôme en pyjama bleu, il est debout.",
-      "La musique de la Voix reste sa seule veaie connexion à ses humeurs : il n'est pas un fan obsessionnel, juste quelqu'un en quête de sens.",
+      "La musique de la Voix reste sa seule vraie connexion à ses humeurs : il n'est pas un fan obsessionnel, juste quelqu'un en quête de sens.",
       "Un homme de 38 ans qui écrit la nuit à sa table, la ville derrière lui : le témoignage même que nous venons de lire."
     ]
   },
@@ -868,7 +868,7 @@
         "id": 601,
         "heading": "EXT. TERRASSE ENSOLEILLÉE - JOUR",
         "synopsis": "Mandy, revenue de l'hôpital, est dans les bras de Stéphane sur la terrasse ensoleillée. Miguel comprend que tout est fini.",
-        "dialogue": "STÉPHANE\nJe lui ai proposé de lui donner des cours de guitare. Il a l'air d'un type bien.\n\nMIGUEL\n*'ai pas la technique pour jouer ça.",
+        "dialogue": "STÉPHANE\nJe lui ai proposé de lui donner des cours de guitare. Il a l'air d'un type bien.\n\nMIGUEL\nJ'ai pas la technique pour jouer ça.",
         "conflict": "Miguel comprend que tout est fini : sa place n'existe plus dans cette histoire.",
         "beatType": "annonce",
         "locationId": 302,
