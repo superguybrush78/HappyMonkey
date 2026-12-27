@@ -13,7 +13,8 @@ const SPRITE_CYCLE_DEFS = [
   { id: 'action',     icon: '✋', label: 'Action (Utiliser/Ouvrir)', short: 'Action', defaultFps: 9,  loop: false },
   { id: 'pickup_low', icon: '👇', label: 'Ramasser au sol',       short: 'Ramasser', defaultFps: 8,  loop: false },
   { id: 'look',       icon: '👁', label: 'Observer / Réfléchir',  short: 'Observer', defaultFps: 5,  loop: true  },
-  { id: 'react',      icon: '😲', label: 'Réaction / Émotion',    short: 'Réaction', defaultFps: 7,  loop: false }
+  { id: 'react',      icon: '😲', label: 'Réaction / Émotion',    short: 'Réaction', defaultFps: 7,  loop: false },
+  { id: 'boredom',    icon: '😴', label: 'Impatience / Ennui (long idle)', short: 'Impatience', defaultFps: 3, loop: true }
 ];
 
 function createDefaultSpriteAnim() {

@@ -147,6 +147,8 @@ function applyPromptEngineCalibration(body, engine, kind, lang, opts) {
       char_spritesheet_full: '2:3',
       char_spritesheet_4x8: '1:2',
       char_spritesheet_4x10: '2:5',
+      char_spritesheet_8x10: '4:5',
+      char_spritesheet_8x11: '8:11',
       char_spritesheet_cycle: '16:9',
       item_icon: '1:1'
     };
@@ -162,6 +164,8 @@ function applyPromptEngineCalibration(body, engine, kind, lang, opts) {
       char_spritesheet_full: sheetNoBase,
       char_spritesheet_4x8: sheetNoBase,
       char_spritesheet_4x10: sheetNoBase,
+      char_spritesheet_8x10: sheetNoBase,
+      char_spritesheet_8x11: sheetNoBase,
       char_spritesheet_cycle: sheetNoBase,
       item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
     };
@@ -309,6 +313,58 @@ Row 8: Pick up low (8 distinct progressive frames: step in, bend knees, full cro
 Row 9: Examine/Think (8 distinct progressive frames: raise hand to chin, tilt head, squint, nod, lower hand).
 Row 10: Reaction/Emotion (8 distinct progressive frames: startle, recoil, double-take, shrug, fist-pump triumph).
 Consistent scale and foot baseline across all 80 frames. NO grid lines, NO borders, NO text. Crisp readable silhouette, game-ready asset.`;
+  } else if (kind === 'char_spritesheet_8x11') {
+    body = isFr
+      ? `${base}.
+Feuille d'animation 2D (spritesheet) de jeu Point & Click style LucasArts, grille orthographique stricte 8 colonnes × 11 lignes (88 poses en pied, ratio vertical 8:11).
+RÈGLE D'ANIMATION FLUIDE CRITIQUE : chacune des 8 colonnes DOIT montrer une image-clé progressive distincte (JAMAIS figée ni dupliquée). Les marches de profil (Lignes 3 & 4) suivent le cycle continu en 8 temps de Richard Williams avec rebond sinusoïdal de la tête et croisement complet des jambes :
+- Col 1 (Contact A — foulée 100%) : jambe côté caméra loin devant (attaque talon), jambe côté ombre loin derrière (poussée pointe) ; tête basse.
+- Col 2 (Descente/Amorti A — foulée 60%) : genou avant fléchit pour absorber le poids, talon arrière décolle ; tête au plus bas.
+- Col 3 (Passage/Croisement A — écart 0%) : jambes superposées en pilier vertical ; genou côté ombre fléchit et passe DEVANT la jambe d'appui ; tête remonte.
+- Col 4 (Extension haute A — 50% avant) : pied côté ombre lancé en avant à hauteur du tibia pendant que la jambe d'appui pousse sur la pointe ; tête au plus haut.
+- Col 5 (Contact B — foulée 100% INVERSÉE) : jambe côté ombre désormais plantée loin DEVANT (talon), jambe côté caméra loin DERRIÈRE ; tête basse.
+- Col 6 (Descente/Amorti B — foulée 60%) : genou côté ombre fléchit, talon côté caméra décolle ; tête au plus bas.
+- Col 7 (Passage/Croisement B — écart 0%) : jambes superposées ; genou côté caméra passe DEVANT la jambe d'appui ; tête remonte.
+- Col 8 (Extension haute B — 50% avant) : pied côté caméra lancé en avant pendant la poussée arrière, bouclant sur Col 1 ; tête au plus haut.
+Balancier opposé fluide des bras sur 8 angles progressifs.
+${mimeRule}, ${styleTag}, ${sheetBgDirective}.
+Ligne 1 : Attente / Idle (8 frames progressives : inspiration/expiration, clignement d'yeux, léger transfert d'appui).
+Ligne 2 : Marche BAS vue de face (8 frames progressives : pas droit/gauche alternés, genoux et rebond de tête).
+Ligne 3 : Marche GAUCHE profil gauche (8 frames suivant exactement le cycle Col 1-8 face à gauche).
+Ligne 4 : Marche DROITE profil droit (8 frames suivant exactement le cycle Col 1-8 face à droite).
+Ligne 5 : Marche HAUT vue de dos (8 frames progressives alternées vues de dos).
+Ligne 6 : Parole (8 frames progressives : cycle bouche lip-sync et gestes fluides mains vides).
+Ligne 7 : Action Utiliser/Ouvrir (8 frames progressives : élan, bras tendu dans le vide, appui, retrait).
+Ligne 8 : Ramasser au sol (8 frames progressives : pas, flexion genoux, accroupissement complet, saisie dans le vide, relevé, debout).
+Ligne 9 : Observer / Réfléchir (8 frames progressives : main au menton, tête penchée, plissement des yeux, hochement, main abaissée).
+Ligne 10 : Réaction / Émotion (8 frames progressives : sursaut, recul, double-prise, haussement d'épaules, poing victorieux).
+Ligne 11 : Ennui / Impatience en attente prolongée (8 frames progressives : regard dans le vide, soupir, bras croisés, coup d'œil discret à l'heure, lent transfert d'appui, bâillement contenu).
+Taille constante et pieds alignés sur les 88 cases. SANS traits de grille, SANS cadre, SANS texte. Silhouette nette prête pour le jeu.`
+      : `${base}.
+2D LucasArts point-and-click character sprite sheet, strict 8 columns × 11 rows orthographic grid (88 full-body frames, 8:11 vertical aspect ratio).
+CRITICAL SMOOTH ANIMATION RULE: Every single one of the 8 columns MUST show a distinct, evenly spaced progressive keyframe — NEVER duplicate or freeze poses across adjacent columns. Side-profile walks (Rows 3 & 4) follow a continuous 8-step Richard Williams walk cycle with sinusoidal head bobbing and full leg crossover:
+- Col 1 (Contact A — 100% wide stride): Front-side leg extended far forward (heel strike), shadow-side leg extended far back (toe push); head low.
+- Col 2 (Down/Recoil A — 60% stride): Front knee bends slightly to absorb weight, shadow-side heel lifts off ground behind; head lowest.
+- Col 3 (Passing/Crossover A — 0% gap): Legs overlap vertically into a single pillar; shadow-side knee bends and passes directly IN FRONT OF standing leg; head rising.
+- Col 4 (High Reach A — 50% forward): Shadow-side foot swings forward in mid-air at shin height ahead of body while standing leg pushes onto toes behind; head highest.
+- Col 5 (Contact B — 100% wide stride SWAPPED): Shadow-side leg now planted far FORWARD (heel strike overlapping in front), front-side leg now trailing far BACK; head low.
+- Col 6 (Down/Recoil B — 60% stride): Shadow-side knee bends slightly to absorb weight, front-side heel lifts off ground behind; head lowest.
+- Col 7 (Passing/Crossover B — 0% gap): Legs overlap vertically into a single pillar; front-side knee bends and passes directly IN FRONT OF standing leg; head rising.
+- Col 8 (High Reach B — 50% forward): Front-side foot swings forward in mid-air at shin height ahead of body while standing leg pushes onto toes behind, looping seamlessly into Col 1; head highest.
+Opposite arms swing smoothly through 8 progressive angles.
+${mimeRule}, ${styleTag}, ${sheetBgDirective}.
+Row 1: Idle waiting (8 distinct progressive frames: smooth inhale/exhale cycle, blink, subtle weight shift).
+Row 2: Walk DOWN front view (8 distinct progressive frames: smooth alternating left/right steps with clear knee lift and head bob).
+Row 3: Walk LEFT side profile (8 distinct progressive frames following the exact Col 1-8 smooth walk cycle facing left).
+Row 4: Walk RIGHT side profile (8 distinct progressive frames following the exact Col 1-8 smooth walk cycle facing right).
+Row 5: Walk UP back view (8 distinct progressive frames: smooth alternating left/right steps from behind).
+Row 6: Talking (8 distinct progressive frames: smooth lip-sync mouth cycle & fluid empty-hand gestures).
+Row 7: Action Use/Open (8 distinct progressive frames: wind-up, reach forward in empty air, press, retract).
+Row 8: Pick up low (8 distinct progressive frames: step in, bend knees, full crouch, empty-air grab, lift, rise, stand).
+Row 9: Examine/Think (8 distinct progressive frames: raise hand to chin, tilt head, squint, nod, lower hand).
+Row 10: Reaction/Emotion (8 distinct progressive frames: startle, recoil, double-take, shrug, fist-pump triumph).
+Row 11: Boredom / Long idle (8 distinct progressive frames: blank stare into space, sigh, arms crossed, discreetly checking the time, slow weight shift, suppressed yawn).
+Consistent scale and foot baseline across all 88 frames. NO grid lines, NO borders, NO text. Crisp readable silhouette, game-ready asset.`;
   } else if (kind === 'char_spritesheet_4x10') {
     body = isFr
       ? `${base}. Master spritesheet ultra-complète de personnage pour jeu d'aventure Point & Click (style LucasArts / AGS Studio) en grille orthographique stricte de 4 colonnes × 10 lignes (40 poses en pied régulièrement espacées, ratio 2:5) : Ligne 1 = Phase d'attente / Idle (4 frames : posture neutre debout, respiration, clignement des yeux, léger mouvement d'attente) ; Ligne 2 = Marche vers le BAS (4 frames vue de face) ; Ligne 3 = Marche vers la GAUCHE (4 frames profil gauche) ; Ligne 4 = Marche vers la DROITE (4 frames profil droit) ; Ligne 5 = Marche vers le HAUT (4 frames vue de dos) ; Ligne 6 = Parole / Dialogue (4 frames : expressions faciales parlantes et gestuelle des mains) ; Ligne 7 = Action Utiliser / Ouvrir / Pousser / Donner (4 frames : bras tendu vers l'avant dans le vide à mi-hauteur) ; Ligne 8 = Ramasser au sol / Accroupi (4 frames : flexion vers le bas, geste de saisie dans le vide, redressement) ; Ligne 9 = Observer / Réfléchir (4 frames : main au menton, tête inclinée, examen attentif) ; Ligne 10 = Réaction / Émotion (4 frames : haussement d'épaules surpris, geste expressif et triomphe). Personnage rigoureusement cohérent sur les 40 cases (même taille exacte, pieds alignés sur la même ligne de sol, vêtements et palette identiques), ${mimeRule}, ${styleTag}, ${sheetBgDirective}, SANS traits de grille visibles, SANS cadre, SANS texte ni numéro.`

@@ -63,6 +63,7 @@ function getActiveSaeSpritesheetPrompt() {
   const layout = spriteAnimUi.promptLayout || 'master_4x10';
   const kindMap = {
     master_12x10: 'char_spritesheet_8x10',
+    master_8x11: 'char_spritesheet_8x11',
     master_8x10: 'char_spritesheet_8x10',
     master_4x10: 'char_spritesheet_4x10',
     complete_4x8: 'char_spritesheet_4x8',
@@ -79,7 +80,7 @@ function getActiveSaeSpritesheetPrompt() {
       lang,
       cycleId: spriteAnimUi.activeCycle || 'idle',
       cycleLabel: activeDef?.label || '',
-      cols: layout === 'master_8x10' ? 8 : (spriteAnimUi.sheetCols || 4),
+      cols: (layout === 'master_8x10' || layout === 'master_8x11') ? 8 : (spriteAnimUi.sheetCols || 4),
       bgMode: spriteAnimUi.promptBgMode || 'transparent',
       excludeProps: spriteAnimUi.promptExcludeProps || ''
     })
@@ -118,7 +119,7 @@ function updateSaeSpritesheetPromptPreview() {
 
 function saeSetPromptLayout(layout) {
   if (layout === 'full_sheet') layout = 'complete_4x8';
-  if (!['master_12x10', 'master_8x10', 'master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
+  if (!['master_12x10', 'master_8x11', 'master_8x10', 'master_4x10', 'complete_4x8', 'walk_4dir', 'active_cycle'].includes(layout)) layout = 'master_4x10';
   spriteAnimUi.promptLayout = layout;
   updateSaeSpritesheetPromptPreview();
 }
@@ -171,6 +172,10 @@ function saeSyncGridToPromptLayout() {
   if (layout === 'master_12x10') {
     spriteAnimUi.sheetCols = 12;
     spriteAnimUi.sheetRows = 10;
+    spriteAnimUi.sheetRowIdx = 0;
+  } else if (layout === 'master_8x11') {
+    spriteAnimUi.sheetCols = 8;
+    spriteAnimUi.sheetRows = 11;
     spriteAnimUi.sheetRowIdx = 0;
   } else if (layout === 'master_8x10') {
     spriteAnimUi.sheetCols = 8;
@@ -463,6 +468,7 @@ function renderSpriteAnimEditor() {
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-sae-prompt-layout="master_12x10" onclick="saeSetPromptLayout('master_12x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 12 colonnes (120 poses) : marche ultra-fluide style Monkey Island 3">✨ LucasArts 12×10 (120)</button>
           <button type="button" data-sae-prompt-layout="master_8x10" onclick="saeSetPromptLayout('master_8x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 8 colonnes (80 poses) : marche ultra-fluide à 8 phases (Contact, Descente, Passage, Poussée G/D)">🌊 Fluide 8×10 (80)</button>
+          <button type="button" data-sae-prompt-layout="master_8x11" onclick="saeSetPromptLayout('master_8x11')" class="px-2 py-1 rounded text-[11px] border" title="11 lignes × 8 colonnes (88 poses) : les 10 cycles + ligne 11 Impatience / Ennui (long idle)">😴 Impatience 8×11 (88)</button>
           <button type="button" data-sae-prompt-layout="master_4x10" onclick="saeSetPromptLayout('master_4x10')" class="px-2 py-1 rounded text-[11px] border" title="10 lignes × 4 colonnes (40 poses) : Attente, 4 dir, Parole, Action, Ramasser, Observer, Réaction">🏆 Master 4×10 (40)</button>
           <button type="button" data-sae-prompt-layout="complete_4x8" onclick="saeSetPromptLayout('complete_4x8')" class="px-2 py-1 rounded text-[11px] border" title="8 lignes × 4 colonnes (32 poses) : Attente, 4 dir, Parole, Action, Ramasser">🎬 Complète 4×8 (32)</button>
           <button type="button" data-sae-prompt-layout="walk_4dir" onclick="saeSetPromptLayout('walk_4dir')" class="px-2 py-1 rounded text-[11px] border" title="4 lignes × 4 colonnes (16 poses) : Marche Bas, Gauche, Droite, Haut">🧩 Marche 4×4 (16)</button>
@@ -1070,8 +1076,9 @@ function saeAutoSliceMasterSheet() {
   if (!spriteAnimUi.sheetImg) return;
   const sa = ensureSpriteAnim(getSpriteAnimTargetObject());
   const rows10 = ['idle', 'walk_down', 'walk_left', 'walk_right', 'walk_up', 'talk', 'action', 'pickup_low', 'look', 'react'];
+  const rowIds = spriteAnimUi.sheetRows >= 11 ? rows10.concat(['boredom']) : rows10;
   let total = 0;
-  rows10.forEach((cycId, rIdx) => {
+  rowIds.forEach((cycId, rIdx) => {
     if (rIdx >= spriteAnimUi.sheetRows) return;
     const frames = sliceSpritesheetToFrames(spriteAnimUi.sheetImg, spriteAnimUi.sheetCols, spriteAnimUi.sheetRows, rIdx, spriteAnimUi.sheetCols, spriteAnimUi.chromaKey);
     if (frames.length) {
@@ -1082,7 +1089,7 @@ function saeAutoSliceMasterSheet() {
   sa.enabled = true;
   persistSpriteAnimChanges();
   renderSpriteAnimEditor();
-  showToast(`🏆 ${total} frames découpées dans les 10 cycles Point & Click${spriteAnimUi.chromaKey.enabled ? ' (Chroma Key actif)' : ''} !`);
+  showToast(`🏆 ${total} frames découpées dans les ${rowIds.length} cycles Point & Click${spriteAnimUi.chromaKey.enabled ? ' (Chroma Key actif)' : ''} !`);
 }
 
 /**
