@@ -3,6 +3,57 @@
  * Fichier : js/bridge/project-io.js
  */
 
+function happyMonkeyBlobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Lecture du fichier impossible.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Convertit les références relatives assets/... en data URLs dans une copie
+ * du projet. Le projet éditorial reste léger ; les exports restent portables.
+ */
+async function inlineLocalAssetsForExport(sourceProject) {
+  const cloned = JSON.parse(JSON.stringify(sourceProject));
+  const paths = new Set();
+  const collect = value => {
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+    } else if (value && typeof value === 'object') {
+      Object.values(value).forEach(collect);
+    } else if (typeof value === 'string' && /^assets\/.+\.(?:png|jpe?g|webp|gif)$/i.test(value)) {
+      paths.add(value);
+    }
+  };
+  collect(cloned);
+  if (!paths.size) return cloned;
+
+  const replacements = new Map();
+  for (const path of paths) {
+    try {
+      const response = await fetch(path, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      replacements.set(path, await happyMonkeyBlobToDataUrl(await response.blob()));
+    } catch (err) {
+      showToast(`Export impossible : lecture de ${path} échouée (${err.message || err}). Servez HappyMonkey en HTTP ou utilisez le mode d’import intégré.`);
+      return null;
+    }
+  }
+
+  const replace = value => {
+    if (Array.isArray(value)) return value.map(replace);
+    if (value && typeof value === 'object') {
+      Object.keys(value).forEach(key => { value[key] = replace(value[key]); });
+      return value;
+    }
+    return typeof value === 'string' && replacements.has(value) ? replacements.get(value) : value;
+  };
+  return replace(cloned);
+}
+
 function loadAnyJsonObject(parsed) {
   if (isHappyScenarJson(parsed)) {
     project = convertHappyScenarToHappyMonkey(parsed);
@@ -40,29 +91,37 @@ function loadAnyJsonObject(parsed) {
   return false;
 }
 
-function exportProjectJson() {
-  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json;charset=utf-8' });
+async function exportProjectJson() {
+  const exportProject = await inlineLocalAssetsForExport(project);
+  if (!exportProject) return;
+  const blob = new Blob([JSON.stringify(exportProject, null, 2)], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const slug = (project.meta.title || 'projet_happymonkey').toLowerCase().replace(/[^a-z0-9]+/g, '_');
   a.download = `${slug}.happymonkey.json`;
   a.click();
-  showToast('Projet .happymonkey.json téléchargé !');
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('Projet .happymonkey.json téléchargé avec les assets incorporés !');
 }
 
-function exportHappyScenarJson() {
-  const hsObj = convertHappyMonkeyToHappyScenar(project);
+async function exportHappyScenarJson() {
+  const exportProject = await inlineLocalAssetsForExport(project);
+  if (!exportProject) return;
+  const hsObj = convertHappyMonkeyToHappyScenar(exportProject);
   const blob = new Blob([JSON.stringify(hsObj, null, 2)], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const slug = (project.meta.title || 'aventure').toLowerCase().replace(/[^a-z0-9]+/g, '_');
   a.download = `${slug}_happyscenar.json`;
   a.click();
-  showToast('JSON compatible HappyScenar téléchargé !');
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('JSON compatible HappyScenar téléchargé avec les assets incorporés !');
 }
 
 async function copyHappyScenarJson() {
-  const hsObj = convertHappyMonkeyToHappyScenar(project);
+  const exportProject = await inlineLocalAssetsForExport(project);
+  if (!exportProject) return;
+  const hsObj = convertHappyMonkeyToHappyScenar(exportProject);
   const str = JSON.stringify(hsObj, null, 2);
   try {
     await navigator.clipboard.writeText(str);

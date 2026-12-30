@@ -78,12 +78,17 @@ function setArtStyle(style) {
 }
 
 function saveProject() {
+  let saved = true;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-  } catch (e) { /* quota fallback */ }
+  } catch (e) {
+    saved = false;
+    console.warn('HappyMonkey : sauvegarde localStorage impossible (quota ou stockage indisponible).', e);
+  }
   const titleEl = document.getElementById('header-project-title');
   if (titleEl) titleEl.textContent = project.meta.title || 'Sans titre';
   if (typeof updatePuzzleTabBadge === 'function') updatePuzzleTabBadge();
+  return saved;
 }
 
 function getActiveScene() {

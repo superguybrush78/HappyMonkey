@@ -19,7 +19,7 @@ js/
   editor/           scènes, canevas, inspecteur, inventaire, dialogues, pixel art, réglages
   chargen/          générateur de personnages
   play/             playtest (coin MI3, verbes, cut-scenes, interactions, boucle)
-  bridge/           import/export HappyScenar, JSON, HTML autonome
+  bridge/           import/export HappyScenar, JSON, HTML autonome, import visuel Nano Banana
   main.js           initialisation
 ```
 
@@ -33,4 +33,19 @@ js/
 
 ## Production
 `node build.mjs` concatène dans l'ordre d'`index.html` : 5 CSS → `dist/style.css`,
-49 JS → `dist/app.js`, et réécrit `dist/index.html`.
+60 JS → `dist/app.js`, et réécrit `dist/index.html`.
+
+## Import visuel Nano Banana
+
+Le bouton **🍌 Images** accepte les PNG aux noms génériques `Gemini_Generated_Image (n).png`.
+Chaque vignette est associée manuellement à une scène, un objet, un portrait, un sprite de PNJ
+ou une spritesheet 8×11. Les noms explicites `l301.png`, `i401.png`, `c201_portrait.png` et
+`c201_8x11.png` sont reconnus automatiquement.
+
+- **Mode fichiers** : Chrome/Edge, choix de la racine HappyMonkey, écriture dans `assets/generated`.
+  Le projet ne conserve que des chemins relatifs, ce qui évite le quota `localStorage`.
+- **Mode intégré** : data URLs dans le projet, avec détection et restauration en cas de quota dépassé.
+- Les exports JSON, HappyScenar et HTML autonome incorporent les fichiers `assets/...` dans une copie
+  du projet. Servir le dossier en HTTP si le navigateur bloque `fetch` en `file://`.
+- Les remplacements demandent une case à cocher puis une confirmation. Les énigmes, walkboxes et
+  hotspots ne sont pas recréés.

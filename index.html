@@ -50,6 +50,9 @@
       <button id="btn-prompt-batches" type="button" onclick="openPromptBatchesModal()" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity" title="Exporter tous les prompts d'images du projet par lots numérotés (Gemini, Midjourney, Flux, Nano Banana)">
         🤖 Lots prompts
       </button>
+      <button id="btn-nano-banana-import" type="button" onclick="openNanoBananaImportModal()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90 transition-opacity" title="Associer visuellement des PNG Nano Banana aux décors, objets, portraits et sprites du projet">
+        🍌 Images
+      </button>
       <label class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer" title="Importer un .json HappyScenar, HappyForge ou HappyMonkey">
         📂 Importer .json
         <input id="input-import-json" type="file" accept=".json" class="hidden" onchange="importProjectJson(event)" />
@@ -1454,9 +1457,20 @@
           </div>
         </div>
 
+        <!-- NANO BANANA VISUAL IMAGE IMPORT -->
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">2. Importer les images Nano Banana</h3>
+              <p class="text-[var(--muted-foreground)]">Associez visuellement les PNG, même nommés <code>Gemini_Generated_Image (3).png</code>, aux décors, objets, portraits et sprites. Découpe 8×11 automatique et protection contre les remplacements.</p>
+            </div>
+            <button type="button" onclick="closeHappySuiteModal(); openNanoBananaImportModal();" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">🍌 Importer un lot d’images</button>
+          </div>
+        </div>
+
         <!-- EXPORT TO HAPPYSCENAR / HAPPYFORGE -->
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">2. Exporter vers HappyScenar / HappyForge</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">3. Exporter vers HappyScenar / HappyForge</h3>
           <p class="text-[var(--muted-foreground)]">Génère un fichier <code>.json</code> 100 % compatible <strong>HappyScenar</strong> (lieux, personnages avec <code>spStudioConfig</code>, objets, faits canon et dialogues formatés en scénario) pour poursuivre l'écriture ou l'animatique.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="exportHappyScenarJson()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">📤 Télécharger .json HappyScenar</button>
@@ -1467,7 +1481,7 @@
         <!-- NATIVE HAPPYMONKEY PROJECT BACKUP -->
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">3. Projet natif HappyMonkey</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">4. Projet natif HappyMonkey</h3>
             <p class="text-[var(--muted-foreground)]">Sauvegarde complète incluant personnages 3D/HD, zones de marche et règles Point &amp; Click.</p>
           </div>
           <button type="button" onclick="exportProjectJson()" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90">💾 Sauvegarder .happymonkey.json</button>
@@ -1525,6 +1539,61 @@
           <div class="sm:col-span-2 text-center py-6 text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">
             Chargez un fichier <code>.json</code> HappyScenar / HappyForge ou collez son contenu ci-dessus pour voir l'aperçu 3D/HD de chaque personnage.
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NANO BANANA VISUAL IMAGE IMPORT MODAL -->
+  <div id="nano-banana-import-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeNanoBananaImportModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-6xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--sidebar)]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-lg">🍌</div>
+          <div>
+            <h2 class="text-sm font-bold">Importer un lot Nano Banana</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Association visuelle des PNG, renommage logique et découpe des spritesheets 8×11</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeNanoBananaImportModal()" class="px-2.5 py-1 rounded text-xs bg-[var(--secondary)] border border-[var(--border)] hover:opacity-90">✕ Fermer</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll text-xs">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 text-[var(--muted-foreground)]">
+          Les noms <code>Gemini_Generated_Image (3).png</code> ne posent aucun problème : le numéro est un compteur de téléchargement et n’est jamais utilisé pour choisir la cible. Sélectionnez les images, puis associez chaque vignette à son décor, objet ou personnage.
+        </div>
+
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 grid grid-cols-1 lg:grid-cols-12 gap-2 items-end">
+          <label class="lg:col-span-5 flex flex-col gap-1">
+            <span class="font-semibold text-[var(--foreground)]">Stockage des images</span>
+            <select id="nb-storage-mode" onchange="nbSetStorageMode(this.value)" class="px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+              <option value="files">Fichiers PNG dans assets/generated (recommandé)</option>
+              <option value="data">Images intégrées au projet (data URLs)</option>
+            </select>
+          </label>
+          <div class="lg:col-span-3">
+            <button type="button" onclick="nbChooseDirectory()" class="w-full px-3 py-1.5 rounded font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)] hover:opacity-90">📁 Choisir le dossier HappyMonkey</button>
+          </div>
+          <div id="nb-directory-status" class="lg:col-span-4 text-[11px] text-[var(--muted-foreground)]"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="px-3 py-2 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+            📂 Sélectionner les PNG Nano Banana
+            <input id="nb-files-input" type="file" accept=".png,image/png" multiple class="hidden" onchange="nbHandleFiles(event)" />
+          </label>
+          <span id="nb-import-summary" class="text-[11px] text-[var(--muted-foreground)]"></span>
+        </div>
+
+        <div id="nb-import-rows" class="space-y-2"></div>
+        <div id="nb-import-report" class="hidden"></div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-[var(--border)] bg-[var(--sidebar)] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="nbClearImport()" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90">Vider la liste</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="closeNanoBananaImportModal()" class="px-3 py-1.5 rounded font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90">Annuler</button>
+          <button id="nb-import-button" type="button" onclick="nbRunImport()" class="px-3 py-1.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:cursor-not-allowed">✓ Importer</button>
         </div>
       </div>
     </div>
@@ -1644,6 +1713,7 @@
   <script defer src="js/bridge/project-io.js"></script>
   <script defer src="js/bridge/sync-happyscenar.js"></script>
   <script defer src="js/bridge/standalone-export.js"></script>
+  <script defer src="js/bridge/nano-banana-import.js"></script>
   <script defer src="js/main.js"></script>
 </body>
 </html>

@@ -3,7 +3,13 @@
  * Fichier : js/bridge/standalone-export.js
  */
 
-function exportStandaloneHtml() {
+async function exportStandaloneHtml() {
+  const exportProject = await inlineLocalAssetsForExport(project);
+  if (!exportProject) return;
+  exportStandaloneHtmlResolved(exportProject);
+}
+
+function exportStandaloneHtmlResolved(project) {
   const slug = (project.meta.title || 'mon_jeu_point_and_click').toLowerCase().replace(/[^a-z0-9]+/g, '_');
   const safeJson = JSON.stringify(project).replace(/<\/script>/gi, '<\\/script>');
   const standalone = `<!DOCTYPE html>
