@@ -853,9 +853,11 @@ async function nbRunImport() {
     const frameCount = prepared.reduce((total, entry) => total + entry.frames, 0);
     const ignored = nanoBananaImportState.items.length - mapped.length;
     const warnings = prepared.map(entry => entry.warning).filter(Boolean);
+    const characterImageCount = mapped.filter(item => ['portrait', 'sprite', 'sheet8x11'].includes(item.type)).length;
+    const characterHint = characterImageCount ? ' Visibles dans l’onglet Personnages, section « Visuels importés ».' : '';
     refreshEditorUI();
     nbClearItems();
-    nbSetReport(`Import terminé : ${mapped.length} image(s), ${frameCount} frame(s) de sprite, ${ignored} fichier(s) ignoré(s).${nanoBananaImportState.storageMode === 'files' ? ' Fichiers écrits dans assets/generated.' : ''}${warnings.length ? ` Avertissement : ${warnings.join(' ')}` : ''}`, false);
+    nbSetReport(`Import terminé : ${mapped.length} image(s), ${frameCount} frame(s) de sprite, ${ignored} fichier(s) ignoré(s).${nanoBananaImportState.storageMode === 'files' ? ' Fichiers écrits dans assets/generated.' : ''}${characterHint}${warnings.length ? ` Avertissement : ${warnings.join(' ')}` : ''}`, false);
     showToast(`🍌 ${mapped.length} image(s) importée(s)${frameCount ? ` et ${frameCount} frames découpées` : ''} !`);
   } catch (err) {
     if (backup && mayHaveChanges) {

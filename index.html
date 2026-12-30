@@ -657,7 +657,7 @@
                 📥 Importer depuis HappyScenar (.json)
               </button>
               <p class="text-[11px] text-[var(--muted-foreground)]">Cliquez sur le héros ou un PNJ pour modifier son apparence et ses répliques.</p>
-              <div id="chargen-cast-list" class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
+              <div id="chargen-cast-list" class="space-y-1.5 max-h-[420px] overflow-y-auto custom-scroll pr-1"></div>
             </div>
 
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
@@ -737,6 +737,8 @@
               <div class="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[#0b0a14]" style="aspect-ratio: 16 / 11;">
                 <canvas id="chargen-preview-canvas" width="480" height="330" class="w-full h-full block"></canvas>
               </div>
+              <p id="chargen-preview-media-label" class="hidden text-[11px] font-semibold text-[var(--primary)]"></p>
+              <div id="chargen-imported-media" class="hidden"></div>
 
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-1.5">

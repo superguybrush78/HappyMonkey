@@ -96,6 +96,24 @@ function charGenToggleSpin() {
   renderCharGenPreview();
 }
 
+function drawCharGenImportedMedia(ctx, url, facing, pixelated) {
+  const img = getCachedImage(url);
+  if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return false;
+  const maxW = 120;
+  const maxH = 90;
+  const fit = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+  const drawW = Math.max(1, img.naturalWidth * fit);
+  const drawH = Math.max(1, img.naturalHeight * fit);
+
+  ctx.save();
+  ctx.translate(80, 51);
+  if (facing < 0) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = !pixelated;
+  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+  return true;
+}
+
 function renderCharGenPreview() {
   const cv = document.getElementById('chargen-preview-canvas');
   if (!cv) return;
@@ -120,8 +138,11 @@ function renderCharGenPreview() {
   const yaw = charGen.spin3d ? ((now / 950) % (Math.PI * 2)) : baseYaw;
 
   const activeTarget = typeof getSpriteAnimTargetObject === 'function' ? getSpriteAnimTargetObject() : null;
+  const media = typeof getCharacterMediaRefs === 'function' ? getCharacterMediaRefs(activeTarget) : null;
   const hasCustomCycle = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(activeTarget);
-  const useWebglPortrait = !hasCustomCycle && style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
+  const hasStaticSprite = !hasCustomCycle && Boolean(media?.sprite);
+  const hasImportedPortrait = !hasCustomCycle && !hasStaticSprite && Boolean(media?.portrait);
+  const useWebglPortrait = !hasCustomCycle && !hasStaticSprite && !hasImportedPortrait && style === 'webgl_pbr' && typeof HM_WEBGL !== 'undefined' && HM_WEBGL.ok;
   if (useWebglPortrait) {
     const glCv = HM_WEBGL.renderPortrait(charGen.backdrop || 'tavern', charGen.config, yaw, wf, talking, now, cv.width, cv.height);
     if (glCv) ctx.drawImage(glCv, 0, 0, 160, 110);
@@ -140,10 +161,12 @@ function renderCharGenPreview() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 160, 110);
 
-    if (hasCustomCycle) {
-      const stateName = isWalk ? 'walk' : animKey;
-      const dir = isWalk ? animKey.replace('walk_', '') : (effFacing < 0 ? 'left' : 'right');
-      drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, effFacing, now);
+    const stateName = isWalk ? 'walk' : animKey;
+    const dir = isWalk ? animKey.replace('walk_', '') : (effFacing < 0 ? 'left' : 'right');
+    if (hasCustomCycle && drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, effFacing, now)) {
+      // Frame importée dessinée.
+    } else if ((hasStaticSprite || hasImportedPortrait) && drawCharGenImportedMedia(ctx, hasStaticSprite ? media.sprite : media.portrait, hasStaticSprite ? effFacing : 1, hasStaticSprite)) {
+      // Portrait ou sprite simple importé dessiné.
     } else if (style === 'mi3_hd') {
       drawMi3HdCharacter(ctx, 80, 96, 1.9, effFacing, wf, talking, charGen.config, now);
     } else if (style === 'thimbleweed_neo') {

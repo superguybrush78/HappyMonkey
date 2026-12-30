@@ -50,6 +50,8 @@ reconnus automatiquement.
 - **Mode intégré** : data URLs dans le projet, avec détection et restauration en cas de quota dépassé.
 - Les grandes vignettes sont cliquables : aperçu plein écran avec zoom +/−. Les noms de fichiers
   et le titre complet de la destination sont affichés sans troncature sous les contrôles.
+- Dans l’onglet **Personnages**, les images importées apparaissent dans la distribution, l’aperçu
+  et la galerie **Visuels importés**. Une spritesheet s’ouvre aussi dans **Cycles de Sprites Animés**.
 - Les exports JSON, HappyScenar et HTML autonome incorporent les fichiers `assets/...` dans une copie
   du projet. Servir le dossier en HTTP si le navigateur bloque `fetch` en `file://`.
 - Les remplacements demandent une case à cocher puis une confirmation. Les énigmes, walkboxes et

@@ -144,21 +144,110 @@ function syncCharGenFormInputs() {
   if (typeof spriteAnimUi !== 'undefined' && spriteAnimUi.subTab === 'sprites' && typeof renderSpriteAnimEditor === 'function') {
     renderSpriteAnimEditor();
   }
+  renderCharGenImportedMedia();
+}
+
+function getCharacterMediaRefs(character) {
+  const dialogue = character?.dialogueId
+    ? (project.dialogues || []).find(d => d.id === character.dialogueId)
+    : null;
+  const spriteAnim = character?.spriteAnim || null;
+  const frameCount = typeof countTotalSpriteFrames === 'function' ? countTotalSpriteFrames(spriteAnim) : 0;
+  const hasAnim = Boolean(spriteAnim?.enabled && frameCount > 0);
+  let anim = '';
+
+  if (frameCount > 0) {
+    if (hasAnim && typeof resolveSpriteAnimFrame === 'function') {
+      anim = resolveSpriteAnimFrame(spriteAnim, 'idle', 'right', 1, Date.now())?.frameUrl || '';
+    }
+    if (!anim) {
+      const cycleIds = ['idle', 'walk_down', 'walk_right', 'walk_left', 'walk_up', 'talk', ...Object.keys(spriteAnim?.cycles || {})];
+      for (const cycleId of cycleIds) {
+        const frame = spriteAnim?.cycles?.[cycleId]?.frames?.[0];
+        if (frame) {
+          anim = frame;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    portrait: character?.portraitUrl || character?.happyPortraitUrl || dialogue?.portraitUrl || '',
+    sprite: character?.spriteDataUrl || '',
+    anim,
+    hasAnim,
+    frameCount,
+    sourceSheet: spriteAnim?.sourceSheet || ''
+  };
+}
+
+function renderCharGenImportedMedia() {
+  const container = document.getElementById('chargen-imported-media');
+  if (!container) return;
+  const target = typeof getSpriteAnimTargetObject === 'function' ? getSpriteAnimTargetObject() : null;
+  const media = getCharacterMediaRefs(target);
+  const previewLabel = document.getElementById('chargen-preview-media-label');
+  const primaryLabel = media.hasAnim && media.anim
+    ? `🎞 Aperçu : spritesheet importée (${media.frameCount} frames)`
+    : media.sprite
+      ? '🧍 Aperçu : sprite simple importé'
+      : media.portrait
+        ? '🖼 Aperçu : portrait importé'
+        : '';
+  if (previewLabel) {
+    previewLabel.textContent = primaryLabel;
+    previewLabel.classList.toggle('hidden', !primaryLabel);
+  }
+
+  const items = [];
+  if (media.portrait) {
+    items.push({ kind: 'portrait', url: media.portrait, label: '🖼 Portrait importé', detail: 'Portrait de dialogue' });
+  }
+  if (media.sprite) {
+    items.push({ kind: 'sprite', url: media.sprite, label: '🧍 Sprite importé', detail: 'Image fixe du personnage' });
+  }
+  if (media.frameCount > 0 && media.anim) {
+    items.push({
+      kind: 'sheet',
+      url: media.anim,
+      label: '🎞 Spritesheet importée',
+      detail: `${media.frameCount} frame${media.frameCount > 1 ? 's' : ''}${media.hasAnim ? '' : ' · cycles désactivés'} · ouvrir les cycles`
+    });
+  }
+
+  if (!items.length) {
+    container.className = 'hidden';
+    container.innerHTML = '';
+    return;
+  }
+
+  container.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+  container.innerHTML = '<div class="col-span-full text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Visuels importés</div>' + items.map(item => {
+    const content = `
+      <img src="${escHtml(item.url)}" alt="${escHtml(item.label)}" class="w-full h-24 object-contain rounded bg-[#0c111d] border border-[var(--border)]" />
+      <span class="block mt-1 text-[11px] font-bold text-[var(--foreground)]">${escHtml(item.label)}</span>
+      <span class="block text-[10px] leading-relaxed text-[var(--muted-foreground)]">${escHtml(item.detail)}</span>`;
+    return item.kind === 'sheet'
+      ? `<button type="button" onclick="setCharGenRightPanel('sprites')" class="min-w-0 p-1.5 rounded-lg bg-[var(--background)] border border-[var(--primary)] text-left hover:opacity-85" title="Ouvrir les cycles de sprites">${content}</button>`
+      : `<div class="min-w-0 p-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">${content}</div>`;
+  }).join('');
 }
 
 function renderCharGenCastList() {
   const list = document.getElementById('chargen-cast-list');
   if (!list) return;
   const heroCfg = charConfigFromHero(project.hero);
-  const heroThumb = renderCharacterToDataUrl(heroCfg);
+  const heroMedia = getCharacterMediaRefs(project.hero);
+  const heroThumb = (heroMedia.hasAnim && heroMedia.anim) || heroMedia.sprite || heroMedia.portrait || renderCharacterToDataUrl(heroCfg);
   const heroActive = charGen.mode === 'hero';
-  const heroHasAnim = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(project.hero);
+  const heroHasAnim = heroMedia.hasAnim;
   let html = `
     <button type="button" onclick="openCharacterGeneratorForHero()" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${heroActive ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
-      <img src="${heroThumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
+      <img src="${escHtml(heroThumb)}" alt="${escHtml(project.hero?.name || 'Héros')}" class="w-14 h-16 object-contain shrink-0 bg-black/25 rounded border border-[var(--border)]" />
       <div class="min-w-0 flex-1">
         <div class="text-xs font-bold truncate">🦸 ${escHtml(project.hero?.name || 'Héros')}</div>
-        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable${project.hero?.imagePrompt ? ' · ✨ Prompt' : ''}${heroHasAnim ? ' · 🎞 Sprites' : ''}</div>
+        <div class="text-[10px] text-[var(--muted-foreground)] truncate">Héros jouable${heroMedia.portrait ? ' · 🖼' : ''}${heroMedia.sprite ? ' · 🧍' : ''}${project.hero?.imagePrompt ? ' · ✨ Prompt' : ''}${heroHasAnim ? ` · 🎞 ${heroMedia.frameCount}` : ''}</div>
       </div>
     </button>
   `;
@@ -166,17 +255,18 @@ function renderCharGenCastList() {
   project.scenes.forEach(sc => {
     (sc.hotspots || []).filter(h => h.type === 'npc').forEach(npc => {
       const cfg = charConfigFromNpc(npc);
-      const thumb = npc.spriteDataUrl || renderCharacterToDataUrl(cfg);
+      const media = getCharacterMediaRefs(npc);
+      const thumb = (media.hasAnim && media.anim) || media.sprite || media.portrait || renderCharacterToDataUrl(cfg);
       const isSel = charGen.mode === 'npc' && charGen.targetHotspotId === npc.id;
       const dlg = (project.dialogues || []).find(d => d.id === npc.dialogueId);
       const hasPrompt = !!(npc.imagePrompt || dlg?.imagePrompt);
-      const hasAnim = typeof hasActiveSpriteAnim === 'function' && hasActiveSpriteAnim(npc);
+      const hasAnim = media.hasAnim;
       html += `
         <button type="button" onclick="openCharacterGeneratorForNpc('${sc.id}', '${npc.id}')" class="w-full flex items-center gap-2 p-1.5 rounded border text-left transition-colors ${isSel ? 'bg-[var(--secondary)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'}">
-          <img src="${thumb}" alt="" class="w-7 h-9 pixelated shrink-0 bg-black/25 rounded" />
+          <img src="${escHtml(thumb)}" alt="${escHtml(npc.name)}" class="w-14 h-16 object-contain shrink-0 bg-black/25 rounded border border-[var(--border)]" />
           <div class="min-w-0 flex-1">
             <div class="text-xs font-semibold truncate">${escHtml(npc.name)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}${hasPrompt ? ' · ✨' : ''}${hasAnim ? ' · 🎞' : ''}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] truncate">${escHtml(sc.name)}${npc.happyArchetype ? ' · ' + escHtml(npc.happyArchetype) : ''}${media.portrait ? ' · 🖼' : ''}${media.sprite ? ' · 🧍' : ''}${hasPrompt ? ' · ✨' : ''}${hasAnim ? ` · 🎞 ${media.frameCount}` : ''}</div>
           </div>
         </button>
       `;
@@ -184,6 +274,7 @@ function renderCharGenCastList() {
   });
 
   list.innerHTML = html;
+  renderCharGenImportedMedia();
 }
 
 function openCharacterGeneratorForHero() {
@@ -397,7 +488,6 @@ function charGenApplyAsNpc() {
       existing.name = name;
       existing.speechColor = color;
       existing.charConfig = cfg;
-      existing.spriteDataUrl = '';
       existing.happyArchetype = charGen.meta.archetype || 'Allié';
       existing.happyGoal = goal;
       existing.imagePrompt = imgPrompt;
