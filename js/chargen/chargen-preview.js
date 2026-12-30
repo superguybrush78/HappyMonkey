@@ -163,10 +163,22 @@ function renderCharGenPreview() {
 
     const stateName = isWalk ? 'walk' : animKey;
     const dir = isWalk ? animKey.replace('walk_', '') : (effFacing < 0 ? 'left' : 'right');
-    if (hasCustomCycle && drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, effFacing, now)) {
-      // Frame importée dessinée.
-    } else if ((hasStaticSprite || hasImportedPortrait) && drawCharGenImportedMedia(ctx, hasStaticSprite ? media.sprite : media.portrait, hasStaticSprite ? effFacing : 1, hasStaticSprite)) {
-      // Portrait ou sprite simple importé dessiné.
+    const hasImportedMedia = hasCustomCycle || hasStaticSprite || hasImportedPortrait;
+    if (hasImportedMedia) {
+      const drawn = hasCustomCycle
+        ? drawAnimatedSpriteCycle(ctx, 80, 96, 1.9, activeTarget.spriteAnim, stateName, dir, effFacing, now)
+        : drawCharGenImportedMedia(ctx, hasStaticSprite ? media.sprite : media.portrait, hasStaticSprite ? effFacing : 1, hasStaticSprite);
+      if (!drawn) {
+        // Ne jamais réafficher l'ancien personnage pendant le chargement d'un visuel importé.
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 12, 22, 0.82)';
+        ctx.fillRect(31, 45, 98, 14);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 6.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Chargement du visuel…', 80, 54);
+        ctx.restore();
+      }
     } else if (style === 'mi3_hd') {
       drawMi3HdCharacter(ctx, 80, 96, 1.9, effFacing, wf, talking, charGen.config, now);
     } else if (style === 'thimbleweed_neo') {

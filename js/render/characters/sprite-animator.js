@@ -215,15 +215,35 @@ function resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs) {
   };
 }
 
+const spriteAnimLastFrameCache = new WeakMap();
+
 /**
  * Draws an animated custom sprite frame anchored at feet (x, y) in 320x148 world coordinates.
- * Returns true if drawn, false if image not ready or no frame available (caller can fall back).
+ * Returns true when the custom animation handles the frame, including while its image loads.
+ * The last loaded frame is held during loading to avoid flashing the procedural character.
  */
 function drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs) {
   const res = resolveSpriteAnimFrame(spriteAnim, stateName, dir, facing, timeMs);
   if (!res || !res.frameUrl) return false;
-  const img = getCachedImage(res.frameUrl);
-  if (!img || !img.complete || img.naturalWidth <= 0) return false;
+
+  const currentImg = getCachedImage(res.frameUrl);
+  const currentReady = currentImg && currentImg.complete && currentImg.naturalWidth > 0;
+  let img = currentReady ? currentImg : null;
+  let flipX = res.flipX;
+
+  if (img) {
+    spriteAnimLastFrameCache.set(spriteAnim, { img, flipX });
+  } else {
+    const last = spriteAnimLastFrameCache.get(spriteAnim);
+    if (last?.img?.complete && last.img.naturalWidth > 0) {
+      img = last.img;
+      flipX = last.flipX;
+    }
+  }
+
+  // The imported animation owns the rendering even before its first frame is ready.
+  // Callers must not replace it with the old procedural representation while loading.
+  if (!img) return true;
 
   const baseH = 36 * (spriteAnim.scale || 1.0);
   const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
@@ -241,7 +261,7 @@ function drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, f
   ctx.ellipse(0, -1, Math.max(6, drawW * 0.34), 2.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (res.flipX) ctx.scale(-1, 1);
+  if (flipX) ctx.scale(-1, 1);
   ctx.imageSmoothingEnabled = !spriteAnim.pixelated;
   ctx.drawImage(img, -drawW / 2, -drawH * anchorY, drawW, drawH);
   ctx.restore();

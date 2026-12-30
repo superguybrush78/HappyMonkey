@@ -43,9 +43,8 @@ function drawHeroSprite(ctx, x, y, scale, facing, walkFrame, talking, heroCfg, a
     const actName = typeof actionState === 'string' && actionState ? actionState : (actionState ? 'action' : null);
     const stateName = actName || (talking ? 'talk' : (walkFrame > 0 ? 'walk' : 'idle'));
     const dir = animDir || (facing < 0 ? 'left' : 'right');
-    if (drawAnimatedSpriteCycle(ctx, x, y, scale, heroCfg.spriteAnim, stateName, dir, facing, Date.now())) {
-      return;
-    }
+    drawAnimatedSpriteCycle(ctx, x, y, scale, heroCfg.spriteAnim, stateName, dir, facing, Date.now());
+    return;
   }
   const style = artStyle || 'retro_pixel';
   if (style === 'mi3_hd') {
@@ -133,6 +132,7 @@ function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, custom
     if (drawAnimatedSpriteCycle(ctx, x, y, scale, spriteAnim, stateName, dir, facing, timeMs || Date.now())) {
       return;
     }
+    if (typeof countTotalSpriteFrames === 'function' && countTotalSpriteFrames(spriteAnim) > 0) return;
   }
   if (customDataUrl) {
     const img = getCachedImage(customDataUrl);
@@ -142,8 +142,9 @@ function drawNpcSprite(ctx, x, y, scale, preset, facing, timeMs, talking, custom
       ctx.scale(facing * scale, scale);
       ctx.drawImage(img, -12, -32, 24, 32);
       ctx.restore();
-      return;
     }
+    // Conserver le sprite importé pendant son chargement, sans repli procédural clignotant.
+    return;
   }
   const style = artStyle || 'retro_pixel';
   if (style === 'mi3_hd') {

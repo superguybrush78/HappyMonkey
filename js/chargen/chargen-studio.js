@@ -157,17 +157,13 @@ function getCharacterMediaRefs(character) {
   let anim = '';
 
   if (frameCount > 0) {
-    if (hasAnim && typeof resolveSpriteAnimFrame === 'function') {
-      anim = resolveSpriteAnimFrame(spriteAnim, 'idle', 'right', 1, Date.now())?.frameUrl || '';
-    }
-    if (!anim) {
-      const cycleIds = ['idle', 'walk_down', 'walk_right', 'walk_left', 'walk_up', 'talk', ...Object.keys(spriteAnim?.cycles || {})];
-      for (const cycleId of cycleIds) {
-        const frame = spriteAnim?.cycles?.[cycleId]?.frames?.[0];
-        if (frame) {
-          anim = frame;
-          break;
-        }
+    // Une vignette stable évite de recharger une frame différente à chaque rafraîchissement.
+    const cycleIds = ['idle', 'walk_down', 'walk_right', 'walk_left', 'walk_up', 'talk', ...Object.keys(spriteAnim?.cycles || {})];
+    for (const cycleId of cycleIds) {
+      const frame = spriteAnim?.cycles?.[cycleId]?.frames?.[0];
+      if (frame) {
+        anim = frame;
+        break;
       }
     }
   }
