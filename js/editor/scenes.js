@@ -167,7 +167,7 @@ function applyPromptEngineCalibration(body, engine, kind, lang, opts) {
       char_spritesheet_8x10: sheetNoBase,
       char_spritesheet_8x11: sheetNoBase,
       char_spritesheet_cycle: sheetNoBase,
-      item_icon: 'hands, people, characters, text, UI, watermark, cluttered background'
+      item_icon: 'hands, people, characters, text, UI, watermark, background, scenery, floor, ground shadow, gradient, cluttered background'
     };
     const ar = arMap[kind] || '1:1';
     const baseNo = noMap[kind] || 'text, watermark';
@@ -418,8 +418,8 @@ Consistent scale and foot baseline across all 88 frames. NO grid lines, NO borde
   } else {
     // item_icon (default)
     body = isFr
-      ? `${base}. Icône d'objet d'inventaire isolée pour jeu d'aventure Point & Click, objet unique centré, silhouette forte et immédiatement lisible en petite taille, ${styleTag}, isolé sur fond uni neutre prêt pour détourage transparent, éclairage propre, SANS main, SANS personnage, SANS texte ni interface.`
-      : `${base}. Isolated single point-and-click inventory item icon, centered object, bold immediately readable silhouette even at small icon size, ${styleTag}, clean solid/transparent-ready background for effortless cutout, crisp studio lighting, NO hands, NO characters, NO text, NO UI.`;
+      ? `${base}. Icône d'objet d'inventaire isolée pour jeu d'aventure Point & Click, objet unique centré, silhouette forte et immédiatement lisible en petite taille, ${styleTag}, sur FOND 100 % TRANSPARENT (PNG avec canal alpha transparent, aucune couleur de fond, aucun décor, aucune ombre portée au sol, aucun faux damier gris/blanc), éclairage propre, SANS main, SANS personnage, SANS texte ni interface.`
+      : `${base}. Isolated single point-and-click inventory item icon, centered object, bold immediately readable silhouette even at small icon size, ${styleTag}, on a 100% TRANSPARENT BACKGROUND (PNG with true alpha transparency channel, absolutely no backdrop color, no scenery, no ground shadow, no fake grey/white checkerboard pattern), crisp studio lighting, NO hands, NO characters, NO text, NO UI.`;
   }
 
   return applyPromptEngineCalibration(body, engine, kind, lang, cfg);
