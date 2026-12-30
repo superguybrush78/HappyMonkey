@@ -2,9 +2,9 @@
  * HappyMonkey - Import visuel des images Nano Banana.
  * Fichier : js/bridge/nano-banana-import.js
  *
- * Les noms Gemini_Generated_Image (n).png ne sont jamais utilisés pour déduire
- * la destination. L'utilisateur associe chaque vignette à une cible du projet.
- * Les noms explicites l301.png, i401.png, c201_portrait.png et c201_8x11.png
+ * Les noms Gemini_Generated_Image (n).png, .jpg ou .jpeg ne sont jamais utilisés
+ * pour déduire la destination. L'utilisateur associe chaque vignette à une cible.
+ * Les noms explicites l301.png, i401.jpg, c201_portrait.jpeg et c201_8x11.png
  * sont reconnus automatiquement lorsqu'ils sont présents.
  */
 
@@ -32,7 +32,14 @@ let nanoBananaImportState = {
   reportIsError: false
 };
 
+let nanoBananaPreviewState = {
+  itemId: null,
+  scale: 1,
+  fitScale: 1
+};
+
 function nbClearItems() {
+  closeNbPreview();
   nanoBananaImportState.items.forEach(item => {
     if (item.url) URL.revokeObjectURL(item.url);
   });
@@ -57,6 +64,69 @@ function closeNanoBananaImportModal() {
   document.getElementById('nano-banana-import-modal')?.classList.add('hidden');
   nbClearItems();
   nanoBananaImportState.report = '';
+}
+
+function nbPreviewItem(id) {
+  const item = nanoBananaImportState.items.find(entry => entry.id === id);
+  const modal = document.getElementById('nb-preview-modal');
+  const image = document.getElementById('nb-preview-image');
+  if (!item || !modal || !image) return;
+
+  nanoBananaPreviewState.itemId = id;
+  nanoBananaPreviewState.scale = 1;
+  nanoBananaPreviewState.fitScale = 1;
+
+  const title = document.getElementById('nb-preview-title');
+  const meta = document.getElementById('nb-preview-meta');
+  const selectedTarget = nbTargetsForType(item.type).find(target => target.value === item.target);
+  const typeLabel = NANO_BANANA_TYPE_LABELS[item.type] || 'Type à choisir';
+  const dimensions = item.width && item.height ? `${item.width}×${item.height} px` : 'Dimensions en cours de lecture';
+  if (title) title.textContent = item.name;
+  if (meta) meta.textContent = `${dimensions} · ${typeLabel}${selectedTarget ? ` · Cible : ${selectedTarget.label}` : ''}`;
+
+  modal.classList.remove('hidden');
+  image.onload = () => nbFitPreview();
+  image.src = item.url;
+  if (image.complete && image.naturalWidth) nbFitPreview();
+}
+
+function closeNbPreview() {
+  document.getElementById('nb-preview-modal')?.classList.add('hidden');
+  const image = document.getElementById('nb-preview-image');
+  if (image) {
+    image.onload = null;
+    image.removeAttribute('src');
+    image.removeAttribute('style');
+  }
+  nanoBananaPreviewState.itemId = null;
+}
+
+function nbFitPreview() {
+  const image = document.getElementById('nb-preview-image');
+  const viewport = document.getElementById('nb-preview-viewport');
+  if (!image?.naturalWidth || !image.naturalHeight || !viewport) return;
+  const availableWidth = Math.max(160, viewport.clientWidth - 32);
+  const availableHeight = Math.max(160, viewport.clientHeight - 32);
+  const fitScale = Math.min(availableWidth / image.naturalWidth, availableHeight / image.naturalHeight, 4);
+  nanoBananaPreviewState.fitScale = fitScale;
+  nanoBananaPreviewState.scale = fitScale;
+  nbApplyPreviewZoom();
+}
+
+function nbZoomPreview(delta) {
+  if (!nanoBananaPreviewState.itemId) return;
+  nanoBananaPreviewState.scale = Math.min(8, Math.max(0.05, nanoBananaPreviewState.scale + delta));
+  nbApplyPreviewZoom();
+}
+
+function nbApplyPreviewZoom() {
+  const image = document.getElementById('nb-preview-image');
+  const label = document.getElementById('nb-preview-zoom');
+  if (!image?.naturalWidth) return;
+  const scale = nanoBananaPreviewState.scale;
+  image.style.width = `${Math.max(1, Math.round(image.naturalWidth * scale))}px`;
+  image.style.height = 'auto';
+  if (label) label.textContent = `${Math.round(scale * 100)} %`;
 }
 
 function nbSetStorageMode(mode) {
@@ -155,6 +225,22 @@ function nbInferMapping(item) {
   }
 }
 
+function nbImageExtension(file) {
+  const name = String(file?.name || '');
+  const mime = String(file?.type || '').toLowerCase();
+  if (/\.png$/i.test(name)) return 'png';
+  if (/\.jpeg$/i.test(name)) return 'jpeg';
+  if (/\.jpg$/i.test(name)) return 'jpg';
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'jpg';
+  return '';
+}
+
+function nbImageMimeType(file) {
+  const extension = nbImageExtension(file);
+  return extension === 'png' ? 'image/png' : extension ? 'image/jpeg' : '';
+}
+
 function nbHandleFiles(evt) {
   if (nanoBananaImportState.busy) {
     evt.target.value = '';
@@ -162,7 +248,7 @@ function nbHandleFiles(evt) {
     return;
   }
   const selected = Array.from(evt?.target?.files || []);
-  const files = selected.filter(file => file.type === 'image/png' || /\.png$/i.test(file.name));
+  const files = selected.filter(file => Boolean(nbImageExtension(file)));
   const rejected = selected.length - files.length;
   files.forEach(file => {
     const item = {
@@ -194,8 +280,8 @@ function nbHandleFiles(evt) {
   });
   evt.target.value = '';
   nbSetReport(files.length
-    ? `${files.length} PNG chargé(s). Associez chaque vignette à une destination. Les fichiers non associés seront ignorés.${rejected ? ` ${rejected} fichier(s) non PNG écarté(s).` : ''}`
-    : `Aucun PNG sélectionné.${rejected ? ` ${rejected} fichier(s) non PNG écarté(s).` : ''}`, false);
+    ? `${files.length} image(s) PNG ou JPEG chargée(s). Associez chaque vignette à une destination. Les fichiers non associés seront ignorés.${rejected ? ` ${rejected} fichier(s) non pris en charge écarté(s).` : ''}`
+    : `Aucune image PNG ou JPEG sélectionnée.${rejected ? ` ${rejected} fichier(s) non pris en charge écarté(s).` : ''}`, false);
   nbRenderImportModal();
 }
 
@@ -203,6 +289,7 @@ function nbRemoveItem(id) {
   if (nanoBananaImportState.busy) return;
   const index = nanoBananaImportState.items.findIndex(item => item.id === id);
   if (index < 0) return;
+  if (nanoBananaPreviewState.itemId === id) closeNbPreview();
   const item = nanoBananaImportState.items[index];
   if (item.url) URL.revokeObjectURL(item.url);
   nanoBananaImportState.items.splice(index, 1);
@@ -414,7 +501,7 @@ function nbRenderImportRows() {
   if (summary) {
     summary.textContent = nanoBananaImportState.items.length
       ? `${mapped.length} associée(s) · ${ignored} ignorée(s) · ${replacing} remplacement(s) autorisé(s)`
-      : 'Sélectionnez un ou plusieurs PNG téléchargés depuis Nano Banana.';
+      : 'Sélectionnez une ou plusieurs images PNG ou JPEG téléchargées depuis Nano Banana.';
   }
   if (importButton) {
     importButton.disabled = nanoBananaImportState.busy || mapped.length === 0;
@@ -425,16 +512,17 @@ function nbRenderImportRows() {
   }
   if (report) {
     report.textContent = nanoBananaImportState.report;
-    report.className = `rounded-lg border px-3 py-2 text-[11px] ${nanoBananaImportState.reportIsError ? 'border-[var(--error)] text-[var(--error)]' : 'border-[var(--border)] text-[var(--muted-foreground)]'} ${nanoBananaImportState.report ? '' : 'hidden'}`;
+    report.className = `rounded-lg border px-3 py-2 text-xs leading-relaxed ${nanoBananaImportState.reportIsError ? 'border-[var(--error)] text-[var(--error)]' : 'border-[var(--border)] text-[var(--foreground)]'} ${nanoBananaImportState.report ? '' : 'hidden'}`;
   }
 
   if (!nanoBananaImportState.items.length) {
-    rows.innerHTML = '<div class="text-center py-6 text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-lg">Les noms du type Gemini_Generated_Image (3).png sont acceptés. Le numéro entre parenthèses ne sert jamais à identifier la cible.</div>';
+    rows.innerHTML = '<div class="text-center py-8 px-4 text-sm leading-relaxed text-[var(--foreground)] border border-dashed border-[var(--border)] rounded-lg">Les noms Gemini_Generated_Image (3).png, .jpg ou .jpeg sont acceptés.<br>Le numéro entre parenthèses ne sert jamais à identifier la cible.</div>';
     return;
   }
 
   rows.innerHTML = nanoBananaImportState.items.map(item => {
     const targets = nbTargetsForType(item.type);
+    const selectedTarget = targets.find(target => target.value === item.target);
     const hasMedia = nbTargetHasMedia(item);
     const typeOptions = Object.entries(NANO_BANANA_TYPE_LABELS).map(([value, label]) =>
       `<option value="${value}" ${item.type === value ? 'selected' : ''}>${escHtml(label)}</option>`
@@ -443,34 +531,39 @@ function nbRenderImportRows() {
       `<option value="${escHtml(target.value)}" ${item.target === target.value ? 'selected' : ''}>${escHtml(target.label)}</option>`
     ).join('');
     return `
-      <div class="bg-[var(--background)] border ${hasMedia ? 'border-[var(--warning)]' : 'border-[var(--border)]'} rounded-lg p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
-        <div class="lg:col-span-2 flex items-center gap-2 min-w-0">
-          <img src="${escHtml(item.url)}" alt="" class="w-16 h-16 object-contain bg-[#0c111d] border border-[var(--border)] rounded shrink-0" />
-          <div class="min-w-0">
-            <div class="font-mono text-[10px] truncate" title="${escHtml(item.name)}">${escHtml(item.name)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)]">${item.width && item.height ? `${item.width}×${item.height} px` : 'Lecture...'}</div>
-          </div>
+      <div class="bg-[var(--background)] border ${hasMedia ? 'border-[var(--warning)]' : 'border-[var(--border)]'} rounded-xl p-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-4 min-w-0">
+          <button type="button" onclick="nbPreviewItem(${item.id})" class="group relative block w-full h-56 rounded-lg overflow-hidden bg-[#0c111d] border border-[var(--border)] cursor-zoom-in" title="Agrandir ${escHtml(item.name)}" aria-label="Agrandir ${escHtml(item.name)}">
+            <img src="${escHtml(item.url)}" alt="Aperçu de ${escHtml(item.name)}" class="w-full h-full object-contain p-2" />
+            <span class="pointer-events-none absolute bottom-2 right-2 px-2 py-1 rounded bg-black/80 text-white text-xs font-semibold">🔍 Agrandir</span>
+          </button>
+          <div class="mt-2 font-mono text-xs font-bold leading-relaxed break-all" title="${escHtml(item.name)}">${escHtml(item.name)}</div>
+          <div class="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">${item.width && item.height ? `${item.width}×${item.height} px` : 'Lecture...'} · Cliquez sur le visuel pour zoomer</div>
         </div>
-        <label class="lg:col-span-3 flex flex-col gap-1">
-          <span class="text-[10px] text-[var(--muted-foreground)]">Type d’image</span>
-          <select onchange="nbSetItemType(${item.id}, this.value)" class="px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
-            <option value="">Ignorer cette image</option>
-            ${typeOptions}
-          </select>
-        </label>
-        <label class="lg:col-span-4 flex flex-col gap-1">
-          <span class="text-[10px] text-[var(--muted-foreground)]">Destination dans le projet</span>
-          <select onchange="nbSetItemTarget(${item.id}, this.value)" ${item.type ? '' : 'disabled'} class="px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] disabled:opacity-50">
-            <option value="">Choisir une cible...</option>
-            ${targetOptions}
-          </select>
-        </label>
-        <div class="lg:col-span-2 flex flex-col gap-1.5 text-[11px]">
-          <label class="flex items-center gap-1.5 cursor-pointer ${hasMedia ? 'text-[var(--warning)] font-semibold' : 'text-[var(--muted-foreground)]'}" title="${hasMedia ? 'Cette cible contient déjà une image' : 'À cocher aussi si le fichier existe déjà dans assets'}">
-            <input type="checkbox" ${item.replace ? 'checked' : ''} onchange="nbSetItemReplace(${item.id}, this.checked)" class="accent-[var(--primary)]" />
-            <span>Remplacer${hasMedia ? ' (déjà présent)' : ''}</span>
+        <div class="lg:col-span-5 flex flex-col gap-3 min-w-0">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)]">1. Type d’image</span>
+            <select onchange="nbSetItemType(${item.id}, this.value)" class="w-full px-3 py-2 text-sm rounded bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)]">
+              <option value="">Ignorer cette image</option>
+              ${typeOptions}
+            </select>
           </label>
-          <button type="button" onclick="nbRemoveItem(${item.id})" class="text-left text-[var(--error)] hover:underline">Retirer de la liste</button>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)]">2. Destination dans le projet</span>
+            <select onchange="nbSetItemTarget(${item.id}, this.value)" ${item.type ? '' : 'disabled'} class="w-full px-3 py-2 text-sm rounded bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] disabled:opacity-50">
+              <option value="">Choisir une cible...</option>
+              ${targetOptions}
+            </select>
+            <span class="text-xs leading-relaxed break-words ${item.target ? 'text-[var(--foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">${selectedTarget ? `Cible : ${escHtml(selectedTarget.label)}` : 'Le titre complet de la cible apparaîtra ici.'}</span>
+          </label>
+        </div>
+        <div class="lg:col-span-3 flex flex-col gap-3 text-sm min-w-0">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)]">Actions</div>
+          <label class="flex items-start gap-2 cursor-pointer ${hasMedia ? 'text-[var(--warning)] font-semibold' : 'text-[var(--foreground)]'}" title="${hasMedia ? 'Cette cible contient déjà une image' : 'À cocher aussi si le fichier existe déjà dans assets'}">
+            <input type="checkbox" ${item.replace ? 'checked' : ''} onchange="nbSetItemReplace(${item.id}, this.checked)" class="mt-1 accent-[var(--primary)] shrink-0" />
+            <span class="leading-relaxed">Remplacer${hasMedia ? ' (déjà présent)' : ''}<span class="block text-xs font-normal text-[var(--muted-foreground)]">${hasMedia ? 'La cible contient déjà un visuel.' : 'À cocher si le fichier existe déjà.'}</span></span>
+          </label>
+          <button type="button" onclick="nbRemoveItem(${item.id})" class="px-3 py-2 rounded border border-[var(--error)] text-[var(--error)] text-sm font-semibold hover:opacity-80">Retirer de la liste</button>
         </div>
       </div>`;
   }).join('');
@@ -491,7 +584,12 @@ function nbClearImport() {
 function nbReadFileAsDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const mime = nbImageMimeType(file);
+      const comma = result.indexOf(',');
+      resolve(mime && comma >= 0 ? `data:${mime};base64,${result.slice(comma + 1)}` : result);
+    };
     reader.onerror = () => reject(new Error(`Lecture impossible : ${file.name}`));
     reader.readAsDataURL(file);
   });
@@ -562,10 +660,12 @@ function nbAssetStem(item) {
 
 function nbSingleAssetPath(item) {
   const stem = nbAssetStem(item);
-  if (item.type === 'scene') return `assets/generated/scenes/${stem}.png`;
-  if (item.type === 'item') return `assets/generated/items/${stem}.png`;
-  if (item.type === 'portrait') return `assets/generated/portraits/${stem}.png`;
-  return `assets/generated/sprites/${stem}_static.png`;
+  const extension = nbImageExtension(item.file);
+  if (!extension) throw new Error(`Format non pris en charge : ${item.name}. Utilisez un PNG ou un JPEG.`);
+  if (item.type === 'scene') return `assets/generated/scenes/${stem}.${extension}`;
+  if (item.type === 'item') return `assets/generated/items/${stem}.${extension}`;
+  if (item.type === 'portrait') return `assets/generated/portraits/${stem}.${extension}`;
+  return `assets/generated/sprites/${stem}_static.${extension}`;
 }
 
 async function nbPrepareReference(item, path) {
@@ -640,10 +740,12 @@ async function nbPrepareSheetItem(item) {
     : '';
 
   const stem = nbAssetStem(item);
+  const sourceExtension = nbImageExtension(item.file);
+  if (!sourceExtension) throw new Error(`Format non pris en charge : ${item.name}. Utilisez un PNG ou un JPEG.`);
   const filesMode = nanoBananaImportState.storageMode === 'files';
   let sourceSheetRef = '';
   if (filesMode) {
-    sourceSheetRef = `assets/generated/sprites/${stem}_8x11.png`;
+    sourceSheetRef = `assets/generated/sprites/${stem}_8x11.${sourceExtension}`;
     await nbWriteAsset(sourceSheetRef, item.file, item.replace);
   }
 

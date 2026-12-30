@@ -37,14 +37,19 @@ js/
 
 ## Import visuel Nano Banana
 
-Le bouton **🍌 Images** accepte les PNG aux noms génériques `Gemini_Generated_Image (n).png`.
-Chaque vignette est associée manuellement à une scène, un objet, un portrait, un sprite de PNJ
-ou une spritesheet 8×11. Les noms explicites `l301.png`, `i401.png`, `c201_portrait.png` et
-`c201_8x11.png` sont reconnus automatiquement.
+Le bouton **🍌 Images** accepte les PNG et JPEG (`.png`, `.jpg`, `.jpeg`), y compris aux noms
+génériques `Gemini_Generated_Image (n).png`, `.jpg` ou `.jpeg`. Chaque vignette est associée
+manuellement à une scène, un objet, un portrait, un sprite de PNJ ou une spritesheet 8×11.
+Les noms explicites `l301.png`, `i401.jpg`, `c201_portrait.jpeg` et `c201_8x11.png` sont
+reconnus automatiquement.
 
 - **Mode fichiers** : Chrome/Edge, choix de la racine HappyMonkey, écriture dans `assets/generated`.
   Le projet ne conserve que des chemins relatifs, ce qui évite le quota `localStorage`.
+  L’extension PNG ou JPEG est conservée. Après un découpage 8×11, la sheet source garde son
+  extension d’origine et les 88 frames générées sont écrites en PNG.
 - **Mode intégré** : data URLs dans le projet, avec détection et restauration en cas de quota dépassé.
+- Les grandes vignettes sont cliquables : aperçu plein écran avec zoom +/−. Les noms de fichiers
+  et le titre complet de la destination sont affichés sans troncature sous les contrôles.
 - Les exports JSON, HappyScenar et HTML autonome incorporent les fichiers `assets/...` dans une copie
   du projet. Servir le dossier en HTTP si le navigateur bloque `fetch` en `file://`.
 - Les remplacements demandent une case à cocher puis une confirmation. Les énigmes, walkboxes et
